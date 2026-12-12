@@ -1,5 +1,6 @@
 use anyhow::Result;
 use clap::{Parser, ValueEnum};
+use meta::buck::parse;
 use meta::fs::find_files;
 use std::path::PathBuf;
 
@@ -31,11 +32,14 @@ fn main() -> Result<()> {
             || path.extension().is_some_and(|ext| ext == "bzl")
     })?;
 
+    let mut failed = 0;
     for file in &files {
-        println!("{}", file.display());
+        if let Err(err) = parse(file) {
+            eprintln!("{err}");
+            failed += 1;
+        }
     }
-
-    println!("Found {} files.", files.len());
+    println!("Parsed {} of {} files.", files.len() - failed, files.len());
 
     Ok(())
 }
