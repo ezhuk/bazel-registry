@@ -1,0 +1,6 @@
+cc_library(
+    name = "example",
+    srcs = ["Example.cpp"],
+    headers = ["Example.h"],
+    deps = [":utility"],
+)
