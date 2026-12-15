@@ -1,0 +1,8 @@
+{
+  "url": "https://github.com/aegis-aead/libaegis/archive/refs/tags/0.10.7.tar.gz",
+  "integrity": "sha256-DGThrdz7YpfS3Pq6CDx2zQQf+b9jMGSYqypXtgEejLk=",
+  "strip_prefix": "libaegis-0.10.7",
+  "overlay": {
+    "BUILD.bazel": "sha256-bQJ0+gd2wUpnY2jmI6UTHJ0P6WgbIPx6KTuJCUBZPnY="
+  }
+}
