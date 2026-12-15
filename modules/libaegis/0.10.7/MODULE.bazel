@@ -1,0 +1,7 @@
+module(
+    name = "libaegis",
+    version = "0.10.7",
+)
+
+bazel_dep(name = "rules_cc", version = "0.2.30")
+bazel_dep(name = "rules_license", version = "1.0.0")
