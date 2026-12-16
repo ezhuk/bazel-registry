@@ -2,4 +2,4 @@
 
 #include <cstring>
 
-int main() { return std::strcmp(OQS_version(), "0.16.0"); }
+int main() { return std::strcmp(OQS_version(), "0.17.0"); }
