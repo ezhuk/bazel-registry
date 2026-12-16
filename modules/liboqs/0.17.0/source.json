@@ -1,0 +1,8 @@
+{
+  "url": "https://github.com/open-quantum-safe/liboqs/archive/refs/tags/0.17.0.tar.gz",
+  "integrity": "sha256-H4AGFSSh2wV+GBl0kstdx67qYhDSQFD7MU4slMIuEec=",
+  "strip_prefix": "liboqs-0.17.0",
+  "overlay": {
+    "BUILD.bazel": "sha256-Kp9FX+y0dwYJTnf3/Etfp+30prSj6oaBbs6+oEElvxI="
+  }
+}
