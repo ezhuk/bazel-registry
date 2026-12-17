@@ -33,10 +33,29 @@ fn generates_overlay() -> anyhow::Result<()> {
     }),
 )"#,
     )?;
-
+    fs::write(
+        root.join("config.json"),
+        r#"{
+        "rules": {
+            "fb_dirsync_cpp_library": "cc_library",
+            "fb_dirsync_cpp_unittest": "cc_test"
+        },
+        "deps": {
+            "fbsource//third-party/fmt:fmt": "@fmt"
+        }
+    }"#,
+    )?;
     let output = Command::new(env!("CARGO_BIN_EXE_meta"))
         .current_dir(root)
-        .args(["folly", "--source", "src", "--output", "overlay"])
+        .args([
+            "folly",
+            "--source",
+            "src",
+            "--output",
+            "overlay",
+            "--config",
+            "config.json",
+        ])
         .output()?;
     assert!(
         output.status.success(),
