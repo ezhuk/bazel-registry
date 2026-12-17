@@ -1,0 +1,12 @@
+fb_dirsync_cpp_library(
+    name = "example",
+    srcs = ["Base.cpp"] + select({"linux": ["Linux.cpp"]}),
+    compiler_flags = selects.with_or({
+        "DEFAULT": ["-fno-omit-frame-pointer"],
+        "android": ["-Wno-error"],
+    }),
+    deps = [":base"] + select({
+        "DEFAULT": [":default"],
+        "linux": [":linux"],
+    }),
+)

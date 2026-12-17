@@ -1,0 +1,296 @@
+{
+  "attributes": {
+    "//folly/debugging/exception_tracer:exception_tracer_callbacks": {
+      "compiler_flags": [
+        "-DFOLLY_INSTALL_STATIC_CXA_FUNCTIONS_WRAPPERS=1",
+        "-DFOLLY_INSTALL_STD_RETHROW_EXCEPTION_WRAPPER=1"
+      ],
+      "exported_linker_flags": [
+        "-Wl,--wrap=__cxa_throw",
+        "-Wl,--wrap=__cxa_rethrow",
+        "-Wl,--wrap=__cxa_begin_catch",
+        "-Wl,--wrap=__cxa_end_catch",
+        "-Wl,--wrap=_ZSt17rethrow_exceptionNSt15__exception_ptr13exception_ptrE"
+      ]
+    },
+    "//folly/portability:gflags": {
+      "exported_deps": [
+        ":config",
+        "fbsource//third-party/gflags:gflags"
+      ]
+    },
+    "//folly/portability:config": {
+      "defines": [
+        "FOLLY_ASSUME_NO_JEMALLOC=1",
+        "FOLLY_ASSUME_NO_TCMALLOC=1"
+      ]
+    }
+  },
+  "deps": {
+    "fbsource//third-party/blake3:blake3": "@blake3",
+    "fbsource//third-party/boost:boost_algorithm": "@boost.algorithm",
+    "fbsource//third-party/boost:boost_container": "@boost.container",
+    "fbsource//third-party/boost:boost_context": "@boost.context",
+    "fbsource//third-party/boost:boost_filesystem": "@boost.filesystem",
+    "fbsource//third-party/boost:boost_interprocess": "@boost.interprocess",
+    "fbsource//third-party/boost:boost_multi_index": "@boost.multi_index",
+    "fbsource//third-party/boost:boost_preprocessor": "@boost.preprocessor",
+    "fbsource//third-party/boost:boost_program_options": "@boost.program_options",
+    "fbsource//third-party/boost:boost_random": "@boost.random",
+    "fbsource//third-party/boost:boost_range": "@boost.range",
+    "fbsource//third-party/boost:boost_regex": "@boost.regex",
+    "fbsource//third-party/boost:boost_regex_icu": "@boost.regex",
+    "fbsource//third-party/boost:boost_sort": "@boost.sort",
+    "fbsource//third-party/boost:boost_thread": "@boost.thread",
+    "fbsource//third-party/boost:boost_variant": "@boost.variant",
+    "fbsource//third-party/bzip2:bzlib2": "@bzip2//:bz2",
+    "fbsource//third-party/fast_float:fast_float": "@fast_float",
+    "fbsource//third-party/fmt:fmt": "@fmt",
+    "fbsource//third-party/gflags:gflags": "@gflags",
+    "fbsource//third-party/glog:glog": "@glog",
+    "fbsource//third-party/googletest:gmock": "@googletest//:gtest",
+    "fbsource//third-party/googletest:gtest": "@googletest//:gtest",
+    "fbsource//third-party/libaio:aio": "@libaio//:aio",
+    "fbsource//third-party/libevent:libevent": "@libevent//:event_core",
+    "fbsource//third-party/libsodium:sodium": "@libsodium",
+    "fbsource//third-party/liburing:uring": "@liburing",
+    "fbsource//third-party/lz4:lz4": "@lz4",
+    "fbsource//third-party/range-v3:range-v3": "@range-v3",
+    "fbsource//third-party/xxHash:xxhash": "@xxhash",
+    "fbsource//third-party/xz:lzma": "@xz//:lzma",
+    "fbsource//third-party/zlib:z": "@zlib",
+    "fbsource//third-party/zstd:zstd": "@zstd",
+    "fbsource//xplat/third-party/openssl:crypto": "@openssl//:crypto",
+    "fbsource//xplat/third-party/openssl:ssl": "@openssl//:ssl",
+    "fbsource//xplat/third-party/snappy:snappy": "@snappy",
+    "fbsource//xplat/third-party/zstd:zstd": "@zstd"
+  },
+  "exclude": [
+    "folly/agents",
+    "folly/docs",
+    "folly/portability/provide",
+    "folly/python",
+    "folly/rust",
+    "folly/tool"
+  ],
+  "exclude_targets": [
+    "//folly:comparison_operator_test_util",
+    "//folly:folly-test",
+    "//folly:folly-extended-test",
+    "//folly:json_mock_util"
+  ],
+  "linkopts": {
+    "//third-party/toolchains:rt": "-lrt",
+    "//xplat/third-party/linker_lib:dl": "-ldl",
+    "//xplat/third-party/linker_lib:pthread": "-pthread",
+    "fbsource//third-party/glibc:dl": "-ldl",
+    "fbsource//third-party/glibc:pthread": "-pthread",
+    "fbsource//third-party/glibc:rt": "-lrt",
+    "fbsource//third-party/toolchains:rt": "-lrt",
+    "fbsource//xplat/third-party/linker_lib:dl": "-ldl"
+  },
+  "overrides": {
+    "//folly/channels/detail:intrusive_ptr": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.smart_ptr"
+      ]
+    },
+    "//folly/cli/test:nested_command_line_app_test_helper": {
+      "fbsource//third-party/boost:boost_atomic": []
+    },
+    "//folly/cli/test:program_options_test_helper": {
+      "fbsource//third-party/boost:boost_atomic": []
+    },
+    "//folly/cli:program_options": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.program_options"
+      ]
+    },
+    "//folly/concurrency/container:lock_free_ring_buffer": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.utility"
+      ]
+    },
+    "//folly/container/detail:bit_iterator_detail": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.iterator"
+      ]
+    },
+    "//folly/container:bit_iterator": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.iterator"
+      ]
+    },
+    "//folly/container:evicting_cache_map": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive",
+        "@boost.iterator"
+      ]
+    },
+    "//folly/container:intrusive_heap": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.core",
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/container:intrusive_list": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/container:small_vector": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.utility"
+      ]
+    },
+    "//folly/debugging/symbolizer:elf_cache": {
+      "fbsource//third-party/boost:boost": []
+    },
+    "//folly/executors:execution_observer": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/hash/test:checksum_test": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.crc"
+      ]
+    },
+    "//folly/hash:checksum": {
+      "fbsource//third-party/boost:boost": []
+    },
+    "//folly/io/async:async_base": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/io/async:async_io": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/io/async:async_io_uring_socket": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/io/async:io_uring_backend": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/io/async:io_uring_dynamic_provided_buffer_ring": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/io/async:io_uring_provided_buffer_ring": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/io:huge_pages": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.regex"
+      ]
+    },
+    "//folly/json:dynamic": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.iterator"
+      ]
+    },
+    "//folly/json:dynamic_parser": {
+      "fbsource//third-party/boost:boost": []
+    },
+    "//folly/memory/test:mallctl_helper_test": {
+      "fbsource//third-party/jemalloc:headers": []
+    },
+    "//folly/memory:arena": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/portability:pthread": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.core",
+        "@boost.thread"
+      ]
+    },
+    "//folly/synchronization/test:semaphore": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly/test/stl_tests:stl_vector_test": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.iterator"
+      ]
+    },
+    "//folly/test:mpmc_queue_test": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.intrusive"
+      ]
+    },
+    "//folly:benchmark": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.regex"
+      ]
+    },
+    "//folly:dynamic": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.algorithm"
+      ]
+    },
+    "//folly:network_address": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.container_hash"
+      ]
+    },
+    "//folly:padded": {
+      "fbsource//third-party/boost:boost": []
+    },
+    "//folly:subprocess": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.container",
+        "@boost.range"
+      ]
+    },
+    "//folly:timeout_queue": {
+      "fbsource//third-party/boost:boost": [
+        "@boost.multi_index"
+      ]
+    },
+    "//folly/portability:libunwind": {
+      "//folly/portability/provide:libunwind": []
+    },
+    "//folly/debugging/symbolizer:dwarf": {
+      "//folly/portability/provide:libdwarf": []
+    },
+    "//folly:demangle": {
+      "fbsource//third-party/binutils:iberty-demangle": []
+    },
+    "//folly/memory:malloc": {
+      "fbsource//third-party/jemalloc:headers": []
+    },
+    "//folly/portability:malloc": {
+      "fbsource//third-party/jemalloc:headers": []
+    }
+  },
+  "prefixes": {
+    "//xplat/folly/": "//folly/",
+    "//xplat/folly:": "//folly:",
+    "fbsource//xplat/folly/": "//folly/",
+    "fbsource//xplat/folly:": "//folly:"
+  },
+  "select": [
+    "ovr_config//os:linux",
+    "ovr_config//cpu:x86_64",
+    "ovr_config//cpp:libstdc++"
+  ],
+  "rules": {
+    "cpp_library": "cc_library",
+    "fb_dirsync_cpp_binary": "cc_binary",
+    "fb_dirsync_cpp_library": "cc_library",
+    "fb_dirsync_cpp_unittest": "cc_test"
+  }
+}
