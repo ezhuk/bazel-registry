@@ -119,17 +119,77 @@ fn main() -> Result<()> {
 
     ensure!(!packages.is_empty(), "No supported C++ targets found");
     let count = packages.len();
+    let mut exports = BTreeMap::<&std::path::Path, BTreeSet<&str>>::new();
+
+    for (label, config) in &mappings.configure {
+        let (package, name) = label
+            .strip_prefix("//")
+            .and_then(|label| label.split_once(':'))
+            .context("Invalid configuration target")?;
+
+        ensure!(
+            packages
+                .get(package)
+                .is_some_and(|targets| targets.contains_key(name)),
+            "Unknown configuration target {label}"
+        );
+
+        ensure!(
+            config.src.is_relative()
+                && !config
+                    .src
+                    .components()
+                    .any(|component| { component == std::path::Component::ParentDir }),
+            "Invalid template path: {}",
+            config.src.display()
+        );
+
+        let dir = config.src.parent().context("Invalid template path")?;
+
+        let file = config
+            .src
+            .file_name()
+            .and_then(|name| name.to_str())
+            .context("Invalid template filename")?;
+
+        exports.entry(dir).or_default().insert(file);
+    }
     for (package, targets) in packages {
         let content = bazel::render(
             package,
             targets,
             &labels,
             &mappings,
+            &args.source,
             matches!(args.module, Module::Folly),
         )?;
         let dir = args.output.join(package);
         fs::create_dir_all(&dir)?;
         fs::write(dir.join("BUILD.bazel"), content)?;
+    }
+    let mut extra = 0;
+
+    for (package, files) in exports {
+        let dir = args.output.join(package);
+        let path = dir.join("BUILD.bazel");
+
+        fs::create_dir_all(&dir)?;
+
+        let mut content = if path.exists() {
+            fs::read_to_string(&path)?
+        } else {
+            extra += 1;
+            String::new()
+        };
+        if !content.is_empty() {
+            content.push('\n');
+        }
+        content.push_str("exports_files(\n    [\n");
+        for file in files {
+            content.push_str(&format!("        {file:?},\n"));
+        }
+        content.push_str("    ],\n)\n");
+        fs::write(path, content)?;
     }
 
     for rule in skipped {
@@ -137,8 +197,9 @@ fn main() -> Result<()> {
     }
     println!("Parsed {} of {} BUCK files.", modules.len(), files.len());
     println!(
-        "Generated {} targets in {count} BUILD.bazel files.",
-        labels.len()
+        "Generated {} targets in {} BUILD.bazel files.",
+        labels.len() + mappings.configure.len(),
+        count + extra
     );
     Ok(())
 }

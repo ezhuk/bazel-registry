@@ -1,9 +1,10 @@
 use crate::buck::Target;
-use anyhow::Result;
+use crate::cmake::{self, Configure};
+use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -25,6 +26,8 @@ pub struct Mappings {
     pub select: Vec<String>,
     #[serde(default)]
     pub attributes: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    #[serde(default)]
+    pub configure: BTreeMap<String, Configure>,
 }
 
 fn write_list(out: &mut String, key: &str, values: &[&str]) -> Result<()> {
@@ -42,19 +45,77 @@ fn write_list(out: &mut String, key: &str, values: &[&str]) -> Result<()> {
     Ok(())
 }
 
+fn write_configure(out: &mut String, source: &Path, config: &Configure) -> Result<String> {
+    let name = Path::new(&config.out)
+        .file_stem()
+        .and_then(|name| name.to_str())
+        .context("Invalid configuration output")?;
+
+    let package = config
+        .src
+        .parent()
+        .and_then(|path| path.to_str())
+        .context("Invalid template package")?;
+
+    let file = config
+        .src
+        .file_name()
+        .and_then(|name| name.to_str())
+        .context("Invalid template filename")?;
+
+    let defines: Vec<_> = config.defines.iter().map(String::as_str).collect();
+
+    let undefines = cmake::undefines(source, config)?;
+    let undefines: Vec<_> = undefines.iter().map(String::as_str).collect();
+
+    writeln!(out, "\ncmake_configure_file(")?;
+    writeln!(out, "    name = {name:?},")?;
+    writeln!(out, "    src = \"//{package}:{file}\",")?;
+    writeln!(out, "    out = {:?},", config.out)?;
+
+    write_list(out, "defines", &defines)?;
+    write_list(out, "undefines", &undefines)?;
+
+    writeln!(out, ")")?;
+
+    Ok(format!(":{name}"))
+}
+
 pub fn render(
     package: &str,
     targets: BTreeMap<&str, Target<'_>>,
     labels: &BTreeMap<String, String>,
     mappings: &Mappings,
+    source: &Path,
     folly: bool,
 ) -> Result<String> {
+    let prefix = format!("//{package}:");
+
+    let configs: Vec<_> = mappings
+        .configure
+        .iter()
+        .filter_map(|(label, config)| label.strip_prefix(&prefix).map(|name| (name, config)))
+        .collect();
+
     let rules: BTreeSet<_> = targets.values().map(|t| t.rule).collect();
-    let mut out = String::from("load(\"@rules_cc//cc:defs.bzl\"");
+
+    let mut out = String::new();
+
+    if !configs.is_empty() {
+        writeln!(
+            out,
+            "load(\"@cmake_configure_file//:cmake_configure_file.bzl\", \"cmake_configure_file\")"
+        )?;
+    }
+
+    out.push_str("load(\"@rules_cc//cc:defs.bzl\"");
+
     for rule in &rules {
         write!(out, ", {rule:?}")?;
     }
+
     writeln!(out, ")")?;
+
     if rules.contains("cc_library") {
         writeln!(
             out,
@@ -62,10 +123,38 @@ pub fn render(
         )?;
     }
 
-    let prefix = format!("//{package}:");
+    let mut generated = BTreeMap::new();
+
+    for (name, config) in configs {
+        ensure!(
+            targets.contains_key(name),
+            "Unknown configuration target {prefix}{name}"
+        );
+
+        let header = write_configure(&mut out, source, config)?;
+
+        ensure!(
+            !targets.contains_key(header.trim_start_matches(':'))
+                && !generated.values().any(|value| value == &header),
+            "Duplicate generated target {header} in //{package}"
+        );
+
+        generated.insert(name, header);
+    }
     for (name, target) in targets {
         let mut srcs = target.srcs;
         let mut headers = target.headers;
+        if let Some(header) = generated.get(name) {
+            let config = &mappings.configure[&format!("{prefix}{name}")];
+            let original = format!("//:{}", config.out);
+
+            let entry = headers
+                .iter_mut()
+                .find(|value| **value == original.as_str())
+                .with_context(|| format!("Missing header {original} in {prefix}{name}"))?;
+
+            *entry = header.as_str();
+        }
         if target.rule != "cc_library" {
             srcs.append(&mut headers);
         }
