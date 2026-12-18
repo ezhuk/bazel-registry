@@ -33,6 +33,10 @@ struct Args {
     /// New directory for the generated overlay.
     #[arg(long)]
     output: PathBuf,
+
+    /// Verbose output.
+    #[arg(short, long)]
+    verbose: bool,
 }
 
 fn main() -> Result<()> {
@@ -89,9 +93,12 @@ fn main() -> Result<()> {
             package,
             &mappings.select,
             &mappings.attributes,
+            args.verbose,
             |rule, name| {
                 if !mappings.rules.contains_key(rule) {
-                    skipped.insert(rule.to_owned());
+                    if args.verbose {
+                        skipped.insert(rule.to_owned());
+                    }
                     return false;
                 }
 

@@ -179,6 +179,7 @@ pub fn targets<'a>(
     package: &str,
     selectors: &[String],
     attributes: &'a BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    verbose: bool,
     mut predicate: impl FnMut(&str, &str) -> bool,
 ) -> Vec<Target<'a>> {
     let mut targets = Vec::new();
@@ -198,7 +199,9 @@ pub fn targets<'a>(
         };
 
         let Some(name) = named_arg(args, "name").and_then(as_string) else {
-            eprintln!("Skipping //{package}: {rule} without a literal name");
+            if verbose {
+                eprintln!("Skipping //{package}: {rule} without a literal name");
+            }
             continue;
         };
 
