@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+cc_binary(
+    name = "huge_page_util",
+    srcs = ["HugePageUtil.cpp"],
+    deps = [
+        "//folly:range",
+        "//folly/io:huge_pages",
+        "//folly/portability:gflags",
+        "//folly/system:memory_mapping",
+        "@fmt",
+        "@glog",
+    ],
+)

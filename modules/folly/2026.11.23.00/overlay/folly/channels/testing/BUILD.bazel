@@ -1,0 +1,15 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "mock_next_callback",
+    hdrs = ["MockNextCallback.h"],
+    include_prefix = "folly/channels/testing",
+    deps = [
+        "//folly:operation_cancelled",
+        "//folly:try",
+        "//folly/portability:gmock",
+        "@glog",
+    ],
+)

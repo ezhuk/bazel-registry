@@ -1,0 +1,22 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "f14_test_util",
+    hdrs = ["F14TestUtil.h"],
+    include_prefix = "folly/container/testing",
+    deps = ["//folly/container/detail:f14_hash_detail"],
+)
+
+cc_library(
+    name = "tracking_types",
+    hdrs = ["TrackingTypes.h"],
+    include_prefix = "folly/container/testing",
+    deps = [
+        "//folly:function",
+        "//folly/hash:hash",
+        "//folly/lang:safe_assert",
+        "//folly/portability:asm",
+    ],
+)

@@ -1,0 +1,119 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "coding_test_utils",
+    srcs = ["CodingTestUtils.cpp"],
+    hdrs = ["CodingTestUtils.h"],
+    include_prefix = "folly/compression/test",
+    deps = [
+        "//folly:benchmark",
+        "//folly:likely",
+        "//folly:optional",
+        "//folly/compression:instructions",
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "@glog",
+    ],
+)
+
+cc_binary(
+    name = "compression_context_pool_benchmark",
+    srcs = ["CompressionContextPoolBenchmark.cpp"],
+    deps = [
+        "//folly:benchmark",
+        "//folly/compression:compression_context_pool",
+        "//folly/compression:compression_context_pool_singletons",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "compression_context_pool_test",
+    srcs = ["CompressionContextPoolTest.cpp"],
+    deps = [
+        "//folly/compression:compression_context_pool",
+        "//folly/compression:compression_context_pool_singletons",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "compression_test",
+    srcs = ["CompressionTest.cpp"],
+    deps = [
+        "//folly:random",
+        "//folly:varint",
+        "//folly/compression:compression",
+        "//folly/io:iobuf",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "@glog",
+        "@zstd",
+    ],
+)
+
+cc_test(
+    name = "instructions_test",
+    srcs = ["InstructionsTest.cpp"],
+    deps = [
+        "//folly/compression:instructions",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "large_test",
+    srcs = ["LargeTest.cpp"],
+    deps = [
+        "//folly/compression:compression",
+        "//folly/test/common:test_main",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_binary(
+    name = "quotient_multiset_benchmark",
+    srcs = ["QuotientMultiSetBenchmark.cpp"],
+    deps = [
+        ":coding_test_utils",
+        "//folly:benchmark",
+        "//folly:random",
+        "//folly:string",
+        "//folly/compression:quotient_multiset",
+        "//folly/compression/elias_fano:elias_fano_coding",
+        "//folly/container:enumerate",
+        "//folly/container:f14_hash",
+        "//folly/init:init",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "quotient_multiset_test",
+    srcs = ["QuotientMultiSetTest.cpp"],
+    deps = [
+        "//folly:random",
+        "//folly/compression:quotient_multiset",
+        "//folly/container:enumerate",
+        "//folly/io:iobuf",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "select64_test",
+    srcs = ["Select64Test.cpp"],
+    deps = [
+        "//folly/compression:instructions",
+        "//folly/compression:select64",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)

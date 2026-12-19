@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+cc_binary(
+    name = "basketball",
+    srcs = ["basketball.cpp"],
+    deps = [
+        "//folly:portability",
+        "//folly/result:coro",
+        "//folly/result:epitaph",
+        "//folly/result:errc_rich_error",
+        "@fmt",
+    ],
+)

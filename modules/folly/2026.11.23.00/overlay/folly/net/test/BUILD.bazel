@@ -1,0 +1,27 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "net_ops_test",
+    srcs = ["NetOpsTest.cpp"],
+    deps = [
+        "//folly/net:net_ops",
+        "//folly/net:network_socket",
+        "//folly/portability:gtest",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "tcpinfo_test",
+    srcs = ["TcpInfoTest.cpp"],
+    deps = [
+        "//folly/net:tcpinfo",
+        "//folly/net/testing:mock_net_ops_dispatcher",
+        "//folly/net/testing:tcpinfo_test_util",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)

@@ -1,0 +1,38 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "debug",
+    srcs = ["Debug.cpp"],
+    hdrs = ["Debug.h"],
+    include_prefix = "folly/debugging/symbolizer/detail",
+    linkopts = ["-ldl"],
+    deps = [
+        "//folly:portability",
+        "//folly/system:libc",
+    ],
+)
+
+cc_library(
+    name = "dwarf_constants",
+    hdrs = ["DwarfConstants.h"],
+    include_prefix = "folly/debugging/symbolizer/detail",
+)
+
+cc_library(
+    name = "signal_safe_libc",
+    srcs = ["SignalSafeLibc.cpp"],
+    hdrs = ["SignalSafeLibc.h"],
+    include_prefix = "folly/debugging/symbolizer/detail",
+    deps = [
+        ":debug",
+        "//folly:c_portability",
+        "//folly/lang:c_string",
+        "//folly/lang:hint",
+        "//folly/portability:config",
+        "//folly/portability:fcntl",
+        "//folly/portability:sys_mman",
+        "//folly/portability:unistd",
+    ],
+)

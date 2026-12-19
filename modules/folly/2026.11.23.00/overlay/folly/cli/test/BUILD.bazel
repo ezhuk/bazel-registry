@@ -1,0 +1,70 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_test")
+
+cc_test(
+    name = "args_test",
+    srcs = ["ArgsTest.cpp"],
+    deps = [
+        "//folly:string",
+        "//folly/cli:args",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly/testing:test_util",
+    ],
+)
+
+cc_binary(
+    name = "nested_command_line_app_example",
+    srcs = ["NestedCommandLineAppExample.cpp"],
+    deps = [
+        "//folly:scope_guard",
+        "//folly:string",
+        "//folly/cli:program_options",
+    ],
+)
+
+cc_test(
+    name = "nested_command_line_app_test",
+    srcs = ["NestedCommandLineAppTest.cpp"],
+    deps = [
+        "//folly:subprocess",
+        "//folly/cli:program_options",
+        "//folly/io:fs_util",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "@glog",
+    ],
+)
+
+cc_binary(
+    name = "nested_command_line_app_test_helper",
+    srcs = ["NestedCommandLineAppTestHelper.cpp"],
+    deps = [
+        "//folly/cli:program_options",
+        "//folly/portability:gflags",
+    ],
+)
+
+cc_test(
+    name = "program_options_test",
+    srcs = ["ProgramOptionsTest.cpp"],
+    deps = [
+        "//folly:file_util",
+        "//folly:subprocess",
+        "//folly/cli:program_options",
+        "//folly/io:fs_util",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_binary(
+    name = "program_options_test_helper",
+    srcs = ["ProgramOptionsTestHelper.cpp"],
+    deps = [
+        "//folly:conv",
+        "//folly/cli:program_options",
+        "@glog",
+    ],
+)

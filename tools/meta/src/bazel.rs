@@ -219,11 +219,7 @@ pub fn render(
                 None => label.clone(),
             });
         }
-        if folly
-            && target.rule == "cc_test"
-            && !target.has_test_main
-            && deps.contains("//folly/portability:gtest")
-        {
+        if folly && target.rule == "cc_test" && !target.has_test_main {
             let main = "//folly/test/common:test_main";
             if !labels.contains_key(main) {
                 eprintln!("{prefix}{name}: unresolved dependency {main}");

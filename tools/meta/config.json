@@ -24,11 +24,23 @@
         "FOLLY_ASSUME_NO_JEMALLOC=1",
         "FOLLY_ASSUME_NO_TCMALLOC=1"
       ]
+    },
+    "//folly/external/boost-fcontext:fcontext": {
+      "srcs": [
+        "jump_x86_64_sysv_elf_gas.S",
+        "make_x86_64_sysv_elf_gas.S"
+      ]
+    },
+    "//folly:singleton": {
+      "headers": [
+        "Singleton.h",
+        "Singleton-inl.h"
+      ]
     }
   },
   "configure": {
     "//folly:config": {
-      "src": "CMake/folly-config.h.cmake",
+      "src": "cmake/folly-config.h.cmake",
       "out": "folly-config.h",
       "defines": [
         "FOLLY_HAVE_ACCEPT4",
@@ -46,6 +58,7 @@
         "FOLLY_HAVE_LIBZSTD",
         "FOLLY_HAVE_LINUX_VDSO",
         "FOLLY_HAVE_MALLOC_USABLE_SIZE",
+        "FOLLY_HAVE_OPENSSL",
         "FOLLY_HAVE_PIPE2",
         "FOLLY_HAVE_PREADV",
         "FOLLY_HAVE_PTHREAD",
@@ -108,9 +121,11 @@
   ],
   "exclude_targets": [
     "//folly:comparison_operator_test_util",
-    "//folly:folly-test",
     "//folly:folly-extended-test",
-    "//folly:json_mock_util"
+    "//folly:folly-test",
+    "//folly:json_mock_util",
+    "//folly:json_test_util",
+    "//folly:test_test_utils"
   ],
   "linkopts": {
     "//third-party/toolchains:rt": "-lrt",

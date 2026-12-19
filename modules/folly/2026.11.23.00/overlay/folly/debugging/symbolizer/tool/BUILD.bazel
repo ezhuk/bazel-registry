@@ -1,0 +1,33 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+cc_binary(
+    name = "folly-addr2line",
+    srcs = ["Addr2Line.cpp"],
+    deps = [
+        "//folly:range",
+        "//folly/debugging/symbolizer:dwarf",
+        "//folly/debugging/symbolizer:elf",
+        "//folly/debugging/symbolizer:symbolized_frame",
+        "//folly/debugging/symbolizer:symbolizer",
+        "//folly/init:init",
+        "//folly/portability:gflags",
+    ],
+)
+
+cc_binary(
+    name = "libFollySegFault.so",
+    srcs = ["LibSegFault.cpp"],
+    copts = ["-Wno-gnu-conditional-omitted-operand"],
+    linkopts = [
+        "--as-needed",
+        "--version-script=$(location :libFollySegFault.so.v)",
+        "--push-state",
+        "-Bstatic",
+        "-lstdc++",
+        "--pop-state",
+    ],
+    deps = [
+        "//folly:range",
+        "//folly/debugging/symbolizer:symbolizer",
+    ],
+)
