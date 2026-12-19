@@ -1,0 +1,15 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "async_stack_test_utils",
+    hdrs = ["AsyncStackTestUtils.h"],
+    include_prefix = "folly/tracing/testing",
+    deps = [
+        "//folly:utility",
+        "//folly/portability:sys_mman",
+        "//folly/tracing:async_stack",
+        "@glog",
+    ],
+)

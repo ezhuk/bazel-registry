@@ -108,6 +108,12 @@ fn main() -> Result<()> {
             },
         ) {
             target.rule = &mappings.rules[target.rule];
+            if target.rule == "cc_test" && !target.headers.is_empty() {
+                if args.verbose {
+                    eprintln!("Skipping //{package}:{}: test with headers", target.name);
+                }
+                continue;
+            }
             let name = target.name.rsplit('/').next().unwrap();
             ensure!(!name.is_empty(), "Empty target name in //{package}");
             labels.insert(

@@ -1,0 +1,42 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "socket_address_test_helper",
+    srcs = ["SocketAddressTestHelper.cpp"],
+    hdrs = ["SocketAddressTestHelper.h"],
+    include_prefix = "folly/testing",
+    deps = ["//folly/portability:sockets"],
+)
+
+cc_library(
+    name = "test_util",
+    srcs = ["TestUtil.cpp"],
+    hdrs = ["TestUtil.h"],
+    include_prefix = "folly/testing",
+    deps = [
+        ":test_util_pcre",
+        "//folly:exception",
+        "//folly:file",
+        "//folly:file_util",
+        "//folly:memory",
+        "//folly:range",
+        "//folly:scope_guard",
+        "//folly:string",
+        "//folly/ext:test_ext",
+        "//folly/ext/buck2:test_ext",
+        "//folly/io:fs_util",
+        "//folly/portability:fcntl",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "test_util_pcre",
+    srcs = ["TestUtilPCRE.cpp"],
+    deps = [
+        "//folly:range",
+        "@boost.regex",
+    ],
+)

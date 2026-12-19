@@ -1,0 +1,35 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "mock_net_ops_dispatcher",
+    hdrs = ["MockNetOpsDispatcher.h"],
+    include_prefix = "folly/net/testing",
+    deps = [
+        "//folly/net:net_ops_dispatcher",
+        "//folly/portability:gmock",
+    ],
+)
+
+cc_library(
+    name = "mock_tcpinfo_dispatcher",
+    hdrs = ["MockTcpInfoDispatcher.h"],
+    include_prefix = "folly/net/testing",
+    deps = [
+        "//folly/net:tcpinfo_dispatcher",
+        "//folly/portability:gmock",
+    ],
+)
+
+cc_library(
+    name = "tcpinfo_test_util",
+    hdrs = ["TcpInfoTestUtil.h"],
+    include_prefix = "folly/net/testing",
+    deps = [
+        ":mock_net_ops_dispatcher",
+        "//folly/net:tcpinfo",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+    ],
+)

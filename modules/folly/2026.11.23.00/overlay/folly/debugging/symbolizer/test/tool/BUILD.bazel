@@ -1,0 +1,11 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+cc_binary(
+    name = "segv",
+    srcs = ["segv.cpp"],
+    deps = [
+        "//folly/debugging/symbolizer:signal_handler",
+        "//folly/portability:sys_mman",
+        "//folly/portability:unistd",
+    ],
+)

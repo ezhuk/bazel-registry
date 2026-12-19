@@ -1,0 +1,9 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "run_parallel",
+    hdrs = ["RunParallel.h"],
+    include_prefix = "folly/concurrency/testing",
+)

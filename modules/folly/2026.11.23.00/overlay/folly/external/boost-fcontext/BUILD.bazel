@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "fcontext",
+    srcs = [
+        "jump_x86_64_sysv_elf_gas.S",
+        "make_x86_64_sysv_elf_gas.S",
+    ],
+    hdrs = ["fcontext.h"],
+    copts = ["-Wno-unused-command-line-argument"],
+    include_prefix = "folly/external/boost-fcontext",
+)

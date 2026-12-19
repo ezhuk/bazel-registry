@@ -1,0 +1,18 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "stl_vector_test",
+    srcs = ["StlVectorTest.cpp"],
+    deps = [
+        "//folly:conv",
+        "//folly:fbvector",
+        "//folly:portability",
+        "//folly:preprocessor",
+        "//folly:scope_guard",
+        "//folly/chrono:hardware",
+        "//folly/lang:pretty",
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
