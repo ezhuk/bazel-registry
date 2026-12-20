@@ -1,0 +1,11 @@
+{
+  "source": {
+    "url": "https://github.com/meta/folly/releases/download/v{release}/folly-v{release}.tar.gz"
+  },
+  "license": {
+    "kinds": [
+      "Apache-2.0"
+    ],
+    "text": "LICENSE"
+  }
+}
