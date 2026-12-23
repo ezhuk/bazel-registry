@@ -9,8 +9,8 @@ cc_library(
     include_prefix = "folly/futures",
     deps = [
         ":core",
-        "//folly:scope_guard",
         "//folly/lang:new",
+        "//folly:scope_guard",
         "@glog",
     ],
 )
@@ -34,8 +34,8 @@ cc_library(
         "ThreadWheelTimekeeper.cpp",
     ],
     hdrs = [
-        "Future-pre.h",
         "Future.h",
+        "Future-pre.h",
         "HeapTimekeeper.h",
         "Promise.h",
         "Retrying.h",
@@ -49,17 +49,6 @@ cc_library(
     ],
     deps = [
         ":portability",
-        "//folly:chrono",
-        "//folly:likely",
-        "//folly:optional",
-        "//folly:portability",
-        "//folly:random",
-        "//folly:scope_guard",
-        "//folly:singleton",
-        "//folly:traits",
-        "//folly:try",
-        "//folly:unit",
-        "//folly:utility",
         "//folly/container:foreach",
         "//folly/container:intrusive_heap",
         "//folly/coro:traits",
@@ -83,6 +72,17 @@ cc_library(
         "//folly/synchronization:saturating_semaphore",
         "//folly/synchronization:wait_options",
         "//folly/system:thread_name",
+        "//folly:chrono",
+        "//folly:likely",
+        "//folly:optional",
+        "//folly:portability",
+        "//folly:random",
+        "//folly:scope_guard",
+        "//folly:singleton",
+        "//folly:traits",
+        "//folly:try",
+        "//folly:unit",
+        "//folly:utility",
     ],
 )
 
@@ -118,8 +118,8 @@ cc_library(
     include_prefix = "folly/futures",
     deps = [
         ":core",
-        "//folly:synchronized",
         "//folly/synchronization:atomic_util",
+        "//folly:synchronized",
     ],
 )
 
@@ -138,8 +138,8 @@ cc_library(
     textual_hdrs = ["SharedPromise-inl.h"],
     deps = [
         ":core",
-        "//folly:portability",
         "//folly/executors:inline_executor",
         "//folly/lang:exception",
+        "//folly:portability",
     ],
 )

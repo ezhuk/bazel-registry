@@ -1,141 +1,527 @@
-use meta::buck::{as_string, as_string_list, calls, named_arg, parse};
-use std::collections::BTreeMap;
-use std::path::Path;
+use meta::buck::{self, Evaluator, Rule};
+use starlark_syntax::syntax::{AstModule, Dialect};
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::PathBuf;
 
-#[test]
-fn test_parse() {
-    assert!(parse(Path::new("tests/fixtures/buck/valid/BUCK")).is_ok());
+fn ast(source: &str) -> AstModule {
+    AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap()
 }
 
 #[test]
-fn test_parse_type_annotations() {
-    assert!(parse(Path::new("tests/fixtures/buck/valid/defs.bzl")).is_ok());
+fn parse() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("BUCK");
+
+    fs::write(
+        &path,
+        r#"
+cpp_library(
+    name = "example",
+    srcs = ["Example.cpp"],
+    headers = ["Example.h"],
+    deps = [":dependency"],
+)
+"#,
+    )
+    .unwrap();
+
+    assert!(buck::parse(&path).is_ok());
 }
 
 #[test]
-fn test_parse_invalid_syntax() {
-    assert!(parse(Path::new("tests/fixtures/buck/invalid/BUCK")).is_err());
+fn fb_only() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("BUCK");
+
+    fs::write(
+        &path,
+        r#"
+# @fb-only[end= ]: fb_dirsync_rule(
+    # @fb-only[end= ]: name = "example",
+    fbcode_rule = fb_native.export_file,
+    # @fb-only[end= ]: visibility = ["PUBLIC"],
+# @fb-only[end= ]: )
+
+cpp_library(
+    name = "example",
+    srcs = ["Example.cpp"],
+)
+"#,
+    )
+    .unwrap();
+
+    assert!(buck::parse(&path).is_ok());
 }
 
 #[test]
-fn test_parse_nonexistent_file() {
-    assert!(parse(Path::new("tests/fixtures/buck/nonexistent/BUCK")).is_err());
+fn invalid_syntax() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("BUCK");
+
+    fs::write(&path, "cpp_library(").unwrap();
+
+    assert!(buck::parse(&path).is_err());
 }
 
 #[test]
-fn test_as_string() {
-    let ast = parse(Path::new("tests/fixtures/buck/valid/BUCK")).unwrap();
-    let calls = calls(&ast);
-    let (_, args) = calls[0];
+fn strings() {
+    let ast = ast(r#"
+NAME = "example"
+ALIAS = NAME
+SRCS = ["Example.cpp", "Utility.cpp"]
+EMPTY = []
+"#);
 
-    assert_eq!(named_arg(args, "name").and_then(as_string), Some("example"));
-
-    assert_eq!(named_arg(args, "srcs").and_then(as_string), None);
-}
-
-#[test]
-fn test_as_string_list() {
-    let ast = parse(Path::new("tests/fixtures/buck/valid/BUCK")).unwrap();
-    let calls = calls(&ast);
-    let (_, args) = calls[0];
+    let evaluator = Evaluator::new(&ast);
 
     assert_eq!(
-        named_arg(args, "srcs").and_then(as_string_list),
-        Some(vec!["Example.cpp"])
+        evaluator.string(evaluator.variable("ALIAS").unwrap()),
+        Some("example")
     );
 
     assert_eq!(
-        named_arg(args, "deps").and_then(as_string_list),
-        Some(vec![":utility"])
+        evaluator.strings(evaluator.variable("SRCS").unwrap()),
+        Some(vec!["Example.cpp", "Utility.cpp"])
     );
 
-    assert_eq!(named_arg(args, "name").and_then(as_string_list), None);
-}
-
-#[test]
-fn test_calls() {
-    let ast = parse(Path::new("tests/fixtures/buck/valid/BUCK")).unwrap();
-    let calls = calls(&ast);
-
-    assert_eq!(calls.len(), 1);
-    assert_eq!(calls[0].0, "cc_library");
-    assert_eq!(calls[0].1.len(), 4);
-}
-
-#[test]
-fn test_select() {
-    let ast = parse(Path::new("tests/fixtures/buck/select/BUCK")).unwrap();
-    let (_, args) = calls(&ast)[0];
     assert_eq!(
-        named_arg(args, "deps").and_then(as_string_list),
-        Some(vec![":base", ":default"])
+        evaluator.strings(evaluator.variable("EMPTY").unwrap()),
+        Some(vec![])
     );
-    assert_eq!(named_arg(args, "srcs").and_then(as_string_list), None);
-    let attributes = BTreeMap::new();
-    let target = meta::buck::targets(&ast, "example", &[], &attributes, false, |_, _| true)
-        .pop()
-        .unwrap();
-    assert_eq!(target.srcs, ["Base.cpp"]);
+}
+
+#[test]
+fn concatenation() {
+    let ast = ast(r#"
+BASE = "//example:base"
+COMMON = [BASE, "//example:utility"]
+EXTRA = COMMON + ["//example:extra"]
+DEPS = EXTRA + ["//example:logging"]
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
     assert_eq!(
-        named_arg(args, "compiler_flags").and_then(as_string_list),
-        Some(vec!["-fno-omit-frame-pointer"])
+        evaluator.strings(evaluator.variable("DEPS").unwrap()),
+        Some(vec![
+            "//example:base",
+            "//example:utility",
+            "//example:extra",
+            "//example:logging",
+        ])
     );
 }
 
 #[test]
-fn test_parse_fb_only() {
-    let ast = parse(Path::new("tests/fixtures/buck/fb-only/BUCK")).unwrap();
-    let calls = calls(&ast);
+fn unsupported_expression() {
+    let ast = ast(r#"
+DEPS = ["//example:base"] + unsupported()
+"#);
 
-    assert_eq!(calls.len(), 2);
-    assert_eq!(calls[0].0, "fb_dirsync_cpp_library");
-    assert_eq!(calls[1].0, "fb_dirsync_rule");
-    assert!(named_arg(calls[1].1, "fbcode_rule").is_some());
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(evaluator.strings(evaluator.variable("DEPS").unwrap()), None);
 }
 
 #[test]
-fn test_variables() {
-    let ast = parse(Path::new("tests/fixtures/buck/variables/BUCK")).unwrap();
-    let attributes = BTreeMap::new();
-    let targets = meta::buck::targets(&ast, "example", &[], &attributes, false, |_, _| true);
+fn circular_reference() {
+    let ast = ast(r#"
+A = B
+B = A
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(evaluator.strings(evaluator.variable("A").unwrap()), None);
+}
+
+#[test]
+fn select() {
+    let ast = ast(r#"
+LINUX_SRCS = ["Linux.cpp"]
+
+SRCS = ["Common.cpp"] + select({
+    "DEFAULT": [],
+    "ovr_config//os:linux": LINUX_SRCS,
+    "ovr_config//os:windows": ["Windows.cpp"],
+})
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(
+        evaluator.strings(evaluator.variable("SRCS").unwrap()),
+        Some(vec!["Common.cpp", "Linux.cpp"])
+    );
+}
+
+#[test]
+fn select_default() {
+    let ast = ast(r#"
+SRCS = select({
+    "DEFAULT": ["Portable.cpp"],
+    "ovr_config//os:windows": ["Windows.cpp"],
+})
+
+UNSUPPORTED = select({
+    "ovr_config//os:windows": ["Windows.cpp"],
+})
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(
+        evaluator.strings(evaluator.variable("SRCS").unwrap()),
+        Some(vec!["Portable.cpp"])
+    );
+
+    assert_eq!(
+        evaluator.strings(evaluator.variable("UNSUPPORTED").unwrap()),
+        None
+    );
+}
+
+#[test]
+fn select_with_or() {
+    let ast = ast(r#"
+CPU_SRCS = {
+    "DEFAULT": [],
+    "ovr_config//cpu:arm64": ["Arm.S"],
+    "ovr_config//cpu:x86_64": ["X86.S"],
+}
+
+SRCS = selects.with_or({
+    ("ovr_config//os:linux", "ovr_config//os:android"): select(CPU_SRCS),
+    "DEFAULT": [],
+})
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(
+        evaluator.strings(evaluator.variable("SRCS").unwrap()),
+        Some(vec!["X86.S"])
+    );
+}
+
+#[test]
+fn select_dict() {
+    let ast = ast(r#"
+ELF_SRCS = {
+    "ovr_config//cpu:arm64": ["Arm.S"],
+    "ovr_config//cpu:x86_64": [
+        "jump_x86_64_sysv_elf_gas.S",
+        "make_x86_64_sysv_elf_gas.S",
+    ],
+}
+
+SRCS = select({
+    "DEFAULT": select(dict(ELF_SRCS, DEFAULT = [])),
+    "ovr_config//os:windows": ["Windows.asm"],
+})
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(
+        evaluator.strings(evaluator.variable("SRCS").unwrap()),
+        Some(vec![
+            "jump_x86_64_sysv_elf_gas.S",
+            "make_x86_64_sysv_elf_gas.S",
+        ])
+    );
+}
+
+#[test]
+fn select_dict_default() {
+    let ast = ast(r#"
+SRCS = {
+    "DEFAULT": ["Original.cpp"],
+    "ovr_config//cpu:arm64": ["Arm.cpp"],
+}
+
+RESULT = select(dict(SRCS, DEFAULT = ["Portable.cpp"]))
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(
+        evaluator.strings(evaluator.variable("RESULT").unwrap()),
+        Some(vec!["Portable.cpp"])
+    );
+}
+
+#[test]
+fn headers() {
+    let ast = ast(r#"
+HEADERS = {
+    "Example.h": "Example.h",
+    "detail/Utility.h": "detail/Utility.h",
+}
+
+SIMPLE = ["Example.h"]
+
+ALIASED = {
+    "Public.h": "internal/Implementation.h",
+}
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(
+        evaluator.headers(evaluator.variable("HEADERS").unwrap()),
+        Some(vec!["Example.h", "detail/Utility.h"])
+    );
+
+    assert_eq!(
+        evaluator.headers(evaluator.variable("SIMPLE").unwrap()),
+        Some(vec!["Example.h"])
+    );
+
+    assert_eq!(
+        evaluator.headers(evaluator.variable("ALIASED").unwrap()),
+        None
+    );
+}
+
+#[test]
+fn library() {
+    let ast = ast(r#"
+COMMON_DEPS = [
+    "//example:base",
+    "//example:utility",
+]
+
+fb_dirsync_cpp_library(
+    name = "example",
+    srcs = ["Example.cpp"],
+    headers = ["Example.h"],
+    exported_headers = {
+        "Public.h": "Public.h",
+    },
+    deps = COMMON_DEPS + [":detail"],
+    exported_deps = ["//example:public"],
+    compiler_flags = ["-Wall"],
+    exported_linker_flags = ["-pthread"],
+    link_whole = True,
+)
+"#);
+
+    let targets = buck::targets(&ast, "example");
 
     assert_eq!(targets.len(), 1);
-    assert_eq!(targets[0].deps, [":base", ":extra", ":utility"]);
+
+    let target = &targets[0];
+
+    assert_eq!(target.rule, Rule::Library);
+    assert_eq!(target.name, "example");
+    assert_eq!(target.srcs, ["Example.cpp"]);
+    assert_eq!(target.headers, ["Example.h", "Public.h"]);
+    assert_eq!(
+        target.deps,
+        [
+            "//example:base",
+            "//example:utility",
+            ":detail",
+            "//example:public",
+        ]
+    );
+    assert_eq!(target.compiler_flags, ["-Wall"]);
+    assert_eq!(target.linker_flags, ["-pthread"]);
+    assert!(target.link_whole);
 }
 
 #[test]
-fn test_exclude_target() {
-    let ast = parse(Path::new("tests/fixtures/buck/valid/BUCK")).unwrap();
-    let attributes = BTreeMap::new();
-    let targets = meta::buck::targets(&ast, "example", &[], &attributes, false, |_, name| {
-        name != "example"
-    });
-    assert!(targets.is_empty());
+fn targets() {
+    let ast = ast(r#"
+oncall("example")
+
+cpp_library(
+    name = "library",
+)
+
+fb_dirsync_cpp_binary(
+    name = "binary",
+    srcs = ["Main.cpp"],
+)
+
+fb_dirsync_cpp_unittest(
+    name = "unit_test",
+    srcs = ["Test.cpp"],
+    headers = ["Test.h"],
+    test_main = ":custom_main",
+)
+
+python_library(
+    name = "ignored",
+)
+"#);
+
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 3);
+
+    assert_eq!(targets[0].rule, Rule::Library);
+    assert_eq!(targets[1].rule, Rule::Binary);
+    assert_eq!(targets[2].rule, Rule::Test);
+
+    assert_eq!(targets[2].headers, ["Test.h"]);
+    assert_eq!(targets[2].test_main.as_deref(), Some(":custom_main"));
 }
 
 #[test]
-fn test_platform_selection() {
-    let ast = parse(Path::new("tests/fixtures/buck/select/BUCK")).unwrap();
+fn unsupported_target() {
+    let ast = ast(r#"
+cpp_library(
+    name = "unsupported",
+    srcs = ["Example.cpp"] + unknown_function(),
+)
 
-    let selectors = ["linux".to_owned()];
-    let attributes = BTreeMap::new();
-    let targets = meta::buck::targets(&ast, "example", &selectors, &attributes, false, |_, _| true);
+cpp_library(
+    name = "supported",
+    srcs = ["Supported.cpp"],
+)
+"#);
 
-    assert_eq!(targets[0].srcs, ["Base.cpp", "Linux.cpp"]);
-    assert_eq!(targets[0].deps, [":base", ":linux"]);
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 1);
+    assert_eq!(targets[0].name, "supported");
 }
 
 #[test]
-fn test_attribute_replacement() {
-    let ast = parse(Path::new("tests/fixtures/buck/valid/BUCK")).unwrap();
+fn conditional() {
+    let ast = ast(r#"
+DEPS = [
+    "internal" if is_arvr_mode() else "external",
+    "enabled" if True else "disabled",
+]
+"#);
 
-    let attributes = BTreeMap::from([(
-        "//example:example".to_owned(),
-        BTreeMap::from([("deps".to_owned(), vec![":replacement".to_owned()])]),
-    )]);
+    let evaluator = Evaluator::new(&ast);
 
-    let targets = meta::buck::targets(&ast, "example", &[], &attributes, false, |_, _| true);
+    assert_eq!(
+        evaluator.strings(evaluator.variable("DEPS").unwrap()),
+        Some(vec!["external", "enabled"])
+    );
+}
 
-    assert_eq!(targets[0].deps, [":replacement"]);
-    assert_eq!(targets[0].srcs, ["Example.cpp"]);
+#[test]
+fn select_if() {
+    let ast = ast(r#"
+DISABLED = selects.or_(False)
+ENABLED = selects.or_(False, True)
+
+FLAGS = selects.if_(
+    DISABLED,
+    unsupported(),
+    [],
+)
+
+DEPS = selects.if_(
+    ENABLED,
+    ["//example:dependency"],
+    [],
+)
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(
+        evaluator.strings(evaluator.variable("FLAGS").unwrap()),
+        Some(vec![])
+    );
+
+    assert_eq!(
+        evaluator.strings(evaluator.variable("DEPS").unwrap()),
+        Some(vec!["//example:dependency"])
+    );
+}
+
+#[test]
+fn unknown_condition() {
+    let ast = ast(r#"
+DEPS = ["internal"] if unknown_mode() else ["external"]
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(evaluator.strings(evaluator.variable("DEPS").unwrap()), None);
+}
+
+#[test]
+fn discover() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+
+    fs::create_dir_all(root.join("example/detail")).unwrap();
+    fs::create_dir_all(root.join("example/python")).unwrap();
+    fs::create_dir_all(root.join("example/docs")).unwrap();
+
+    fs::write(
+        root.join("example/BUCK"),
+        r#"cpp_library(name = "example")"#,
+    )
+    .unwrap();
+
+    fs::write(
+        root.join("example/detail/BUCK"),
+        r#"cpp_library(name = "detail")"#,
+    )
+    .unwrap();
+
+    fs::write(
+        root.join("example/python/BUCK"),
+        r#"cpp_library(name = "excluded")"#,
+    )
+    .unwrap();
+
+    fs::write(
+        root.join("example/docs/BUCK"),
+        r#"python_library(name = "unsupported")"#,
+    )
+    .unwrap();
+
+    let exclude = BTreeSet::from([PathBuf::from("example/python")]);
+    let packages = buck::discover(root, &exclude).unwrap();
+
+    assert_eq!(packages.len(), 2);
+    assert_eq!(packages["example"][0].name, "example");
+    assert_eq!(packages["example/detail"][0].name, "detail");
+}
+
+#[test]
+fn skips_incompatible_targets() {
+    let source = r#"
+fb_dirsync_cpp_library(
+    name = "portable",
+    srcs = ["Portable.cpp"],
+)
+
+fb_dirsync_cpp_unittest(
+    name = "internal_test",
+    srcs = ["InternalTest.cpp"],
+    target_compatible_with = ["ovr_config//runtime:fbcode"],
+)
+
+fb_dirsync_cpp_binary(
+    name = "broken_binary",
+    srcs = ["Broken.cpp"],
+    target_compatible_with = ["fbcode//opensource/macros:broken-in-oss"],
+)
+
+fb_dirsync_cpp_binary(
+    name = "linux_binary",
+    srcs = ["Linux.cpp"],
+    target_compatible_with = ["ovr_config//os:linux"],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 2);
+    assert_eq!(targets[0].name, "portable");
+    assert_eq!(targets[1].name, "linux_binary");
 }

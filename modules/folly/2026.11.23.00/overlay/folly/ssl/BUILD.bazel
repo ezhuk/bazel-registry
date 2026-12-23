@@ -3,19 +3,13 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "openssl_cert_utils",
-    srcs = ["OpenSSLCertUtils.cpp"],
-    hdrs = ["OpenSSLCertUtils.h"],
+    name = "openssl_ptr_types",
+    hdrs = ["OpenSSLPtrTypes.h"],
     include_prefix = "folly/ssl",
     deps = [
-        ":openssl_ptr_types",
-        "//folly:file_util",
-        "//folly:network_address",
-        "//folly:optional",
-        "//folly:scope_guard",
-        "//folly:string",
-        "//folly/io:iobuf",
         "//folly/portability:openssl",
+        "//folly:memory",
+        "@glog",
     ],
 )
 
@@ -26,43 +20,29 @@ cc_library(
     include_prefix = "folly/ssl",
     deps = [
         ":openssl_ptr_types",
-        "//folly:exception",
-        "//folly:range",
         "//folly/io:iobuf",
         "//folly/portability:openssl",
+        "//folly:exception",
+        "//folly:range",
         "@fmt",
     ],
 )
 
 cc_library(
-    name = "openssl_key_utils",
-    srcs = ["OpenSSLKeyUtils.cpp"],
-    hdrs = ["OpenSSLKeyUtils.h"],
+    name = "openssl_cert_utils",
+    srcs = ["OpenSSLCertUtils.cpp"],
+    hdrs = ["OpenSSLCertUtils.h"],
     include_prefix = "folly/ssl",
     deps = [
         ":openssl_ptr_types",
-        ":password_collector",
-        "//folly:range",
+        "//folly/io:iobuf",
         "//folly/portability:openssl",
+        "//folly:file_util",
+        "//folly:network_address",
+        "//folly:optional",
+        "//folly:scope_guard",
+        "//folly:string",
     ],
-)
-
-cc_library(
-    name = "openssl_ptr_types",
-    hdrs = ["OpenSSLPtrTypes.h"],
-    include_prefix = "folly/ssl",
-    deps = [
-        "//folly:memory",
-        "//folly/portability:openssl",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "openssl_ticket_handler",
-    hdrs = ["OpenSSLTicketHandler.h"],
-    include_prefix = "folly/ssl",
-    deps = ["//folly/portability:openssl"],
 )
 
 cc_library(
@@ -73,10 +53,10 @@ cc_library(
 )
 
 cc_library(
-    name = "password_collector",
-    srcs = ["PasswordCollector.cpp"],
-    hdrs = ["PasswordCollector.h"],
+    name = "openssl_ticket_handler",
+    hdrs = ["OpenSSLTicketHandler.h"],
     include_prefix = "folly/ssl",
+    deps = ["//folly/portability:openssl"],
 )
 
 cc_library(
@@ -93,8 +73,28 @@ cc_library(
     deps = [
         ":openssl_ptr_types",
         ":ssl_session",
-        "//folly:overload",
         "//folly/portability:openssl",
         "//folly/ssl/detail:openssl_session",
+        "//folly:overload",
+    ],
+)
+
+cc_library(
+    name = "password_collector",
+    srcs = ["PasswordCollector.cpp"],
+    hdrs = ["PasswordCollector.h"],
+    include_prefix = "folly/ssl",
+)
+
+cc_library(
+    name = "openssl_key_utils",
+    srcs = ["OpenSSLKeyUtils.cpp"],
+    hdrs = ["OpenSSLKeyUtils.h"],
+    include_prefix = "folly/ssl",
+    deps = [
+        ":openssl_ptr_types",
+        ":password_collector",
+        "//folly/portability:openssl",
+        "//folly:range",
     ],
 )

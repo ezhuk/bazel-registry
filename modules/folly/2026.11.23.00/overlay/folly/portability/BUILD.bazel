@@ -31,10 +31,6 @@ cc_library(
 cc_library(
     name = "config",
     hdrs = ["Config.h"],
-    defines = [
-        "FOLLY_ASSUME_NO_JEMALLOC=1",
-        "FOLLY_ASSUME_NO_TCMALLOC=1",
-    ],
     include_prefix = "folly/portability",
     deps = ["//folly:config"],
 )
@@ -133,6 +129,7 @@ cc_library(
     name = "libunwind",
     hdrs = ["Libunwind.h"],
     include_prefix = "folly/portability",
+    deps = ["//folly/portability/provide:libunwind"],
 )
 
 cc_library(
@@ -178,8 +175,8 @@ cc_library(
         ":sched",
         ":time",
         ":windows",
-        "//folly:portability",
         "//folly/lang:assume",
+        "//folly:portability",
     ],
 )
 
@@ -198,11 +195,11 @@ cc_library(
     copts = ["-fno-omit-frame-pointer"],
     include_prefix = "folly/portability",
     deps = [
-        "//folly:portability",
-        "//folly:scope_guard",
+        "//folly/net/detail:socket_file_descriptor_map",
         "//folly/net:net_ops",
         "//folly/net:network_socket",
-        "//folly/net/detail:socket_file_descriptor_map",
+        "//folly:portability",
+        "//folly:scope_guard",
     ],
 )
 
@@ -383,8 +380,8 @@ cc_library(
         ":sockets",
         ":sys_types",
         ":windows",
-        "//folly:portability",
         "//folly/net/detail:socket_file_descriptor_map",
+        "//folly:portability",
     ],
 )
 

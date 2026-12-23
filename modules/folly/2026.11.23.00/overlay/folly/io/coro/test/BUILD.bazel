@@ -1,10 +1,11 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_test(
     name = "transport_test",
     srcs = ["TransportTest.cpp"],
     deps = [
-        "//folly:portability",
         "//folly/coro:blocking_wait",
         "//folly/coro:collect",
         "//folly/io/async/test:async_socket_test_lib",
@@ -13,5 +14,6 @@ cc_test(
         "//folly/io/coro:socket",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:portability",
     ],
 )

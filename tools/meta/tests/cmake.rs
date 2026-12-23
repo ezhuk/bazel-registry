@@ -1,59 +1,111 @@
-use meta::cmake::{Configure, undefines, variables};
+use meta::cmake;
+use meta::config::Config;
 use std::collections::BTreeSet;
 use std::fs;
+use std::path::Path;
 use tempfile::tempdir;
 
+fn config() -> Config {
+    serde_json::from_str(
+        r#"{
+            "source": {
+                "url": "https://example.com/v{release}.tar.gz"
+            },
+            "license": {
+                "kinds": ["Apache-2.0"],
+                "text": "LICENSE"
+            },
+            "defines": [
+                "HAVE_FEATURE"
+            ]
+        }"#,
+    )
+    .unwrap()
+}
+
 #[test]
-fn test_variables() {
-    let template = r#"
+fn discovers_configuration_headers() {
+    let dir = tempdir().unwrap();
+    let source = dir.path();
+
+    fs::create_dir(source.join("cmake")).unwrap();
+
+    fs::write(
+        source.join("CMakeLists.txt"),
+        r#"
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/config.h.cmake
+    ${CMAKE_CURRENT_BINARY_DIR}/example/config.h
+)
+
+configure_file(
+    example.pc.in
+    example.pc
+    @ONLY
+)
+"#,
+    )
+    .unwrap();
+
+    fs::write(
+        source.join("cmake/config.h.cmake"),
+        r#"
 #pragma once
 
-#cmakedefine01 FEATURE_A
-#cmakedefine FEATURE_B 1
-#define FEATURE_C 1
-#cmakedefine01 FEATURE_A
-"#;
+#cmakedefine HAVE_FEATURE 1
+#cmakedefine01 HAVE_OTHER_FEATURE
+#define VERSION 100
+"#,
+    )
+    .unwrap();
 
+    let headers = cmake::discover(source, &config()).unwrap();
+
+    assert_eq!(headers.len(), 1);
+
+    let header = &headers[0];
+
+    assert_eq!(header.template, Path::new("cmake/config.h.cmake"));
+    assert_eq!(header.output, Path::new("example/config.h"));
+    assert_eq!(header.defines, BTreeSet::from(["HAVE_FEATURE".to_owned()]));
     assert_eq!(
-        variables(template),
-        BTreeSet::from(["FEATURE_A", "FEATURE_B"])
+        header.undefines,
+        BTreeSet::from(["HAVE_OTHER_FEATURE".to_owned()])
     );
 }
 
 #[test]
-fn test_undefines() {
+fn resolves_relative_paths() {
     let dir = tempdir().unwrap();
+    let source = dir.path();
+    let package = source.join("example");
+
+    fs::create_dir(&package).unwrap();
 
     fs::write(
-        dir.path().join("config.h.cmake"),
-        "#cmakedefine01 FEATURE_A\n#cmakedefine FEATURE_B 1\n",
+        package.join("CMakeLists.txt"),
+        r#"configure_file("config.h.in" "config.h")"#,
     )
     .unwrap();
 
-    let config = Configure {
-        src: "config.h.cmake".into(),
-        out: "config.h".into(),
-        defines: BTreeSet::from(["FEATURE_A".to_owned()]),
-    };
+    fs::write(package.join("config.h.in"), "#cmakedefine HAVE_FEATURE 1\n").unwrap();
 
-    assert_eq!(undefines(dir.path(), &config).unwrap(), ["FEATURE_B"]);
+    let headers = cmake::discover(source, &config()).unwrap();
+
+    assert_eq!(headers.len(), 1);
+    assert_eq!(headers[0].template, Path::new("example/config.h.in"));
+    assert_eq!(headers[0].output, Path::new("example/config.h"));
 }
 
 #[test]
-fn test_unknown_variable() {
+fn rejects_missing_template() {
     let dir = tempdir().unwrap();
 
     fs::write(
-        dir.path().join("config.h.cmake"),
-        "#cmakedefine01 FEATURE_A\n",
+        dir.path().join("CMakeLists.txt"),
+        "configure_file(missing.h.in config.h)",
     )
     .unwrap();
 
-    let config = Configure {
-        src: "config.h.cmake".into(),
-        out: "config.h".into(),
-        defines: BTreeSet::from(["UNKNOWN".to_owned()]),
-    };
-
-    assert!(undefines(dir.path(), &config).is_err());
+    assert!(cmake::discover(dir.path(), &config()).is_err());
 }

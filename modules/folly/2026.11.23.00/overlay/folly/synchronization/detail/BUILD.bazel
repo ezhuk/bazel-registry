@@ -25,10 +25,10 @@ cc_library(
     hdrs = ["InlineFunctionRef.h"],
     include_prefix = "folly/synchronization/detail",
     deps = [
+        "//folly/functional:invoke",
         "//folly:function",
         "//folly:traits",
         "//folly:utility",
-        "//folly/functional:invoke",
     ],
 )
 
@@ -41,12 +41,12 @@ cc_library(
     ],
     include_prefix = "folly/synchronization/detail",
     deps = [
-        "//folly:function",
-        "//folly:synchronized",
-        "//folly:thread_local",
         "//folly/synchronization:asymmetric_thread_fence",
         "//folly/synchronization:atomic_traits",
         "//folly/synchronization:relaxed_atomic",
+        "//folly:function",
+        "//folly:synchronized",
+        "//folly:thread_local",
         "@glog",
     ],
 )

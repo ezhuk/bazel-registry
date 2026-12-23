@@ -31,10 +31,10 @@ cc_library(
     hdrs = ["CurrentAsyncFrame.h"],
     include_prefix = "folly/coro/detail",
     deps = [
-        "//folly:executor",
         "//folly/coro:coroutine",
         "//folly/coro:with_async_stack",
         "//folly/tracing:async_stack",
+        "//folly:executor",
     ],
 )
 
@@ -43,11 +43,11 @@ cc_library(
     hdrs = ["Helpers.h"],
     include_prefix = "folly/coro/detail",
     deps = [
-        "//folly:executor",
-        "//folly:singleton_thread_local",
         "//folly/coro:coroutine",
         "//folly/io/async:request_context",
         "//folly/tracing:async_stack",
+        "//folly:executor",
+        "//folly:singleton_thread_local",
     ],
 )
 
@@ -57,9 +57,9 @@ cc_library(
     hdrs = ["Malloc.h"],
     include_prefix = "folly/coro/detail",
     deps = [
-        "//folly:c_portability",
         "//folly/lang:hint",
         "//folly/lang:new",
+        "//folly:c_portability",
     ],
 )
 
@@ -83,12 +83,12 @@ cc_library(
     include_prefix = "folly/coro/detail",
     deps = [
         ":detail_malloc",
-        "//folly:scope_guard",
-        "//folly:try",
         "//folly/coro:coroutine",
         "//folly/coro:with_async_stack",
         "//folly/lang:assume",
         "//folly/tracing:async_stack",
+        "//folly:scope_guard",
+        "//folly:try",
     ],
 )
 
@@ -97,7 +97,7 @@ cc_library(
     hdrs = ["PickTaskWrapper.h"],
     include_prefix = "folly/coro/detail",
     deps = [
-        "//folly:portability",
         "//folly/lang:safe_alias_fwd",
+        "//folly:portability",
     ],
 )

@@ -19,26 +19,25 @@ cc_library(
 )
 
 cc_library(
+    name = "sse_crc32c_v8s3x3",
+    srcs = ["sse_crc32c_v8s3x3.cpp"],
+    hdrs = ["sse_crc32c_v8s3x3.h"],
+    include_prefix = "folly/external/fast-crc32",
+    deps = [
+        "//folly:c_portability",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
     name = "neon_crc32c_v3s4x2e_v2",
     srcs = ["neon_crc32c_v3s4x2e_v2.cpp"],
     hdrs = ["neon_crc32c_v3s4x2e_v2.h"],
     include_prefix = "folly/external/fast-crc32",
     deps = [
+        "//folly/system:aux_vector",
         "//folly:c_portability",
         "//folly:portability",
-        "//folly/system:aux_vector",
-    ],
-)
-
-cc_library(
-    name = "neon_eor3_crc32_v8s2x4e_s1x2",
-    srcs = ["neon_eor3_crc32_v8s2x4e_s1x2.cpp"],
-    hdrs = ["neon_eor3_crc32_v8s2x4e_s1x2.h"],
-    include_prefix = "folly/external/fast-crc32",
-    deps = [
-        "//folly:c_portability",
-        "//folly:portability",
-        "//folly/system:aux_vector",
     ],
 )
 
@@ -48,18 +47,19 @@ cc_library(
     hdrs = ["neon_eor3_crc32c_v8s2x4e_s2x1.h"],
     include_prefix = "folly/external/fast-crc32",
     deps = [
+        "//folly/system:aux_vector",
         "//folly:c_portability",
         "//folly:portability",
-        "//folly/system:aux_vector",
     ],
 )
 
 cc_library(
-    name = "sse_crc32c_v8s3x3",
-    srcs = ["sse_crc32c_v8s3x3.cpp"],
-    hdrs = ["sse_crc32c_v8s3x3.h"],
+    name = "neon_eor3_crc32_v8s2x4e_s1x2",
+    srcs = ["neon_eor3_crc32_v8s2x4e_s1x2.cpp"],
+    hdrs = ["neon_eor3_crc32_v8s2x4e_s1x2.h"],
     include_prefix = "folly/external/fast-crc32",
     deps = [
+        "//folly/system:aux_vector",
         "//folly:c_portability",
         "//folly:portability",
     ],

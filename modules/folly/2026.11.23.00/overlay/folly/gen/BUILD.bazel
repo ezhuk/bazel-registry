@@ -9,15 +9,15 @@ cc_library(
     textual_hdrs = ["Base-inl.h"],
     deps = [
         ":core",
+        "//folly/container:access",
+        "//folly/container:f14_hash",
+        "//folly/functional:invoke",
         "//folly:conv",
         "//folly:function",
         "//folly:optional",
         "//folly:portability",
         "//folly:range",
         "//folly:utility",
-        "//folly/container:access",
-        "//folly/container:f14_hash",
-        "//folly/functional:invoke",
         "@range-v3",
     ],
 )
@@ -46,9 +46,9 @@ cc_library(
     deps = [
         ":base",
         ":string",
+        "//folly/io:iobuf",
         "//folly:exception",
         "//folly:file",
-        "//folly/io:iobuf",
     ],
 )
 
@@ -66,9 +66,9 @@ cc_library(
     textual_hdrs = ["Parallel-inl.h"],
     deps = [
         ":base",
+        "//folly/synchronization:event_count",
         "//folly:mpmc_queue",
         "//folly:scope_guard",
-        "//folly/synchronization:event_count",
     ],
 )
 
@@ -79,12 +79,12 @@ cc_library(
     textual_hdrs = ["ParallelMap-inl.h"],
     deps = [
         ":core",
-        "//folly:expected",
-        "//folly:mpmc_pipeline",
-        "//folly:scope_guard",
         "//folly/functional:invoke",
         "//folly/synchronization:event_count",
         "//folly/system:hardware_concurrency",
+        "//folly:expected",
+        "//folly:mpmc_pipeline",
+        "//folly:scope_guard",
     ],
 )
 
@@ -95,10 +95,10 @@ cc_library(
     textual_hdrs = ["String-inl.h"],
     deps = [
         ":base",
+        "//folly/io:iobuf",
         "//folly:conv",
         "//folly:portability",
         "//folly:range",
         "//folly:string",
-        "//folly/io:iobuf",
     ],
 )

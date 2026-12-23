@@ -82,21 +82,6 @@ cc_library(
 )
 
 cc_library(
-    name = "futex",
-    srcs = ["Futex.cpp"],
-    hdrs = ["Futex.h"],
-    copts = ["-fno-omit-frame-pointer"],
-    include_prefix = "folly/detail",
-    textual_hdrs = ["Futex-inl.h"],
-    deps = [
-        "//folly:scope_guard",
-        "//folly/hash:hash",
-        "//folly/portability:sys_syscall",
-        "//folly/synchronization:parking_lot",
-    ],
-)
-
-cc_library(
     name = "group_varint_detail",
     hdrs = ["GroupVarintDetail.h"],
     include_prefix = "folly/detail",
@@ -125,23 +110,12 @@ cc_library(
 )
 
 cc_library(
-    name = "iterators",
-    hdrs = ["Iterators.h"],
-    copts = ["-fno-omit-frame-pointer"],
-    include_prefix = "folly/detail",
-)
-
-cc_library(
     name = "memory_idler",
     srcs = ["MemoryIdler.cpp"],
     hdrs = ["MemoryIdler.h"],
     include_prefix = "folly/detail",
     deps = [
         ":futex",
-        "//folly:glog",
-        "//folly:portability",
-        "//folly:random",
-        "//folly:scope_guard",
         "//folly/concurrency:cache_locality",
         "//folly/memory:mallctl_helper",
         "//folly/memory:malloc",
@@ -153,6 +127,10 @@ cc_library(
         "//folly/synchronization:atomic_struct",
         "//folly/system:pid",
         "//folly/system:thread_id",
+        "//folly:glog",
+        "//folly:portability",
+        "//folly:random",
+        "//folly:scope_guard",
     ],
 )
 
@@ -169,16 +147,16 @@ cc_library(
     hdrs = ["PerfScoped.h"],
     include_prefix = "folly/detail",
     deps = [
-        "//folly:conv",
-        "//folly:file",
-        "//folly:file_util",
-        "//folly:subprocess",
-        "//folly:utility",
         "//folly/lang:cstring_view",
         "//folly/portability:fcntl",
         "//folly/portability:sys_stat",
         "//folly/system:pid",
         "//folly/testing:test_util",
+        "//folly:conv",
+        "//folly:file",
+        "//folly:file_util",
+        "//folly:subprocess",
+        "//folly:utility",
     ],
 )
 
@@ -188,50 +166,13 @@ cc_library(
     include_prefix = "folly/detail",
     deps = [
         ":typelist",
+        "//folly/functional:invoke",
+        "//folly/lang:exception",
+        "//folly/lang:static_const",
         "//folly:poly_exception",
         "//folly:portability",
         "//folly:traits",
         "//folly:utility",
-        "//folly/functional:invoke",
-        "//folly/lang:exception",
-        "//folly/lang:static_const",
-    ],
-)
-
-cc_library(
-    name = "range_common",
-    srcs = ["RangeCommon.cpp"],
-    hdrs = ["RangeCommon.h"],
-    include_prefix = "folly/detail",
-    deps = [
-        "//folly:likely",
-        "//folly/container:sparse_byte_set",
-    ],
-)
-
-cc_library(
-    name = "range_simd",
-    srcs = ["RangeSimd.cpp"],
-    hdrs = ["RangeSimd.h"],
-    include_prefix = "folly/detail",
-    deps = [
-        ":range_common",
-        ":range_sse42",
-        "//folly:portability",
-        "//folly/external/nvidia/detail:range_sve2",
-    ],
-)
-
-cc_library(
-    name = "range_sse42",
-    srcs = ["RangeSse42.cpp"],
-    hdrs = ["RangeSse42.h"],
-    include_prefix = "folly/detail",
-    deps = [
-        ":range_common",
-        ":sse",
-        "//folly:likely",
-        "//folly:portability",
     ],
 )
 
@@ -244,9 +185,9 @@ cc_library(
     ],
     include_prefix = "folly/detail",
     deps = [
-        "//folly:portability",
         "//folly/algorithm/simd/detail:simd_any_of",
         "//folly/algorithm/simd/detail:simd_platform",
+        "//folly:portability",
     ],
 )
 
@@ -286,13 +227,13 @@ cc_library(
     ],
     include_prefix = "folly/detail",
     deps = [
-        "//folly:portability",
-        "//folly:range",
-        "//folly/algorithm/simd:ignore",
-        "//folly/algorithm/simd:movemask",
         "//folly/algorithm/simd/detail:simd_for_each",
         "//folly/algorithm/simd/detail:simd_platform",
+        "//folly/algorithm/simd:ignore",
+        "//folly/algorithm/simd:movemask",
         "//folly/lang:bits",
+        "//folly:portability",
+        "//folly:range",
     ],
 )
 
@@ -308,23 +249,6 @@ cc_library(
 )
 
 cc_library(
-    name = "static_singleton_manager",
-    srcs = ["StaticSingletonManager.cpp"],
-    hdrs = ["StaticSingletonManager.h"],
-    include_prefix = "folly/detail",
-    deps = [
-        ":singleton",
-        "//folly:c_portability",
-        "//folly:indestructible",
-        "//folly:likely",
-        "//folly:utility",
-        "//folly/lang:thunk",
-        "//folly/lang:type_info",
-        "//folly/memory:reentrant_allocator",
-    ],
-)
-
-cc_library(
     name = "thread_local_detail",
     srcs = ["ThreadLocalDetail.cpp"],
     hdrs = ["ThreadLocalDetail.h"],
@@ -333,16 +257,6 @@ cc_library(
         ":static_singleton_manager",
         ":thread_local_globals",
         ":unique_instance",
-        "//folly:constexpr_math",
-        "//folly:cpp_attributes",
-        "//folly:exception",
-        "//folly:function",
-        "//folly:map_util",
-        "//folly:portability",
-        "//folly:scope_guard",
-        "//folly:shared_mutex",
-        "//folly:synchronized",
-        "//folly:utility",
         "//folly/concurrency/container:atomic_grow_array",
         "//folly/container:f14_hash",
         "//folly/container:foreach",
@@ -360,6 +274,16 @@ cc_library(
         "//folly/synchronization:relaxed_atomic",
         "//folly/system:at_fork",
         "//folly/system:thread_id",
+        "//folly:constexpr_math",
+        "//folly:cpp_attributes",
+        "//folly:exception",
+        "//folly:function",
+        "//folly:map_util",
+        "//folly:portability",
+        "//folly:scope_guard",
+        "//folly:shared_mutex",
+        "//folly:synchronized",
+        "//folly:utility",
         "@glog",
     ],
 )
@@ -378,16 +302,17 @@ cc_library(
 )
 
 cc_library(
-    name = "traponavx512",
-    srcs = ["TrapOnAvx512.cpp"],
-    hdrs = ["TrapOnAvx512.h"],
-    copts = [
-        "-msse4.2",
-        "-mavx512f",
-        "-mavx512vl",
-    ],
+    name = "turn_sequencer",
+    hdrs = ["TurnSequencer.h"],
     include_prefix = "folly/detail",
-    deps = ["//folly:portability"],
+    deps = [
+        ":futex",
+        "//folly/chrono:hardware",
+        "//folly/portability:asm",
+        "//folly/portability:unistd",
+        "//folly:portability",
+        "@glog",
+    ],
 )
 
 cc_library(
@@ -395,23 +320,9 @@ cc_library(
     hdrs = ["tuple.h"],
     include_prefix = "folly/detail",
     deps = [
+        "//folly/lang:safe_alias_fwd",
         "//folly:cpp_attributes",
         "//folly:traits",
-        "//folly/lang:safe_alias_fwd",
-    ],
-)
-
-cc_library(
-    name = "turn_sequencer",
-    hdrs = ["TurnSequencer.h"],
-    include_prefix = "folly/detail",
-    deps = [
-        ":futex",
-        "//folly:portability",
-        "//folly/chrono:hardware",
-        "//folly/portability:asm",
-        "//folly/portability:unistd",
-        "@glog",
     ],
 )
 
@@ -432,8 +343,97 @@ cc_library(
     include_prefix = "folly/detail",
     deps = [
         ":static_singleton_manager",
+        "//folly/lang:exception",
         "//folly:cpp_attributes",
         "//folly:demangle",
-        "//folly/lang:exception",
     ],
+)
+
+cc_library(
+    name = "futex",
+    srcs = ["Futex.cpp"],
+    hdrs = ["Futex.h"],
+    copts = ["-fno-omit-frame-pointer"],
+    include_prefix = "folly/detail",
+    textual_hdrs = ["Futex-inl.h"],
+    deps = [
+        "//folly/hash:hash",
+        "//folly/portability:sys_syscall",
+        "//folly/synchronization:parking_lot",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_library(
+    name = "iterators",
+    hdrs = ["Iterators.h"],
+    copts = ["-fno-omit-frame-pointer"],
+    include_prefix = "folly/detail",
+)
+
+cc_library(
+    name = "range_common",
+    srcs = ["RangeCommon.cpp"],
+    hdrs = ["RangeCommon.h"],
+    include_prefix = "folly/detail",
+    deps = [
+        "//folly/container:sparse_byte_set",
+        "//folly:likely",
+    ],
+)
+
+cc_library(
+    name = "range_simd",
+    srcs = ["RangeSimd.cpp"],
+    hdrs = ["RangeSimd.h"],
+    include_prefix = "folly/detail",
+    deps = [
+        ":range_common",
+        ":range_sse42",
+        "//folly/external/nvidia/detail:range_sve2",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "range_sse42",
+    srcs = ["RangeSse42.cpp"],
+    hdrs = ["RangeSse42.h"],
+    include_prefix = "folly/detail",
+    deps = [
+        ":range_common",
+        ":sse",
+        "//folly:likely",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "static_singleton_manager",
+    srcs = ["StaticSingletonManager.cpp"],
+    hdrs = ["StaticSingletonManager.h"],
+    include_prefix = "folly/detail",
+    deps = [
+        ":singleton",
+        "//folly/lang:thunk",
+        "//folly/lang:type_info",
+        "//folly/memory:reentrant_allocator",
+        "//folly:c_portability",
+        "//folly:indestructible",
+        "//folly:likely",
+        "//folly:utility",
+    ],
+)
+
+cc_library(
+    name = "traponavx512",
+    srcs = ["TrapOnAvx512.cpp"],
+    hdrs = ["TrapOnAvx512.h"],
+    copts = [
+        "-msse4.2",
+        "-mavx512f",
+        "-mavx512vl",
+    ],
+    include_prefix = "folly/detail",
+    deps = ["//folly:portability"],
 )

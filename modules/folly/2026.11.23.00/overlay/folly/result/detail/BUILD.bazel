@@ -17,22 +17,9 @@ cc_library(
     hdrs = ["ptr_immortal_exception_storage.h"],
     include_prefix = "folly/result/detail",
     deps = [
-        "//folly:cpp_attributes",
         "//folly/lang:safe_assert",
         "//folly/result:rich_error_base",
-    ],
-)
-
-cc_library(
-    name = "result_or_unwind",
-    hdrs = ["result_or_unwind.h"],
-    include_prefix = "folly/result/detail",
-    deps = [
-        ":result_promise",
         "//folly:cpp_attributes",
-        "//folly/coro:error",
-        "//folly/lang:must_use_immediately",
-        "//folly/result:result",
     ],
 )
 
@@ -49,13 +36,26 @@ cc_library(
 )
 
 cc_library(
+    name = "result_or_unwind",
+    hdrs = ["result_or_unwind.h"],
+    include_prefix = "folly/result/detail",
+    deps = [
+        ":result_promise",
+        "//folly/coro:error",
+        "//folly/lang:must_use_immediately",
+        "//folly/result:result",
+        "//folly:cpp_attributes",
+    ],
+)
+
+cc_library(
     name = "rich_error_common",
     hdrs = ["rich_error_common.h"],
     include_prefix = "folly/result/detail",
     deps = [
-        "//folly:traits",
         "//folly/lang:pretty",
         "//folly/result:rich_error_base",
+        "//folly:traits",
     ],
 )
 

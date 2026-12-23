@@ -2,6 +2,13 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 
 package(default_visibility = ["//visibility:public"])
 
+exports_files(
+    [
+        "DwarfConstants.h",
+    ],
+    visibility = ["//folly:__pkg__"],
+)
+
 cc_library(
     name = "debug",
     srcs = ["Debug.cpp"],
@@ -9,8 +16,8 @@ cc_library(
     include_prefix = "folly/debugging/symbolizer/detail",
     linkopts = ["-ldl"],
     deps = [
-        "//folly:portability",
         "//folly/system:libc",
+        "//folly:portability",
     ],
 )
 
@@ -27,12 +34,12 @@ cc_library(
     include_prefix = "folly/debugging/symbolizer/detail",
     deps = [
         ":debug",
-        "//folly:c_portability",
         "//folly/lang:c_string",
         "//folly/lang:hint",
         "//folly/portability:config",
         "//folly/portability:fcntl",
         "//folly/portability:sys_mman",
         "//folly/portability:unistd",
+        "//folly:c_portability",
     ],
 )

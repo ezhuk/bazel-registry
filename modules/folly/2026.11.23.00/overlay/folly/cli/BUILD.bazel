@@ -3,18 +3,6 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "args",
-    srcs = ["Args.cpp"],
-    hdrs = ["Args.h"],
-    include_prefix = "folly/cli",
-    deps = [
-        "//folly:file_util",
-        "//folly/lang:cstring_view",
-        "@fmt",
-    ],
-)
-
-cc_library(
     name = "program_options",
     srcs = [
         "NestedCommandLineApp.cpp",
@@ -26,16 +14,28 @@ cc_library(
     ],
     include_prefix = "folly/cli",
     deps = [
+        "//folly/io:fs_util",
+        "//folly/portability:gflags",
         "//folly:c_portability",
         "//folly:conv",
         "//folly:file_util",
         "//folly:optional",
         "//folly:portability",
         "//folly:string",
-        "//folly/io:fs_util",
-        "//folly/portability:gflags",
         "@boost.program_options",
         "@fmt",
         "@glog",
+    ],
+)
+
+cc_library(
+    name = "args",
+    srcs = ["Args.cpp"],
+    hdrs = ["Args.h"],
+    include_prefix = "folly/cli",
+    deps = [
+        "//folly/lang:cstring_view",
+        "//folly:file_util",
+        "@fmt",
     ],
 )

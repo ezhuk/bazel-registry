@@ -1,12 +1,14 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_test(
     name = "double_radix_sort_test",
     srcs = ["DoubleRadixSortTest.cpp"],
     deps = [
-        "//folly:random",
         "//folly/portability:gtest",
         "//folly/stats/detail:double_radix_sort",
         "//folly/test/common:test_main",
+        "//folly:random",
     ],
 )

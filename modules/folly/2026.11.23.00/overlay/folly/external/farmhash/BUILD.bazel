@@ -8,7 +8,7 @@ cc_library(
     hdrs = ["farmhash.h"],
     include_prefix = "folly/external/farmhash",
     deps = [
-        "//folly:c_portability",
         "//folly/portability:config",
+        "//folly:c_portability",
     ],
 )

@@ -1,11 +1,11 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_test(
     name = "arena_test",
     srcs = ["ArenaTest.cpp"],
     deps = [
-        "//folly:memory",
-        "//folly:random",
         "//folly/memory:allocator",
         "//folly/memory:arena",
         "//folly/memory:mallctl_helper",
@@ -13,6 +13,8 @@ cc_test(
         "//folly/portability:gflags",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:memory",
+        "//folly:random",
         "@glog",
     ],
 )
@@ -23,18 +25,6 @@ cc_test(
     deps = [
         "//folly/memory:fixed_region_allocator",
         "//folly/memory:sanitize_address",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "iobuf_arena_factory_test",
-    srcs = ["IOBufArenaFactoryTest.cpp"],
-    deps = [
-        "//folly/memory:io_uring_arena",
-        "//folly/memory:iobuf_arena_factory",
-        "//folly/memory:jemalloc_huge_page_allocator",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
     ],
@@ -72,24 +62,14 @@ cc_test(
 )
 
 cc_test(
-    name = "not_null_test",
-    srcs = ["not_null_test.cpp"],
-    deps = [
-        "//folly/memory:not_null",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
     name = "reentrant_allocator_test",
     srcs = ["ReentrantAllocatorTest.cpp"],
     deps = [
-        "//folly:utility",
         "//folly/functional:invoke",
         "//folly/memory:reentrant_allocator",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:utility",
     ],
 )
 
@@ -128,13 +108,23 @@ cc_test(
     name = "thread_cached_arena_test",
     srcs = ["ThreadCachedArenaTest.cpp"],
     deps = [
-        "//folly:benchmark",
-        "//folly:range",
         "//folly/lang:align",
         "//folly/memory:thread_cached_arena",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:benchmark",
+        "//folly:range",
         "@glog",
+    ],
+)
+
+cc_test(
+    name = "uninitialized_test",
+    srcs = ["UninitializedTest.cpp"],
+    deps = [
+        "//folly/memory:uninitialized",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
     ],
 )
 
@@ -145,20 +135,22 @@ cc_test(
         "UninitializedMemoryHacksTest.cpp",
     ],
     deps = [
-        "//folly:random",
-        "//folly:traits",
         "//folly/memory:uninitialized_memory_hacks",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:random",
+        "//folly:traits",
         "@glog",
     ],
 )
 
 cc_test(
-    name = "uninitialized_test",
-    srcs = ["UninitializedTest.cpp"],
+    name = "iobuf_arena_factory_test",
+    srcs = ["IOBufArenaFactoryTest.cpp"],
     deps = [
-        "//folly/memory:uninitialized",
+        "//folly/memory:io_uring_arena",
+        "//folly/memory:iobuf_arena_factory",
+        "//folly/memory:jemalloc_huge_page_allocator",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
     ],

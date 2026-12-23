@@ -3,18 +3,18 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "basic_transport_certificate",
-    hdrs = ["BasicTransportCertificate.h"],
-    include_prefix = "folly/io/async/ssl",
-    deps = [":openssl_transport_certificate"],
-)
-
-cc_library(
     name = "openssl",
     deps = [
         ":openssl_utils",
         ":ssl_errors",
     ],
+)
+
+cc_library(
+    name = "basic_transport_certificate",
+    hdrs = ["BasicTransportCertificate.h"],
+    include_prefix = "folly/io/async/ssl",
+    deps = [":openssl_transport_certificate"],
 )
 
 cc_library(
@@ -34,16 +34,16 @@ cc_library(
     hdrs = ["OpenSSLUtils.h"],
     include_prefix = "folly/io/async/ssl",
     deps = [
-        "//folly:range",
-        "//folly:scope_guard",
         "//folly/io/async:async_socket_exception",
         "//folly/net:network_socket",
         "//folly/portability:openssl",
         "//folly/portability:sockets",
         "//folly/portability:unistd",
+        "//folly/ssl/detail:openssl_session",
         "//folly/ssl:openssl_ptr_types",
         "//folly/ssl:ssl_session",
-        "//folly/ssl/detail:openssl_session",
+        "//folly:range",
+        "//folly:scope_guard",
         "@glog",
     ],
 )
@@ -54,9 +54,9 @@ cc_library(
     hdrs = ["SSLErrors.h"],
     include_prefix = "folly/io/async/ssl",
     deps = [
-        "//folly:range",
         "//folly/io/async:async_socket_exception",
         "//folly/portability:openssl",
+        "//folly:range",
     ],
 )
 

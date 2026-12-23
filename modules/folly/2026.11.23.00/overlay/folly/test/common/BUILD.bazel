@@ -6,10 +6,10 @@ cc_library(
     name = "test_main",
     srcs = ["TestMain.cpp"],
     deps = [
-        "//folly:portability",
         "//folly/init:init",
         "//folly/portability:gflags",
         "//folly/portability:gtest",
+        "//folly:portability",
         "@glog",
     ],
 )

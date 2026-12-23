@@ -3,6 +3,12 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
+    name = "async_base_fwd",
+    hdrs = ["HHWheelTimer-fwd.h"],
+    include_prefix = "folly/io/async",
+)
+
+cc_library(
     name = "async_base",
     srcs = [
         "AsyncTimeout.cpp",
@@ -38,20 +44,6 @@ cc_library(
         ":delayed_destruction",
         ":event_util",
         ":request_context",
-        "//folly:chrono",
-        "//folly:exception",
-        "//folly:exception_string",
-        "//folly:executor",
-        "//folly:file_util",
-        "//folly:function",
-        "//folly:likely",
-        "//folly:memory",
-        "//folly:optional",
-        "//folly:portability",
-        "//folly:scope_guard",
-        "//folly:spin_lock",
-        "//folly:string",
-        "//folly:synchronized",
         "//folly/container:bit_iterator",
         "//folly/container:f14_hash",
         "//folly/container:intrusive_list",
@@ -81,90 +73,21 @@ cc_library(
         "//folly/system:pid",
         "//folly/system:thread_id",
         "//folly/system:thread_name",
-        "@boost.intrusive",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "async_base_class",
-    srcs = ["AsyncBase.cpp"],
-    hdrs = ["AsyncBase.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        "//folly:conv",
+        "//folly:chrono",
         "//folly:exception",
+        "//folly:exception_string",
+        "//folly:executor",
+        "//folly:file_util",
         "//folly:function",
-        "//folly:portability",
-        "//folly:range",
-        "//folly/portability:filesystem",
-        "//folly/portability:sys_uio",
-        "//folly/portability:unistd",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "async_base_fwd",
-    hdrs = ["HHWheelTimer-fwd.h"],
-    include_prefix = "folly/io/async",
-)
-
-cc_library(
-    name = "async_io",
-    srcs = ["AsyncIO.cpp"],
-    hdrs = ["AsyncIO.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_base_class",
-        "//folly:exception",
         "//folly:likely",
-        "//folly:small_vector",
-        "//folly:string",
-        "//folly/container/detail:intrusive_list",
-        "//folly/portability:unistd",
-        "@fmt",
-        "@glog",
-        "@libaio//:aio",
-    ],
-)
-
-cc_library(
-    name = "async_io_uring_socket",
-    srcs = [
-        "AsyncIoUringSocket.cpp",
-        "AsyncIoUringSocketFactory.cpp",
-    ],
-    hdrs = [
-        "AsyncIoUringSocket.h",
-        "AsyncIoUringSocketFactory.h",
-    ],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_base",
-        ":async_socket",
-        ":async_socket_exception",
-        ":async_transport",
-        ":delayed_destruction",
-        ":io_uring_backend",
-        ":io_uring_event_base_local",
-        ":io_uring_provided_buffer_ring",
-        ":liburing",
-        "//folly:conv",
-        "//folly:network_address",
+        "//folly:memory",
         "//folly:optional",
-        "//folly:random",
-        "//folly:small_vector",
-        "//folly/container:intrusive_list",
-        "//folly/detail:socket_fast_open",
-        "//folly/futures:core",
-        "//folly/io:iobuf",
-        "//folly/io:socket_option_map",
-        "//folly/memory:malloc",
-        "//folly/net:net_ops_dispatcher",
-        "//folly/portability:sockets",
-        "//folly/portability:sys_uio",
-        "//folly/tracing:static_tracepoint",
+        "//folly:portability",
+        "//folly:scope_guard",
+        "//folly:spin_lock",
+        "//folly:string",
+        "//folly:synchronized",
+        "@glog",
     ],
 )
 
@@ -178,9 +101,9 @@ cc_library(
         ":async_socket_exception",
         ":async_transport",
         ":delayed_destruction",
-        "//folly:file_util",
         "//folly/detail:file_util_detail",
         "//folly/io:iobuf",
+        "//folly:file_util",
     ],
 )
 
@@ -191,8 +114,23 @@ cc_library(
     include_prefix = "folly/io/async",
     deps = [
         ":async_base",
-        "//folly:conv",
         "//folly/portability:event",
+        "//folly:conv",
+    ],
+)
+
+cc_library(
+    name = "async_socket_transport",
+    srcs = ["AsyncSocketTransport.cpp"],
+    hdrs = ["AsyncSocketTransport.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_socket_exception",
+        ":async_transport",
+        "//folly/io:iobuf",
+        "//folly/io:socket_option_map",
+        "//folly/net:network_socket",
+        "//folly:network_address",
     ],
 )
 
@@ -211,19 +149,11 @@ cc_library(
         ":io_uring_connect",
         ":io_uring_recv",
         ":io_uring_send",
-        "//folly:constructor_callback_list",
-        "//folly:exception",
-        "//folly:network_address",
-        "//folly:optional",
-        "//folly:overload",
-        "//folly:portability",
-        "//folly:small_vector",
-        "//folly:string",
         "//folly/detail:socket_fast_open",
+        "//folly/io/async/observer:async_socket_observer_container",
         "//folly/io:iobuf",
         "//folly/io:shutdown_socket_set",
         "//folly/io:socket_option_map",
-        "//folly/io/async/observer:async_socket_observer_container",
         "//folly/lang:checked_math",
         "//folly/net:net_ops_dispatcher",
         "//folly/net:tcpinfo",
@@ -233,6 +163,14 @@ cc_library(
         "//folly/portability:sys_mman",
         "//folly/portability:sys_uio",
         "//folly/portability:unistd",
+        "//folly:constructor_callback_list",
+        "//folly:exception",
+        "//folly:network_address",
+        "//folly:optional",
+        "//folly:overload",
+        "//folly:portability",
+        "//folly:small_vector",
+        "//folly:string",
         "@fmt",
     ],
 )
@@ -244,6 +182,59 @@ cc_library(
     deps = [
         ":async_base",
         "//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "io_uring_connect",
+    srcs = ["IoUringConnect.cpp"],
+    hdrs = ["IoUringConnect.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_base",
+        ":io_uring_backend",
+        "//folly/net:network_socket",
+    ],
+)
+
+cc_library(
+    name = "io_uring_recv",
+    srcs = [
+        "CmsgUtil.cpp",
+        "IoUringRecv.cpp",
+    ],
+    hdrs = [
+        "CmsgUtil.h",
+        "IoUringRecv.h",
+    ],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_base",
+        ":async_socket_exception",
+        ":async_transport",
+        ":delayed_destruction",
+        ":io_uring_backend",
+        ":liburing",
+        "//folly/futures:core",
+        "//folly/io:iobuf",
+        "//folly/net:network_socket",
+        "//folly:c_portability",
+        "//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "io_uring_send",
+    srcs = ["IoUringSend.cpp"],
+    hdrs = ["IoUringSend.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_base",
+        ":async_transport",
+        ":delayed_destruction",
+        ":io_uring_backend",
+        "//folly/futures:core",
+        "//folly/net:network_socket",
     ],
 )
 
@@ -260,21 +251,6 @@ cc_library(
 )
 
 cc_library(
-    name = "async_socket_transport",
-    srcs = ["AsyncSocketTransport.cpp"],
-    hdrs = ["AsyncSocketTransport.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_socket_exception",
-        ":async_transport",
-        "//folly:network_address",
-        "//folly/io:iobuf",
-        "//folly/io:socket_option_map",
-        "//folly/net:network_socket",
-    ],
-)
-
-cc_library(
     name = "async_ssl_socket",
     srcs = ["AsyncSSLSocket.cpp"],
     hdrs = ["AsyncSSLSocket.h"],
@@ -285,23 +261,23 @@ cc_library(
         ":async_socket",
         ":certificate_identity_verifier",
         ":ssl_context",
-        "//folly:indestructible",
-        "//folly:network_address",
-        "//folly:optional",
-        "//folly:spin_lock",
-        "//folly:string",
-        "//folly/io:iobuf",
-        "//folly/io:socket_option_map",
         "//folly/io/async/ssl:basic_transport_certificate",
         "//folly/io/async/ssl:openssl_utils",
         "//folly/io/async/ssl:ssl_errors",
         "//folly/io/async/ssl:tls_definitions",
+        "//folly/io:iobuf",
+        "//folly/io:socket_option_map",
         "//folly/lang:bits",
         "//folly/portability:openssl",
         "//folly/portability:sockets",
         "//folly/ssl:openssl_ptr_types",
         "//folly/ssl:ssl_session",
         "//folly/ssl:ssl_session_manager",
+        "//folly:indestructible",
+        "//folly:network_address",
+        "//folly:optional",
+        "//folly:spin_lock",
+        "//folly:string",
         "@fmt",
     ],
 )
@@ -319,9 +295,9 @@ cc_library(
         ":async_transport_certificate",
         ":delayed_destruction",
         ":write_flags",
-        "//folly:optional",
         "//folly/io:iobuf",
         "//folly/portability:sys_uio",
+        "//folly:optional",
     ],
 )
 
@@ -332,14 +308,24 @@ cc_library(
 )
 
 cc_library(
+    name = "certificate_identity_verifier",
+    hdrs = ["CertificateIdentityVerifier.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_transport_certificate",
+        "//folly/portability:openssl",
+    ],
+)
+
+cc_library(
     name = "async_udp_server_socket",
     hdrs = ["AsyncUDPServerSocket.h"],
     include_prefix = "folly/io/async",
     deps = [
         ":async_base",
         ":async_udp_socket",
-        "//folly:memory",
         "//folly/io:iobuf",
+        "//folly:memory",
     ],
 )
 
@@ -353,12 +339,6 @@ cc_library(
         ":async_socket_base",
         ":async_socket_exception",
         ":async_transport",
-        "//folly:function",
-        "//folly:likely",
-        "//folly:network_address",
-        "//folly:scope_guard",
-        "//folly:small_vector",
-        "//folly:utility",
         "//folly/io:iobuf",
         "//folly/io:socket_option_map",
         "//folly/net:net_ops",
@@ -367,16 +347,12 @@ cc_library(
         "//folly/portability:fcntl",
         "//folly/portability:sockets",
         "//folly/portability:unistd",
-    ],
-)
-
-cc_library(
-    name = "certificate_identity_verifier",
-    hdrs = ["CertificateIdentityVerifier.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_transport_certificate",
-        "//folly/portability:openssl",
+        "//folly:function",
+        "//folly:likely",
+        "//folly:network_address",
+        "//folly:scope_guard",
+        "//folly:small_vector",
+        "//folly:utility",
     ],
 )
 
@@ -411,34 +387,6 @@ cc_library(
 )
 
 cc_library(
-    name = "epoll",
-    hdrs = ["Epoll.h"],
-    include_prefix = "folly/io/async",
-)
-
-cc_library(
-    name = "epoll_backend",
-    srcs = ["EpollBackend.cpp"],
-    hdrs = [
-        "Epoll.h",
-        "EpollBackend.h",
-    ],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_base",
-        "//folly:conv",
-        "//folly:file_util",
-        "//folly:intrusive_list",
-        "//folly:map_util",
-        "//folly:string",
-        "//folly/container:f14_hash",
-        "//folly/container:intrusive_heap",
-        "//folly/lang:exception",
-        "//folly/system:pid",
-    ],
-)
-
-cc_library(
     name = "event_base_manager",
     srcs = ["EventBaseManager.cpp"],
     hdrs = ["EventBaseManager.h"],
@@ -447,24 +395,6 @@ cc_library(
         ":async_base",
         "//folly:optional",
         "//folly:thread_local",
-    ],
-)
-
-cc_library(
-    name = "event_base_poller",
-    srcs = ["EventBasePoller.cpp"],
-    hdrs = ["EventBasePoller.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":epoll",
-        ":io_uring_setup_retry",
-        ":liburing",
-        "//folly:file_util",
-        "//folly:small_vector",
-        "//folly:string",
-        "//folly/lang:align",
-        "//folly/synchronization:baton",
-        "@glog",
     ],
 )
 
@@ -488,6 +418,345 @@ cc_library(
 )
 
 cc_library(
+    name = "request_context",
+    srcs = ["Request.cpp"],
+    hdrs = ["Request.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":delayed_destruction",
+        "//folly/concurrency/container:single_writer_fixed_hash_map",
+        "//folly/concurrency:process_local_unique_id",
+        "//folly/container:f14_hash",
+        "//folly/detail:iterators",
+        "//folly/lang:new",
+        "//folly/synchronization:hazptr",
+        "//folly/tracing:static_tracepoint",
+        "//folly:demangle",
+        "//folly:glog",
+        "//folly:indestructible",
+        "//folly:scope_guard",
+        "//folly:shared_mutex",
+        "//folly:singleton_thread_local",
+        "//folly:synchronized",
+        "//folly:utility",
+    ],
+)
+
+cc_library(
+    name = "scoped_event_base_thread",
+    srcs = ["ScopedEventBaseThread.cpp"],
+    hdrs = ["ScopedEventBaseThread.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_base",
+        ":event_base_manager",
+        "//folly/synchronization:baton",
+        "//folly/system:thread_name",
+        "//folly:function",
+        "//folly:range",
+    ],
+)
+
+cc_library(
+    name = "terminate_cancellation_token",
+    srcs = ["TerminateCancellationToken.cpp"],
+    hdrs = ["TerminateCancellationToken.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_signal_handler",
+        ":scoped_event_base_thread",
+        "//folly:cancellation_token",
+        "//folly:singleton",
+    ],
+)
+
+cc_library(
+    name = "server_socket",
+    srcs = ["AsyncServerSocket.cpp"],
+    hdrs = ["AsyncServerSocket.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_base",
+        ":async_socket_base",
+        ":delayed_destruction",
+        "//folly/detail:socket_fast_open",
+        "//folly/io:shutdown_socket_set",
+        "//folly/io:socket_option_map",
+        "//folly/net:net_ops",
+        "//folly/net:network_socket",
+        "//folly/observer:observer",
+        "//folly/portability:fcntl",
+        "//folly/portability:sockets",
+        "//folly/portability:unistd",
+        "//folly:exception_wrapper",
+        "//folly:file_util",
+        "//folly:glog",
+        "//folly:network_address",
+        "//folly:portability",
+        "//folly:string",
+    ],
+)
+
+cc_library(
+    name = "ssl_context",
+    srcs = ["SSLContext.cpp"],
+    hdrs = ["SSLContext.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        "//folly/container:access",
+        "//folly/io/async/ssl:openssl_utils",
+        "//folly/portability:openssl",
+        "//folly/ssl:openssl_ptr_types",
+        "//folly/ssl:openssl_ticket_handler",
+        "//folly/ssl:password_collector",
+        "//folly/ssl:ssl_session_manager",
+        "//folly:function",
+        "//folly:memory",
+        "//folly:portability",
+        "//folly:random",
+        "//folly:range",
+        "//folly:shared_mutex",
+        "//folly:string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "ssl_options",
+    srcs = ["SSLOptions.cpp"],
+    hdrs = ["SSLOptions.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":ssl_context",
+        "//folly/container:array",
+        "//folly:exception_string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "password_in_file",
+    srcs = ["PasswordInFile.cpp"],
+    hdrs = ["PasswordInFile.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        "//folly/portability:openssl",
+        "//folly/ssl:password_collector",
+        "//folly:file_util",
+    ],
+)
+
+cc_library(
+    name = "write_flags",
+    hdrs = ["WriteFlags.h"],
+    include_prefix = "folly/io/async",
+)
+
+cc_library(
+    name = "timerfd",
+    srcs = [
+        "STTimerFDTimeoutManager.cpp",
+        "TimerFD.cpp",
+        "TimerFDTimeoutManager.cpp",
+    ],
+    hdrs = [
+        "STTimerFDTimeoutManager.h",
+        "TimerFD.h",
+        "TimerFDTimeoutManager.h",
+    ],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_base",
+        ":delayed_destruction",
+        ":event_util",
+        "//folly/container:intrusive_list",
+        "//folly:file_util",
+    ],
+)
+
+cc_library(
+    name = "async_base_class",
+    srcs = ["AsyncBase.cpp"],
+    hdrs = ["AsyncBase.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        "//folly/portability:filesystem",
+        "//folly/portability:sys_uio",
+        "//folly/portability:unistd",
+        "//folly:conv",
+        "//folly:exception",
+        "//folly:function",
+        "//folly:portability",
+        "//folly:range",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "async_io",
+    srcs = ["AsyncIO.cpp"],
+    hdrs = ["AsyncIO.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_base_class",
+        "//folly/container/detail:intrusive_list",
+        "//folly/portability:unistd",
+        "//folly:exception",
+        "//folly:likely",
+        "//folly:small_vector",
+        "//folly:string",
+        "@fmt",
+        "@glog",
+        "@libaio//:aio",
+    ],
+)
+
+cc_library(
+    name = "liburing",
+    hdrs = ["Liburing.h"],
+    include_prefix = "folly/io/async",
+    deps = ["@liburing"],
+)
+
+cc_library(
+    name = "io_uring_setup_retry",
+    hdrs = ["IoUringSetupRetry.h"],
+    include_prefix = "folly/io/async",
+)
+
+cc_library(
+    name = "async_io_uring_socket",
+    srcs = [
+        "AsyncIoUringSocket.cpp",
+        "AsyncIoUringSocketFactory.cpp",
+    ],
+    hdrs = [
+        "AsyncIoUringSocket.h",
+        "AsyncIoUringSocketFactory.h",
+    ],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_base",
+        ":async_socket",
+        ":async_socket_exception",
+        ":async_transport",
+        ":delayed_destruction",
+        ":io_uring_backend",
+        ":io_uring_event_base_local",
+        ":io_uring_provided_buffer_ring",
+        ":liburing",
+        "//folly/container:intrusive_list",
+        "//folly/detail:socket_fast_open",
+        "//folly/futures:core",
+        "//folly/io:iobuf",
+        "//folly/io:socket_option_map",
+        "//folly/memory:malloc",
+        "//folly/net:net_ops_dispatcher",
+        "//folly/portability:sockets",
+        "//folly/portability:sys_uio",
+        "//folly/tracing:static_tracepoint",
+        "//folly:conv",
+        "//folly:network_address",
+        "//folly:optional",
+        "//folly:random",
+        "//folly:small_vector",
+    ],
+)
+
+cc_library(
+    name = "simple_async_io",
+    srcs = ["SimpleAsyncIO.cpp"],
+    hdrs = ["SimpleAsyncIO.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_base",
+        ":async_base_class",
+        ":async_io",
+        ":io_uring",
+        ":liburing",
+        ":scoped_event_base_thread",
+        "//folly/coro:baton",
+        "//folly/coro:task",
+        "//folly/executors:global_executor",
+        "//folly/lang:exception",
+        "//folly/portability:sockets",
+        "//folly:conv",
+        "//folly:string",
+        "//folly:synchronized",
+    ],
+)
+
+cc_library(
+    name = "epoll",
+    hdrs = ["Epoll.h"],
+    include_prefix = "folly/io/async",
+)
+
+cc_library(
+    name = "epoll_backend",
+    srcs = ["EpollBackend.cpp"],
+    hdrs = [
+        "Epoll.h",
+        "EpollBackend.h",
+    ],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":async_base",
+        "//folly/container:f14_hash",
+        "//folly/container:intrusive_heap",
+        "//folly/lang:exception",
+        "//folly/system:pid",
+        "//folly:conv",
+        "//folly:file_util",
+        "//folly:intrusive_list",
+        "//folly:map_util",
+        "//folly:string",
+    ],
+)
+
+cc_library(
+    name = "event_base_poller",
+    srcs = ["EventBasePoller.cpp"],
+    hdrs = ["EventBasePoller.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":epoll",
+        ":io_uring_setup_retry",
+        ":liburing",
+        "//folly/lang:align",
+        "//folly/synchronization:baton",
+        "//folly:file_util",
+        "//folly:small_vector",
+        "//folly:string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "mux_io_thread_pool_executor",
+    srcs = ["MuxIOThreadPoolExecutor.cpp"],
+    hdrs = ["MuxIOThreadPoolExecutor.h"],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":epoll_backend",
+        ":event_base_manager",
+        ":event_base_poller",
+        "//folly/concurrency:unbounded_queue",
+        "//folly/executors:io_thread_pool_executor",
+        "//folly/executors:queue_observer",
+        "//folly/lang:align",
+        "//folly/portability:gflags",
+        "//folly/synchronization:baton",
+        "//folly/synchronization:latch",
+        "//folly/synchronization:relaxed_atomic",
+        "//folly/synchronization:throttled_lifo_sem",
+        "//folly/synchronization:wait_options",
+        "//folly:portability",
+        "@fmt",
+    ],
+)
+
+cc_library(
     name = "io_uring",
     srcs = ["IoUring.cpp"],
     hdrs = ["IoUring.h"],
@@ -495,10 +764,10 @@ cc_library(
     deps = [
         ":async_base_class",
         ":liburing",
+        "//folly/portability:unistd",
         "//folly:exception",
         "//folly:shared_mutex",
         "//folly:string",
-        "//folly/portability:unistd",
         "@fmt",
         "@glog",
     ],
@@ -519,6 +788,17 @@ cc_library(
         ":io_uring_buffer_provider",
         ":io_uring_zero_copy_buffer_pool",
         ":liburing",
+        "//folly/container:f14_hash",
+        "//folly/container:intrusive_list",
+        "//folly/io:iobuf",
+        "//folly/lang:bits",
+        "//folly/portability:asm",
+        "//folly/portability:gflags",
+        "//folly/portability:sockets",
+        "//folly/portability:sys_mman",
+        "//folly/portability:sys_syscall",
+        "//folly/synchronization:call_once",
+        "//folly/tracing:static_tracepoint",
         "//folly:c_portability",
         "//folly:conv",
         "//folly:cpp_attributes",
@@ -534,33 +814,49 @@ cc_library(
         "//folly:small_vector",
         "//folly:spin_lock",
         "//folly:string",
-        "//folly/container:f14_hash",
-        "//folly/container:intrusive_list",
-        "//folly/io:iobuf",
-        "//folly/lang:bits",
-        "//folly/portability:asm",
-        "//folly/portability:gflags",
-        "//folly/portability:sockets",
-        "//folly/portability:sys_mman",
-        "//folly/portability:sys_syscall",
-        "//folly/synchronization:call_once",
-        "//folly/tracing:static_tracepoint",
         "@glog",
     ],
 )
 
 cc_library(
-    name = "io_uring_buffer_pool_sharing",
-    srcs = ["IoUringBufferPoolSharing.cpp"],
-    hdrs = ["IoUringBufferPoolSharing.h"],
+    name = "io_uring_provided_buffer_ring",
+    srcs = ["IoUringProvidedBufferRing.cpp"],
+    hdrs = [
+        "IoUringBase.h",
+        "IoUringProvidedBufferRing.h",
+    ],
     include_prefix = "folly/io/async",
     deps = [
-        ":async_base",
-        ":io_uring_backend",
+        ":delayed_destruction",
         ":liburing",
-        "//folly:executor",
-        "//folly:function",
-        "@glog",
+        "//folly/container:intrusive_list",
+        "//folly/io:iobuf",
+        "//folly/lang:align",
+        "//folly/portability:sys_mman",
+        "//folly/synchronization:distributed_mutex",
+        "//folly:conv",
+        "//folly:scope_guard",
+        "//folly:string",
+    ],
+)
+
+cc_library(
+    name = "io_uring_dynamic_provided_buffer_ring",
+    srcs = ["IoUringDynamicProvidedBufferRing.cpp"],
+    hdrs = [
+        "IoUringBase.h",
+        "IoUringDynamicProvidedBufferRing.h",
+    ],
+    include_prefix = "folly/io/async",
+    deps = [
+        ":delayed_destruction",
+        ":liburing",
+        "//folly/container:intrusive_list",
+        "//folly/io:iobuf",
+        "//folly/lang:align",
+        "//folly/portability:sys_mman",
+        "//folly:conv",
+        "//folly:string",
     ],
 )
 
@@ -576,34 +872,20 @@ cc_library(
 )
 
 cc_library(
-    name = "io_uring_connect",
-    srcs = ["IoUringConnect.cpp"],
-    hdrs = ["IoUringConnect.h"],
+    name = "io_uring_zero_copy_buffer_pool",
+    srcs = ["IoUringZeroCopyBufferPool.cpp"],
+    hdrs = ["IoUringZeroCopyBufferPool.h"],
     include_prefix = "folly/io/async",
     deps = [
-        ":async_base",
-        ":io_uring_backend",
-        "//folly/net:network_socket",
-    ],
-)
-
-cc_library(
-    name = "io_uring_dynamic_provided_buffer_ring",
-    srcs = ["IoUringDynamicProvidedBufferRing.cpp"],
-    hdrs = [
-        "IoUringBase.h",
-        "IoUringDynamicProvidedBufferRing.h",
-    ],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":delayed_destruction",
         ":liburing",
-        "//folly:conv",
-        "//folly:string",
-        "//folly/container:intrusive_list",
+        "//folly/container:dynamic_ring_queue",
         "//folly/io:iobuf",
         "//folly/lang:align",
         "//folly/portability:sys_mman",
+        "//folly/synchronization:distributed_mutex",
+        "//folly:conv",
+        "//folly:glog",
+        "//folly:string",
     ],
 )
 
@@ -635,299 +917,16 @@ cc_library(
 )
 
 cc_library(
-    name = "io_uring_provided_buffer_ring",
-    srcs = ["IoUringProvidedBufferRing.cpp"],
-    hdrs = [
-        "IoUringBase.h",
-        "IoUringProvidedBufferRing.h",
-    ],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":delayed_destruction",
-        ":liburing",
-        "//folly:conv",
-        "//folly:scope_guard",
-        "//folly:string",
-        "//folly/container:intrusive_list",
-        "//folly/io:iobuf",
-        "//folly/lang:align",
-        "//folly/portability:sys_mman",
-        "//folly/synchronization:distributed_mutex",
-    ],
-)
-
-cc_library(
-    name = "io_uring_recv",
-    srcs = [
-        "CmsgUtil.cpp",
-        "IoUringRecv.cpp",
-    ],
-    hdrs = [
-        "CmsgUtil.h",
-        "IoUringRecv.h",
-    ],
+    name = "io_uring_buffer_pool_sharing",
+    srcs = ["IoUringBufferPoolSharing.cpp"],
+    hdrs = ["IoUringBufferPoolSharing.h"],
     include_prefix = "folly/io/async",
     deps = [
         ":async_base",
-        ":async_socket_exception",
-        ":async_transport",
-        ":delayed_destruction",
         ":io_uring_backend",
         ":liburing",
-        "//folly:c_portability",
-        "//folly:network_address",
-        "//folly/futures:core",
-        "//folly/io:iobuf",
-        "//folly/net:network_socket",
-    ],
-)
-
-cc_library(
-    name = "io_uring_send",
-    srcs = ["IoUringSend.cpp"],
-    hdrs = ["IoUringSend.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_base",
-        ":async_transport",
-        ":delayed_destruction",
-        ":io_uring_backend",
-        "//folly/futures:core",
-        "//folly/net:network_socket",
-    ],
-)
-
-cc_library(
-    name = "io_uring_setup_retry",
-    hdrs = ["IoUringSetupRetry.h"],
-    include_prefix = "folly/io/async",
-)
-
-cc_library(
-    name = "io_uring_zero_copy_buffer_pool",
-    srcs = ["IoUringZeroCopyBufferPool.cpp"],
-    hdrs = ["IoUringZeroCopyBufferPool.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":liburing",
-        "//folly:conv",
-        "//folly:glog",
-        "//folly:string",
-        "//folly/container:dynamic_ring_queue",
-        "//folly/io:iobuf",
-        "//folly/lang:align",
-        "//folly/portability:sys_mman",
-        "//folly/synchronization:distributed_mutex",
-    ],
-)
-
-cc_library(
-    name = "liburing",
-    hdrs = ["Liburing.h"],
-    include_prefix = "folly/io/async",
-    deps = ["@liburing"],
-)
-
-cc_library(
-    name = "mux_io_thread_pool_executor",
-    srcs = ["MuxIOThreadPoolExecutor.cpp"],
-    hdrs = ["MuxIOThreadPoolExecutor.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":epoll_backend",
-        ":event_base_manager",
-        ":event_base_poller",
-        "//folly:portability",
-        "//folly/concurrency:unbounded_queue",
-        "//folly/executors:io_thread_pool_executor",
-        "//folly/executors:queue_observer",
-        "//folly/lang:align",
-        "//folly/portability:gflags",
-        "//folly/synchronization:baton",
-        "//folly/synchronization:latch",
-        "//folly/synchronization:relaxed_atomic",
-        "//folly/synchronization:throttled_lifo_sem",
-        "//folly/synchronization:wait_options",
-        "@fmt",
-    ],
-)
-
-cc_library(
-    name = "password_in_file",
-    srcs = ["PasswordInFile.cpp"],
-    hdrs = ["PasswordInFile.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        "//folly:file_util",
-        "//folly/portability:openssl",
-        "//folly/ssl:password_collector",
-    ],
-)
-
-cc_library(
-    name = "request_context",
-    srcs = ["Request.cpp"],
-    hdrs = ["Request.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":delayed_destruction",
-        "//folly:demangle",
-        "//folly:glog",
-        "//folly:indestructible",
-        "//folly:scope_guard",
-        "//folly:shared_mutex",
-        "//folly:singleton_thread_local",
-        "//folly:synchronized",
-        "//folly:utility",
-        "//folly/concurrency:process_local_unique_id",
-        "//folly/concurrency/container:single_writer_fixed_hash_map",
-        "//folly/container:f14_hash",
-        "//folly/detail:iterators",
-        "//folly/lang:new",
-        "//folly/synchronization:hazptr",
-        "//folly/tracing:static_tracepoint",
-    ],
-)
-
-cc_library(
-    name = "scoped_event_base_thread",
-    srcs = ["ScopedEventBaseThread.cpp"],
-    hdrs = ["ScopedEventBaseThread.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_base",
-        ":event_base_manager",
+        "//folly:executor",
         "//folly:function",
-        "//folly:range",
-        "//folly/synchronization:baton",
-        "//folly/system:thread_name",
-    ],
-)
-
-cc_library(
-    name = "server_socket",
-    srcs = ["AsyncServerSocket.cpp"],
-    hdrs = ["AsyncServerSocket.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_base",
-        ":async_socket_base",
-        ":delayed_destruction",
-        "//folly:exception_wrapper",
-        "//folly:file_util",
-        "//folly:glog",
-        "//folly:network_address",
-        "//folly:portability",
-        "//folly:string",
-        "//folly/detail:socket_fast_open",
-        "//folly/io:shutdown_socket_set",
-        "//folly/io:socket_option_map",
-        "//folly/net:net_ops",
-        "//folly/net:network_socket",
-        "//folly/observer:observer",
-        "//folly/portability:fcntl",
-        "//folly/portability:sockets",
-        "//folly/portability:unistd",
-    ],
-)
-
-cc_library(
-    name = "simple_async_io",
-    srcs = ["SimpleAsyncIO.cpp"],
-    hdrs = ["SimpleAsyncIO.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_base",
-        ":async_base_class",
-        ":async_io",
-        ":io_uring",
-        ":liburing",
-        ":scoped_event_base_thread",
-        "//folly:conv",
-        "//folly:string",
-        "//folly:synchronized",
-        "//folly/coro:baton",
-        "//folly/coro:task",
-        "//folly/executors:global_executor",
-        "//folly/lang:exception",
-        "//folly/portability:sockets",
-    ],
-)
-
-cc_library(
-    name = "ssl_context",
-    srcs = ["SSLContext.cpp"],
-    hdrs = ["SSLContext.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        "//folly:function",
-        "//folly:memory",
-        "//folly:portability",
-        "//folly:random",
-        "//folly:range",
-        "//folly:shared_mutex",
-        "//folly:string",
-        "//folly/container:access",
-        "//folly/io/async/ssl:openssl_utils",
-        "//folly/portability:openssl",
-        "//folly/ssl:openssl_ptr_types",
-        "//folly/ssl:openssl_ticket_handler",
-        "//folly/ssl:password_collector",
-        "//folly/ssl:ssl_session_manager",
         "@glog",
     ],
-)
-
-cc_library(
-    name = "ssl_options",
-    srcs = ["SSLOptions.cpp"],
-    hdrs = ["SSLOptions.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":ssl_context",
-        "//folly:exception_string",
-        "//folly/container:array",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "terminate_cancellation_token",
-    srcs = ["TerminateCancellationToken.cpp"],
-    hdrs = ["TerminateCancellationToken.h"],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_signal_handler",
-        ":scoped_event_base_thread",
-        "//folly:cancellation_token",
-        "//folly:singleton",
-    ],
-)
-
-cc_library(
-    name = "timerfd",
-    srcs = [
-        "STTimerFDTimeoutManager.cpp",
-        "TimerFD.cpp",
-        "TimerFDTimeoutManager.cpp",
-    ],
-    hdrs = [
-        "STTimerFDTimeoutManager.h",
-        "TimerFD.h",
-        "TimerFDTimeoutManager.h",
-    ],
-    include_prefix = "folly/io/async",
-    deps = [
-        ":async_base",
-        ":delayed_destruction",
-        ":event_util",
-        "//folly:file_util",
-        "//folly/container:intrusive_list",
-    ],
-)
-
-cc_library(
-    name = "write_flags",
-    hdrs = ["WriteFlags.h"],
-    include_prefix = "folly/io/async",
 )

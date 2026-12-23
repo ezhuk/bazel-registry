@@ -8,10 +8,10 @@ cc_library(
     hdrs = ["OpenSSLSession.h"],
     include_prefix = "folly/ssl/detail",
     deps = [
-        "//folly:shared_mutex",
-        "//folly:synchronized",
         "//folly/portability:openssl",
         "//folly/ssl:openssl_ptr_types",
         "//folly/ssl:ssl_session",
+        "//folly:shared_mutex",
+        "//folly:synchronized",
     ],
 )

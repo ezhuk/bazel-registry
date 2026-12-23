@@ -9,13 +9,13 @@ cc_library(
     include_prefix = "folly/init",
     deps = [
         ":phase",
-        "//folly:portability",
-        "//folly:singleton",
         "//folly/debugging/symbolizer:symbolizer",
         "//folly/logging:init",
         "//folly/portability:config",
         "//folly/portability:gflags",
         "//folly/synchronization:hazptr_thread_pool_executor",
+        "//folly:portability",
+        "//folly:singleton",
         "@glog",
     ],
 )

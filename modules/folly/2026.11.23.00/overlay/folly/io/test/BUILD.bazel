@@ -1,26 +1,26 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_test")
 
-cc_test(
-    name = "fs_util_test",
-    srcs = ["FsUtilTest.cpp"],
-    deps = [
-        "//folly:string",
-        "//folly/io:fs_util",
-        "//folly/portability:gmock",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "//folly/testing:test_util",
-        "@fmt",
-        "@glog",
-    ],
-)
+package(default_visibility = ["//visibility:public"])
 
 cc_binary(
     name = "iobuf_benchmark",
     srcs = ["IOBufBenchmark.cpp"],
     deps = [
-        "//folly:benchmark",
         "//folly/io:iobuf",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "iobuf_test",
+    srcs = ["IOBufTest.cpp"],
+    deps = [
+        "//folly/io:iobuf",
+        "//folly/io:typed_io_buf",
+        "//folly/memory:malloc",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly:range",
     ],
 )
 
@@ -38,10 +38,10 @@ cc_binary(
     name = "iobuf_cursor_benchmark",
     srcs = ["IOBufCursorBenchmark.cpp"],
     deps = [
-        "//folly:benchmark",
-        "//folly:range",
         "//folly/io:iobuf",
         "//folly/lang:keep",
+        "//folly:benchmark",
+        "//folly:range",
     ],
 )
 
@@ -49,10 +49,32 @@ cc_test(
     name = "iobuf_cursor_test",
     srcs = ["IOBufCursorTest.cpp"],
     deps = [
-        "//folly:range",
         "//folly/io:iobuf",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:range",
+    ],
+)
+
+cc_binary(
+    name = "iobuf_network_bench",
+    srcs = ["NetworkBenchmark.cpp"],
+    deps = [
+        "//folly/io:iobuf",
+        "//folly/portability:gflags",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "iobuf_queue_test",
+    srcs = ["IOBufQueueTest.cpp"],
+    deps = [
+        "//folly/io:iobuf",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly:range",
+        "@fmt",
     ],
 )
 
@@ -67,46 +89,11 @@ cc_test(
 )
 
 cc_binary(
-    name = "iobuf_network_bench",
-    srcs = ["NetworkBenchmark.cpp"],
-    deps = [
-        "//folly:benchmark",
-        "//folly/io:iobuf",
-        "//folly/portability:gflags",
-    ],
-)
-
-cc_test(
-    name = "iobuf_queue_test",
-    srcs = ["IOBufQueueTest.cpp"],
-    deps = [
-        "//folly:range",
-        "//folly/io:iobuf",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "@fmt",
-    ],
-)
-
-cc_test(
-    name = "iobuf_test",
-    srcs = ["IOBufTest.cpp"],
-    deps = [
-        "//folly:range",
-        "//folly/io:iobuf",
-        "//folly/io:typed_io_buf",
-        "//folly/memory:malloc",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_binary(
     name = "queueappender_benchmark",
     srcs = ["QueueAppenderBenchmark.cpp"],
     deps = [
-        "//folly:benchmark",
         "//folly/io:iobuf",
+        "//folly:benchmark",
     ],
 )
 
@@ -114,9 +101,6 @@ cc_test(
     name = "record_io_test",
     srcs = ["RecordIOTest.cpp"],
     deps = [
-        "//folly:conv",
-        "//folly:fbstring",
-        "//folly:random",
         "//folly/io:iobuf",
         "//folly/io:record_io",
         "//folly/portability:gflags",
@@ -124,6 +108,9 @@ cc_test(
         "//folly/portability:unistd",
         "//folly/test/common:test_main",
         "//folly/testing:test_util",
+        "//folly:conv",
+        "//folly:fbstring",
+        "//folly:random",
         "@glog",
     ],
 )
@@ -146,10 +133,25 @@ cc_test(
     name = "socket_option_value_test",
     srcs = ["SocketOptionValueTest.cpp"],
     deps = [
-        "//folly:conv",
         "//folly/io:socket_option_map",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:conv",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "fs_util_test",
+    srcs = ["FsUtilTest.cpp"],
+    deps = [
+        "//folly/io:fs_util",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:string",
+        "@fmt",
         "@glog",
     ],
 )

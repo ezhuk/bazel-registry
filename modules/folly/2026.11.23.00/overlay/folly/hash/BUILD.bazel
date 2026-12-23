@@ -9,7 +9,6 @@ cc_library(
     copts = ["-fno-omit-frame-pointer"],
     include_prefix = "folly/hash",
     deps = [
-        "//folly:cpu_id",
         "//folly/detail:traponavx512",
         "//folly/external/fast-crc32:avx512_crc32c_v8s3x4",
         "//folly/external/fast-crc32:neon_crc32c_v3s4x2e_v2",
@@ -18,6 +17,7 @@ cc_library(
         "//folly/external/fast-crc32:sse_crc32c_v8s3x3",
         "//folly/hash/detail:checksum_detail",
         "//folly/synchronization:relaxed_atomic",
+        "//folly:cpu_id",
     ],
 )
 
@@ -26,12 +26,6 @@ cc_library(
     hdrs = ["FarmHash.h"],
     include_prefix = "folly/hash",
     deps = ["//folly/external/farmhash:farmhash"],
-)
-
-cc_library(
-    name = "fnv_hash",
-    hdrs = ["FnvHash.h"],
-    include_prefix = "folly/hash",
 )
 
 cc_library(
@@ -44,20 +38,13 @@ cc_library(
         ":murmur_hash",
         ":spooky_hash_v1",
         ":spooky_hash_v2",
+        "//folly/lang:bits",
+        "//folly/lang:cstring_view",
         "//folly:c_portability",
         "//folly:portability",
         "//folly:traits",
         "//folly:utility",
-        "//folly/lang:bits",
-        "//folly/lang:cstring_view",
     ],
-)
-
-cc_library(
-    name = "hsieh_hash",
-    hdrs = ["HsiehHash.h"],
-    include_prefix = "folly/hash",
-    deps = ["//folly/lang:bits"],
 )
 
 cc_library(
@@ -65,8 +52,8 @@ cc_library(
     hdrs = ["MurmurHash.h"],
     include_prefix = "folly/hash",
     deps = [
-        "//folly:c_portability",
         "//folly/lang:bits",
+        "//folly:c_portability",
     ],
 )
 
@@ -90,9 +77,9 @@ cc_library(
     hdrs = ["SpookyHashV2.h"],
     include_prefix = "folly/hash",
     deps = [
+        "//folly/lang:c_string",
         "//folly:c_portability",
         "//folly:portability",
-        "//folly/lang:c_string",
     ],
 )
 
@@ -104,16 +91,29 @@ cc_library(
 )
 
 cc_library(
+    name = "fnv_hash",
+    hdrs = ["FnvHash.h"],
+    include_prefix = "folly/hash",
+)
+
+cc_library(
+    name = "hsieh_hash",
+    hdrs = ["HsiehHash.h"],
+    include_prefix = "folly/hash",
+    deps = ["//folly/lang:bits"],
+)
+
+cc_library(
     name = "unique_hash_key",
     srcs = ["UniqueHashKey.cpp"],
     hdrs = ["UniqueHashKey.h"],
     include_prefix = "folly/hash",
     deps = [
-        "//folly:traits",
         "//folly/lang:cast",
         "//folly/portability:config",
         "//folly/portability:openssl",
         "//folly/portability:unistd",
+        "//folly:traits",
         "@blake3",
         "@xxhash",
     ],

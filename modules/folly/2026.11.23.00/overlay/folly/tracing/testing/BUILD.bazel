@@ -7,9 +7,9 @@ cc_library(
     hdrs = ["AsyncStackTestUtils.h"],
     include_prefix = "folly/tracing/testing",
     deps = [
-        "//folly:utility",
         "//folly/portability:sys_mman",
         "//folly/tracing:async_stack",
+        "//folly:utility",
         "@glog",
     ],
 )

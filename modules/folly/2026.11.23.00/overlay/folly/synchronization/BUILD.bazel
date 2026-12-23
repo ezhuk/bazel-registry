@@ -9,24 +9,11 @@ cc_library(
     include_prefix = "folly/synchronization",
     deps = [
         ":relaxed_atomic",
-        "//folly:exception",
-        "//folly:indestructible",
         "//folly/portability:asm",
         "//folly/portability:sys_membarrier",
         "//folly/portability:sys_mman",
-    ],
-)
-
-cc_library(
-    name = "atomic_notification",
-    srcs = ["AtomicNotification.cpp"],
-    hdrs = ["AtomicNotification.h"],
-    include_prefix = "folly/synchronization",
-    textual_hdrs = ["AtomicNotification-inl.h"],
-    deps = [
-        ":parking_lot",
-        "//folly:portability",
-        "//folly/detail:futex",
+        "//folly:exception",
+        "//folly:indestructible",
     ],
 )
 
@@ -35,19 +22,8 @@ cc_library(
     hdrs = ["AtomicRef.h"],
     include_prefix = "folly/synchronization",
     deps = [
-        "//folly:traits",
         "//folly/lang:safe_assert",
-    ],
-)
-
-cc_library(
-    name = "atomic_struct",
-    hdrs = ["AtomicStruct.h"],
-    include_prefix = "folly/synchronization",
-    deps = [
-        "//folly:constexpr_math",
         "//folly:traits",
-        "//folly/synchronization/detail:atomic_utils",
     ],
 )
 
@@ -76,19 +52,43 @@ cc_library(
 )
 
 cc_library(
+    name = "atomic_notification",
+    srcs = ["AtomicNotification.cpp"],
+    hdrs = ["AtomicNotification.h"],
+    include_prefix = "folly/synchronization",
+    textual_hdrs = ["AtomicNotification-inl.h"],
+    deps = [
+        ":parking_lot",
+        "//folly/detail:futex",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "atomic_struct",
+    hdrs = ["AtomicStruct.h"],
+    include_prefix = "folly/synchronization",
+    deps = [
+        "//folly/synchronization/detail:atomic_utils",
+        "//folly:constexpr_math",
+        "//folly:traits",
+    ],
+)
+
+cc_library(
     name = "baton",
     hdrs = ["Baton.h"],
     include_prefix = "folly/synchronization",
     deps = [
         ":atomic_util",
         ":wait_options",
-        "//folly:likely",
         "//folly/detail:async_trace",
         "//folly/detail:futex",
         "//folly/detail:memory_idler",
         "//folly/lang:switch",
         "//folly/portability:asm",
         "//folly/synchronization/detail:spin",
+        "//folly:likely",
     ],
 )
 
@@ -98,21 +98,10 @@ cc_library(
     include_prefix = "folly/synchronization",
     deps = [
         ":atomic_notification",
+        "//folly/functional:invoke",
         "//folly:likely",
         "//folly:portability",
         "//folly:scope_guard",
-        "//folly/functional:invoke",
-    ],
-)
-
-cc_library(
-    name = "delayed_init",
-    hdrs = ["DelayedInit.h"],
-    include_prefix = "folly/synchronization",
-    deps = [
-        ":call_once",
-        "//folly:cpp_attributes",
-        "//folly/lang:safe_assert",
     ],
 )
 
@@ -126,12 +115,6 @@ cc_library(
         ":atomic_notification",
         ":atomic_util",
         ":lock",
-        "//folly:constexpr_math",
-        "//folly:likely",
-        "//folly:optional",
-        "//folly:portability",
-        "//folly:scope_guard",
-        "//folly:utility",
         "//folly/chrono:hardware",
         "//folly/detail:futex",
         "//folly/functional:invoke",
@@ -141,35 +124,13 @@ cc_library(
         "//folly/portability:asm",
         "//folly/synchronization/detail:inline_function_ref",
         "//folly/synchronization/detail:sleeper",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "event_count",
-    hdrs = ["EventCount.h"],
-    include_prefix = "folly/synchronization",
-    deps = [
+        "//folly:constexpr_math",
         "//folly:likely",
-        "//folly/detail:futex",
-        "//folly/lang:bits",
-        "//folly/portability:sys_time",
-        "//folly/portability:unistd",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "flat_combining",
-    hdrs = ["FlatCombining.h"],
-    include_prefix = "folly/synchronization",
-    deps = [
-        ":saturating_semaphore",
-        "//folly:function",
-        "//folly:indexed_mem_pool",
+        "//folly:optional",
         "//folly:portability",
-        "//folly/concurrency:cache_locality",
-        "//folly/system:thread_name",
+        "//folly:scope_guard",
+        "//folly:utility",
+        "@glog",
     ],
 )
 
@@ -180,8 +141,8 @@ cc_library(
         "HazptrDomain.cpp",
     ],
     hdrs = [
-        "Hazptr-fwd.h",
         "Hazptr.h",
+        "Hazptr-fwd.h",
         "HazptrDomain.h",
         "HazptrHolder.h",
         "HazptrObj.h",
@@ -194,15 +155,8 @@ cc_library(
         ":asymmetric_thread_fence",
         ":atomic_traits",
         ":atomic_util",
-        "//folly:c_portability",
-        "//folly:exception_string",
-        "//folly:function",
-        "//folly:portability",
-        "//folly:scope_guard",
-        "//folly:singleton_thread_local",
-        "//folly:traits",
-        "//folly/concurrency:cache_locality",
         "//folly/concurrency/container:atomic_grow_array",
+        "//folly/concurrency:cache_locality",
         "//folly/container:f14_hash",
         "//folly/container:small_vector",
         "//folly/detail:static_singleton_manager",
@@ -213,6 +167,13 @@ cc_library(
         "//folly/portability:gflags",
         "//folly/synchronization/detail:hazptr_utils",
         "//folly/synchronization/detail:sleeper",
+        "//folly:c_portability",
+        "//folly:exception_string",
+        "//folly:function",
+        "//folly:portability",
+        "//folly:scope_guard",
+        "//folly:singleton_thread_local",
+        "//folly:traits",
         "@glog",
     ],
 )
@@ -224,8 +185,8 @@ cc_library(
     include_prefix = "folly/synchronization",
     deps = [
         ":hazptr",
-        "//folly:singleton",
         "//folly/executors:cpu_thread_pool_executor",
+        "//folly:singleton",
     ],
 )
 
@@ -235,9 +196,9 @@ cc_library(
     include_prefix = "folly/synchronization",
     deps = [
         ":saturating_semaphore",
+        "//folly/lang:exception",
         "//folly:c_portability",
         "//folly:likely",
-        "//folly/lang:exception",
     ],
 )
 
@@ -248,14 +209,14 @@ cc_library(
     deps = [
         ":atomic_struct",
         ":saturating_semaphore",
+        "//folly/detail:static_singleton_manager",
+        "//folly/lang:aligned",
+        "//folly/lang:safe_assert",
         "//folly:c_portability",
         "//folly:indexed_mem_pool",
         "//folly:likely",
         "//folly:portability",
         "//folly:traits",
-        "//folly/detail:static_singleton_manager",
-        "//folly/lang:aligned",
-        "//folly/lang:safe_assert",
     ],
 )
 
@@ -264,11 +225,11 @@ cc_library(
     hdrs = ["Lock.h"],
     include_prefix = "folly/synchronization",
     deps = [
-        "//folly:portability",
-        "//folly:traits",
         "//folly/functional:invoke",
         "//folly/lang:exception",
         "//folly/lang:hint",
+        "//folly:portability",
+        "//folly:traits",
     ],
 )
 
@@ -278,9 +239,9 @@ cc_library(
     include_prefix = "folly/synchronization",
     deps = [
         ":sanitize_thread",
-        "//folly:portability",
         "//folly/lang:align",
         "//folly/synchronization/detail:sleeper",
+        "//folly:portability",
     ],
 )
 
@@ -289,23 +250,9 @@ cc_library(
     hdrs = ["NativeSemaphore.h"],
     include_prefix = "folly/synchronization",
     deps = [
-        "//folly:utility",
         "//folly/lang:exception",
         "//folly/portability:windows",
-    ],
-)
-
-cc_library(
-    name = "parking_lot",
-    srcs = ["ParkingLot.cpp"],
-    hdrs = ["ParkingLot.h"],
-    include_prefix = "folly/synchronization",
-    deps = [
-        "//folly:hash",
-        "//folly:indestructible",
-        "//folly:portability",
-        "//folly:unit",
-        "//folly/lang:safe_assert",
+        "//folly:utility",
     ],
 )
 
@@ -317,9 +264,23 @@ cc_library(
         ":atomic_ref",
         ":atomic_util",
         ":sanitize_thread",
-        "//folly:portability",
         "//folly/lang:safe_assert",
         "//folly/synchronization/detail:sleeper",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "parking_lot",
+    srcs = ["ParkingLot.cpp"],
+    hdrs = ["ParkingLot.h"],
+    include_prefix = "folly/synchronization",
+    deps = [
+        "//folly/lang:safe_assert",
+        "//folly:hash",
+        "//folly:indestructible",
+        "//folly:portability",
+        "//folly:unit",
     ],
 )
 
@@ -329,13 +290,25 @@ cc_library(
     hdrs = ["Rcu.h"],
     include_prefix = "folly/synchronization",
     deps = [
-        "//folly:function",
-        "//folly:indestructible",
-        "//folly:optional",
         "//folly/detail:static_singleton_manager",
         "//folly/detail:turn_sequencer",
         "//folly/executors:queued_immediate_executor",
         "//folly/synchronization/detail:rcu-detail",
+        "//folly:function",
+        "//folly:indestructible",
+        "//folly:optional",
+    ],
+)
+
+cc_library(
+    name = "rw_spin_lock",
+    hdrs = ["RWSpinLock.h"],
+    include_prefix = "folly/synchronization",
+    deps = [
+        ":lock",
+        "//folly/portability:asm",
+        "//folly:likely",
+        "//folly:portability",
     ],
 )
 
@@ -347,25 +320,13 @@ cc_library(
 )
 
 cc_library(
-    name = "rw_spin_lock",
-    hdrs = ["RWSpinLock.h"],
-    include_prefix = "folly/synchronization",
-    deps = [
-        ":lock",
-        "//folly:likely",
-        "//folly:portability",
-        "//folly/portability:asm",
-    ],
-)
-
-cc_library(
     name = "sanitize_thread",
     srcs = ["SanitizeThread.cpp"],
     hdrs = ["SanitizeThread.h"],
     include_prefix = "folly/synchronization",
     deps = [
-        "//folly:portability",
         "//folly/lang:extern",
+        "//folly:portability",
     ],
 )
 
@@ -376,12 +337,12 @@ cc_library(
     deps = [
         ":atomic_util",
         ":wait_options",
-        "//folly:likely",
         "//folly/detail:futex",
         "//folly/detail:memory_idler",
         "//folly/lang:switch",
         "//folly/portability:asm",
         "//folly/synchronization/detail:spin",
+        "//folly:likely",
         "@glog",
     ],
 )
@@ -399,30 +360,21 @@ cc_library(
 )
 
 cc_library(
-    name = "striped_throttled_lifo_sem",
-    srcs = ["StripedThrottledLifoSem.cpp"],
-    hdrs = ["StripedThrottledLifoSem.h"],
+    name = "wait_options",
+    hdrs = ["WaitOptions.h"],
     include_prefix = "folly/synchronization",
-    deps = [
-        ":relaxed_atomic",
-        ":throttled_lifo_sem",
-        "//folly:function",
-        "//folly:glog",
-        "//folly:unit",
-        "//folly/container:f14_hash",
-        "//folly/container:small_vector",
-        "//folly/memory:malloc",
-        "//folly/portability:gflags",
-        "//folly/portability:sys_resource",
-        "//folly/system:thread_name",
-        "//folly/tracing:static_tracepoint",
-    ],
+    deps = ["//folly:c_portability"],
 )
 
 cc_library(
-    name = "thread_annotations",
-    hdrs = ["ThreadAnnotations.h"],
+    name = "delayed_init",
+    hdrs = ["DelayedInit.h"],
     include_prefix = "folly/synchronization",
+    deps = [
+        ":call_once",
+        "//folly/lang:safe_assert",
+        "//folly:cpp_attributes",
+    ],
 )
 
 cc_library(
@@ -433,17 +385,65 @@ cc_library(
         ":distributed_mutex",
         ":saturating_semaphore",
         ":wait_options",
+        "//folly/lang:align",
+        "//folly/synchronization/detail:spin",
         "//folly:glog",
         "//folly:intrusive_list",
         "//folly:optional",
-        "//folly/lang:align",
-        "//folly/synchronization/detail:spin",
     ],
 )
 
 cc_library(
-    name = "wait_options",
-    hdrs = ["WaitOptions.h"],
+    name = "flat_combining",
+    hdrs = ["FlatCombining.h"],
     include_prefix = "folly/synchronization",
-    deps = ["//folly:c_portability"],
+    deps = [
+        ":saturating_semaphore",
+        "//folly/concurrency:cache_locality",
+        "//folly/system:thread_name",
+        "//folly:function",
+        "//folly:indexed_mem_pool",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "event_count",
+    hdrs = ["EventCount.h"],
+    include_prefix = "folly/synchronization",
+    deps = [
+        "//folly/detail:futex",
+        "//folly/lang:bits",
+        "//folly/portability:sys_time",
+        "//folly/portability:unistd",
+        "//folly:likely",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "striped_throttled_lifo_sem",
+    srcs = ["StripedThrottledLifoSem.cpp"],
+    hdrs = ["StripedThrottledLifoSem.h"],
+    include_prefix = "folly/synchronization",
+    deps = [
+        ":relaxed_atomic",
+        ":throttled_lifo_sem",
+        "//folly/container:f14_hash",
+        "//folly/container:small_vector",
+        "//folly/memory:malloc",
+        "//folly/portability:gflags",
+        "//folly/portability:sys_resource",
+        "//folly/system:thread_name",
+        "//folly/tracing:static_tracepoint",
+        "//folly:function",
+        "//folly:glog",
+        "//folly:unit",
+    ],
+)
+
+cc_library(
+    name = "thread_annotations",
+    hdrs = ["ThreadAnnotations.h"],
+    include_prefix = "folly/synchronization",
 )

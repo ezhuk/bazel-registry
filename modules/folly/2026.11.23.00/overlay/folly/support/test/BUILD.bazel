@@ -1,4 +1,4 @@
-load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("@rules_cc//cc:defs.bzl", "cc_library")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -7,25 +7,4 @@ cc_library(
     hdrs = ["GdbUtil.h"],
     include_prefix = "folly/support/test",
     deps = ["//folly:c_portability"],
-)
-
-cc_binary(
-    name = "main",
-    srcs = ["main.cpp"],
-    copts = [
-        "-fno-debug-types-section",
-        "-fstandalone-debug",
-        "-g",
-        "-gdwarf-4",
-        "-gno-simple-template-names",
-        "-gno-split-dwarf",
-    ],
-    deps = [
-        ":gdb_util",
-        "//folly:network_address",
-        "//folly:range",
-        "//folly:small_vector",
-        "//folly/container:f14_hash",
-        "//folly/json:dynamic",
-    ],
 )

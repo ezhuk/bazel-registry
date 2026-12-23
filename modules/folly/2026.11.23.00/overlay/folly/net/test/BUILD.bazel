@@ -17,9 +17,9 @@ cc_test(
     name = "tcpinfo_test",
     srcs = ["TcpInfoTest.cpp"],
     deps = [
-        "//folly/net:tcpinfo",
         "//folly/net/testing:mock_net_ops_dispatcher",
         "//folly/net/testing:tcpinfo_test_util",
+        "//folly/net:tcpinfo",
         "//folly/portability:gmock",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",

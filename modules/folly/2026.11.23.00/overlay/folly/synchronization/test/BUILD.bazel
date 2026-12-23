@@ -6,10 +6,10 @@ cc_test(
     name = "atomic_notification_test",
     srcs = ["AtomicNotificationTest.cpp"],
     deps = [
-        "//folly:optional",
         "//folly/portability:gtest",
         "//folly/synchronization:atomic_notification",
         "//folly/test/common:test_main",
+        "//folly:optional",
     ],
 )
 
@@ -37,14 +37,14 @@ cc_test(
     name = "atomic_util_test",
     srcs = ["AtomicUtilTest.cpp"],
     deps = [
-        "//folly:benchmark",
-        "//folly:portability",
-        "//folly:utility",
         "//folly/portability:gtest",
         "//folly/synchronization:atomic_ref",
         "//folly/synchronization:atomic_util",
         "//folly/synchronization:relaxed_atomic",
         "//folly/test/common:test_main",
+        "//folly:benchmark",
+        "//folly:portability",
+        "//folly:utility",
     ],
 )
 
@@ -71,8 +71,8 @@ cc_test(
         ":baton_test_helpers",
         "//folly/portability:gtest",
         "//folly/synchronization:baton",
-        "//folly/test:deterministic_schedule",
         "//folly/test/common:test_main",
+        "//folly/test:deterministic_schedule",
     ],
 )
 
@@ -91,9 +91,9 @@ cc_binary(
     name = "call_once_benchmark",
     srcs = ["CallOnceBenchmark.cpp"],
     deps = [
-        "//folly:benchmark",
         "//folly/lang:keep",
         "//folly/synchronization:call_once",
+        "//folly:benchmark",
         "@glog",
     ],
 )
@@ -102,10 +102,10 @@ cc_test(
     name = "call_once_test",
     srcs = ["CallOnceTest.cpp"],
     deps = [
-        "//folly:traits",
         "//folly/portability:gtest",
         "//folly/synchronization:call_once",
         "//folly/test/common:test_main",
+        "//folly:traits",
     ],
 )
 
@@ -122,23 +122,9 @@ cc_test(
 )
 
 cc_test(
-    name = "distributed_mutex_interference_size_test",
-    srcs = ["DistributedMutexInterferenceSizeTest.cpp"],
-    deps = [
-        "//folly:scope_guard",
-        "//folly/portability:gtest",
-        "//folly/synchronization:distributed_mutex",
-        "//folly/test/common:test_main",
-        "@glog",
-    ],
-)
-
-cc_test(
     name = "distributed_mutex_test",
     srcs = ["DistributedMutexTest.cpp"],
     deps = [
-        "//folly:map_util",
-        "//folly:synchronized",
         "//folly/container:array",
         "//folly/container:foreach",
         "//folly/lang:customization_point",
@@ -147,65 +133,41 @@ cc_test(
         "//folly/synchronization:baton",
         "//folly/synchronization:distributed_mutex",
         "//folly/system:hardware_concurrency",
+        "//folly/test/common:test_main",
         "//folly/test:deterministic_schedule",
         "//folly/test:test_utils",
-        "//folly/test/common:test_main",
+        "//folly:map_util",
+        "//folly:synchronized",
     ],
 )
 
 cc_test(
-    name = "event_count_test",
-    srcs = ["EventCountTest.cpp"],
+    name = "distributed_mutex_interference_size_test",
+    srcs = ["DistributedMutexInterferenceSizeTest.cpp"],
     deps = [
-        "//folly:random",
         "//folly/portability:gtest",
-        "//folly/synchronization:event_count",
+        "//folly/synchronization:distributed_mutex",
         "//folly/test/common:test_main",
+        "//folly:scope_guard",
         "@glog",
     ],
 )
 
 cc_test(
-    name = "flat_combining_benchmark",
-    srcs = ["FlatCombiningBenchmark.cpp"],
+    name = "hazptr_test",
+    srcs = ["HazptrTest.cpp"],
     deps = [
-        ":flat_combining_test_helpers",
-        "//folly:benchmark",
+        ":barrier",
+        "//folly/portability:gflags",
         "//folly/portability:gtest",
-        "//folly/system:hardware_concurrency",
+        "//folly/synchronization/example:hazptr_lock_free_lifo",
+        "//folly/synchronization/example:hazptr_swmr_set",
+        "//folly/synchronization/example:hazptr_wide_cas",
+        "//folly/synchronization:hazptr",
+        "//folly/synchronization:hazptr_thread_pool_executor",
         "//folly/test/common:test_main",
-    ],
-)
-
-cc_library(
-    name = "flat_combining_examples",
-    hdrs = ["FlatCombiningExamples.h"],
-    include_prefix = "folly/synchronization/test",
-    deps = [
-        "//folly/synchronization:baton",
-        "//folly/synchronization:flat_combining",
-    ],
-)
-
-cc_test(
-    name = "flat_combining_test",
-    srcs = ["FlatCombiningTest.cpp"],
-    deps = [
-        ":flat_combining_test_helpers",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "flat_combining_test_helpers",
-    hdrs = ["FlatCombiningTestHelpers.h"],
-    include_prefix = "folly/synchronization/test",
-    deps = [
-        ":flat_combining_examples",
-        "//folly:benchmark",
-        "@glog",
+        "//folly/test:deterministic_schedule",
+        "//folly:singleton",
     ],
 )
 
@@ -216,24 +178,6 @@ cc_test(
         "//folly/lang:bits",
         "//folly/portability:gtest",
         "//folly/synchronization:hazptr",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "hazptr_test",
-    srcs = ["HazptrTest.cpp"],
-    deps = [
-        ":barrier",
-        "//folly:singleton",
-        "//folly/portability:gflags",
-        "//folly/portability:gtest",
-        "//folly/synchronization:hazptr",
-        "//folly/synchronization:hazptr_thread_pool_executor",
-        "//folly/synchronization/example:hazptr_lock_free_lifo",
-        "//folly/synchronization/example:hazptr_swmr_set",
-        "//folly/synchronization/example:hazptr_wide_cas",
-        "//folly/test:deterministic_schedule",
         "//folly/test/common:test_main",
     ],
 )
@@ -252,14 +196,14 @@ cc_test(
     name = "lifo_sem_test",
     srcs = ["LifoSemTests.cpp"],
     deps = [
-        "//folly:random",
         "//folly/portability:asm",
         "//folly/portability:gflags",
         "//folly/portability:gtest",
         "//folly/synchronization:lifo_sem",
         "//folly/synchronization:native_semaphore",
-        "//folly/test:deterministic_schedule",
         "//folly/test/common:test_main",
+        "//folly/test:deterministic_schedule",
+        "//folly:random",
     ],
 )
 
@@ -288,9 +232,9 @@ cc_binary(
     srcs = ["ParkingLotBenchmark.cpp"],
     deps = [
         ":barrier",
-        "//folly:benchmark",
         "//folly/detail:futex",
         "//folly/synchronization:parking_lot",
+        "//folly:benchmark",
     ],
 )
 
@@ -309,8 +253,8 @@ cc_binary(
     name = "rcu_bench",
     srcs = ["RcuBench.cpp"],
     deps = [
-        "//folly:benchmark",
         "//folly/synchronization:rcu",
+        "//folly:benchmark",
     ],
 )
 
@@ -319,14 +263,14 @@ cc_test(
     srcs = ["RcuTest.cpp"],
     deps = [
         ":barrier",
-        "//folly:benchmark",
-        "//folly:random",
         "//folly/portability:gflags",
         "//folly/portability:gtest",
+        "//folly/synchronization/detail:rcu-detail",
         "//folly/synchronization:rcu",
         "//folly/synchronization:relaxed_atomic",
-        "//folly/synchronization/detail:rcu-detail",
         "//folly/test/common:test_main",
+        "//folly:benchmark",
+        "//folly:random",
         "@glog",
     ],
 )
@@ -361,8 +305,8 @@ cc_test(
     deps = [
         "//folly/portability:gtest",
         "//folly/synchronization:saturating_semaphore",
-        "//folly/test:deterministic_schedule",
         "//folly/test/common:test_main",
+        "//folly/test:deterministic_schedule",
     ],
 )
 
@@ -371,10 +315,10 @@ cc_library(
     hdrs = ["Semaphore.h"],
     include_prefix = "folly/synchronization/test",
     deps = [
-        "//folly:optional",
-        "//folly:scope_guard",
         "//folly/container:intrusive_list",
         "//folly/lang:exception",
+        "//folly:optional",
+        "//folly:scope_guard",
     ],
 )
 
@@ -396,7 +340,6 @@ cc_test(
     name = "small_locks_test",
     srcs = ["SmallLocksTest.cpp"],
     deps = [
-        "//folly:random",
         "//folly/portability:asm",
         "//folly/portability:gflags",
         "//folly/portability:gmock",
@@ -405,8 +348,109 @@ cc_test(
         "//folly/portability:unistd",
         "//folly/synchronization:small_locks",
         "//folly/system:hardware_concurrency",
-        "//folly/test:test_utils",
         "//folly/test/common:test_main",
+        "//folly/test:test_utils",
+        "//folly:random",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "thread_cached_epoch_bench_util",
+    hdrs = ["ThreadCachedEpochBench.h"],
+    include_prefix = "folly/synchronization/test",
+    deps = [
+        "//folly/synchronization/detail:rcu-detail",
+        "//folly:benchmark",
+    ],
+)
+
+cc_binary(
+    name = "thread_cached_readers_bench",
+    srcs = ["ThreadCachedReadersBench.cpp"],
+    deps = [
+        ":thread_cached_epoch_bench_util",
+        "//folly/synchronization/detail:rcu-detail",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "thread_cached_readers_test",
+    srcs = ["ThreadCachedReadersTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/synchronization/detail:rcu-detail",
+        "//folly/test/common:test_main",
+        "//folly:thread_local",
+    ],
+)
+
+cc_test(
+    name = "throttled_lifo_sem_test",
+    srcs = ["ThrottledLifoSemTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/synchronization:saturating_semaphore",
+        "//folly/synchronization:throttled_lifo_sem",
+        "//folly/test/common:test_main",
+        "//folly:benchmark",
+        "//folly:random",
+    ],
+)
+
+cc_library(
+    name = "flat_combining_examples",
+    hdrs = ["FlatCombiningExamples.h"],
+    include_prefix = "folly/synchronization/test",
+    deps = [
+        "//folly/synchronization:baton",
+        "//folly/synchronization:flat_combining",
+    ],
+)
+
+cc_library(
+    name = "flat_combining_test_helpers",
+    hdrs = ["FlatCombiningTestHelpers.h"],
+    include_prefix = "folly/synchronization/test",
+    deps = [
+        ":flat_combining_examples",
+        "//folly:benchmark",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "flat_combining_benchmark",
+    srcs = ["FlatCombiningBenchmark.cpp"],
+    deps = [
+        ":flat_combining_test_helpers",
+        "//folly/portability:gtest",
+        "//folly/system:hardware_concurrency",
+        "//folly/test/common:test_main",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "flat_combining_test",
+    srcs = ["FlatCombiningTest.cpp"],
+    deps = [
+        ":flat_combining_test_helpers",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "event_count_test",
+    srcs = ["EventCountTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/synchronization:event_count",
+        "//folly/test/common:test_main",
+        "//folly:random",
         "@glog",
     ],
 )
@@ -415,11 +459,11 @@ cc_test(
     name = "striped_throttled_lifo_sem_test",
     srcs = ["StripedThrottledLifoSemTest.cpp"],
     deps = [
-        "//folly:random",
-        "//folly:scope_guard",
         "//folly/portability:gtest",
         "//folly/synchronization:striped_throttled_lifo_sem",
         "//folly/test/common:test_main",
+        "//folly:random",
+        "//folly:scope_guard",
     ],
 )
 
@@ -429,50 +473,6 @@ cc_test(
     deps = [
         "//folly/portability:gtest",
         "//folly/synchronization:thread_annotations",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_library(
-    name = "thread_cached_epoch_bench_util",
-    hdrs = ["ThreadCachedEpochBench.h"],
-    include_prefix = "folly/synchronization/test",
-    deps = [
-        "//folly:benchmark",
-        "//folly/synchronization/detail:rcu-detail",
-    ],
-)
-
-cc_binary(
-    name = "thread_cached_readers_bench",
-    srcs = ["ThreadCachedReadersBench.cpp"],
-    deps = [
-        ":thread_cached_epoch_bench_util",
-        "//folly:benchmark",
-        "//folly/synchronization/detail:rcu-detail",
-    ],
-)
-
-cc_test(
-    name = "thread_cached_readers_test",
-    srcs = ["ThreadCachedReadersTest.cpp"],
-    deps = [
-        "//folly:thread_local",
-        "//folly/portability:gtest",
-        "//folly/synchronization/detail:rcu-detail",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "throttled_lifo_sem_test",
-    srcs = ["ThrottledLifoSemTest.cpp"],
-    deps = [
-        "//folly:benchmark",
-        "//folly:random",
-        "//folly/portability:gtest",
-        "//folly/synchronization:saturating_semaphore",
-        "//folly/synchronization:throttled_lifo_sem",
         "//folly/test/common:test_main",
     ],
 )

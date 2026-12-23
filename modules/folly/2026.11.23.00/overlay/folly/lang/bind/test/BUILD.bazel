@@ -1,14 +1,6 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
-cc_test(
-    name = "as_argument_test",
-    srcs = ["AsArgumentTest.cpp"],
-    deps = [
-        "//folly/lang/bind:as_argument",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
+package(default_visibility = ["//visibility:public"])
 
 cc_test(
     name = "bind_test",
@@ -45,6 +37,16 @@ cc_test(
     srcs = ["ToStorageTest.cpp"],
     deps = [
         "//folly/lang/bind:to_storage",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "as_argument_test",
+    srcs = ["AsArgumentTest.cpp"],
+    deps = [
+        "//folly/lang/bind:as_argument",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
     ],

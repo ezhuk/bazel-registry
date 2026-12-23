@@ -3,20 +3,13 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "accurate_summation",
-    hdrs = ["AccurateSummation.h"],
-    include_prefix = "folly/math",
-    deps = [":kahan_summation"],
-)
-
-cc_library(
     name = "division",
     hdrs = ["Division.h"],
     include_prefix = "folly/math",
     deps = [
+        "//folly/lang:assume",
         "//folly:portability",
         "//folly:traits",
-        "//folly/lang:assume",
     ],
 )
 
@@ -34,6 +27,13 @@ cc_library(
         ":float_control",
         "//folly/lang:hint",
     ],
+)
+
+cc_library(
+    name = "accurate_summation",
+    hdrs = ["AccurateSummation.h"],
+    include_prefix = "folly/math",
+    deps = [":kahan_summation"],
 )
 
 cc_library(

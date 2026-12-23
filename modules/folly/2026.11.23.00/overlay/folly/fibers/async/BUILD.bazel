@@ -3,12 +3,28 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "baton",
-    hdrs = ["Baton.h"],
+    name = "wait_utils",
+    hdrs = ["WaitUtils.h"],
     include_prefix = "folly/fibers/async",
     deps = [
         ":core",
+        ":fiber_manager",
         "//folly/fibers:core",
+        "//folly/fibers:fiber_manager_map",
+    ],
+)
+
+cc_library(
+    name = "core",
+    srcs = ["Async.cpp"],
+    hdrs = ["Async.h"],
+    include_prefix = "folly/fibers/async",
+    deps = [
+        "//folly/fibers:core",
+        "//folly/functional:invoke",
+        "//folly/lang:customization_point",
+        "//folly:traits",
+        "//folly:unit",
         "@glog",
     ],
 )
@@ -23,25 +39,21 @@ cc_library(
         ":core",
         ":fiber_manager",
         ":future",
-        "//folly:traits",
-        "//folly:try",
         "//folly/fibers:core_manager",
         "//folly/fibers:when_n",
         "//folly/functional:invoke",
+        "//folly:traits",
+        "//folly:try",
     ],
 )
 
 cc_library(
-    name = "core",
-    srcs = ["Async.cpp"],
-    hdrs = ["Async.h"],
+    name = "baton",
+    hdrs = ["Baton.h"],
     include_prefix = "folly/fibers/async",
     deps = [
-        "//folly:traits",
-        "//folly:unit",
+        ":core",
         "//folly/fibers:core",
-        "//folly/functional:invoke",
-        "//folly/lang:customization_point",
         "@glog",
     ],
 )
@@ -78,19 +90,6 @@ cc_library(
 )
 
 cc_library(
-    name = "stack_tracing",
-    hdrs = ["AsyncStack.h"],
-    include_prefix = "folly/fibers/async",
-    deps = [
-        ":core",
-        "//folly:c_portability",
-        "//folly:scope_guard",
-        "//folly/tracing:async_stack",
-        "@glog",
-    ],
-)
-
-cc_library(
     name = "task",
     hdrs = ["Task.h"],
     include_prefix = "folly/fibers/async",
@@ -102,13 +101,14 @@ cc_library(
 )
 
 cc_library(
-    name = "wait_utils",
-    hdrs = ["WaitUtils.h"],
+    name = "stack_tracing",
+    hdrs = ["AsyncStack.h"],
     include_prefix = "folly/fibers/async",
     deps = [
         ":core",
-        ":fiber_manager",
-        "//folly/fibers:core",
-        "//folly/fibers:fiber_manager_map",
+        "//folly/tracing:async_stack",
+        "//folly:c_portability",
+        "//folly:scope_guard",
+        "@glog",
     ],
 )

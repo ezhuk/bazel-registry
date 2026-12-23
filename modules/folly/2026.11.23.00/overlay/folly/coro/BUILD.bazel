@@ -30,12 +30,12 @@ cc_library(
         ":via_if_async",
         ":with_async_stack",
         ":with_cancellation",
+        "//folly/lang:safe_alias_fwd",
+        "//folly/tracing:async_stack",
         "//folly:cancellation_token",
         "//folly:exception_wrapper",
         "//folly:traits",
         "//folly:try",
-        "//folly/lang:safe_alias_fwd",
-        "//folly/tracing:async_stack",
         "@glog",
     ],
 )
@@ -50,8 +50,8 @@ cc_library(
         ":invoke",
         ":small_unbounded_queue",
         ":via_if_async",
-        "//folly:try",
         "//folly/fibers:semaphore",
+        "//folly:try",
     ],
 )
 
@@ -65,11 +65,11 @@ cc_library(
         ":detail_barrier",
         ":detail_barrier_task",
         ":task",
-        "//folly:cancellation_token",
-        "//folly:exception_wrapper",
         "//folly/futures:core",
         "//folly/lang:source_location",
         "//folly/synchronization:relaxed_atomic",
+        "//folly:cancellation_token",
+        "//folly:exception_wrapper",
         "@glog",
     ],
 )
@@ -81,8 +81,8 @@ cc_library(
     deps = [
         ":coroutine",
         ":with_async_stack",
-        "//folly:executor",
         "//folly/tracing:async_stack",
+        "//folly:executor",
     ],
 )
 
@@ -127,8 +127,8 @@ cc_library(
     include_prefix = "folly/coro",
     deps = [
         ":coroutine",
-        "//folly:try",
         "//folly/synchronization:atomic_util",
+        "//folly:try",
     ],
 )
 
@@ -144,25 +144,13 @@ cc_library(
         ":traits",
         ":via_if_async",
         ":with_async_stack",
-        "//folly:try",
         "//folly/executors:manual_executor",
         "//folly/executors:sequenced_executor",
         "//folly/fibers:core",
         "//folly/lang:must_use_immediately",
         "//folly/synchronization:baton",
         "//folly/tracing:async_stack",
-    ],
-)
-
-cc_library(
-    name = "bounded_queue",
-    hdrs = ["BoundedQueue.h"],
-    include_prefix = "folly/coro",
-    deps = [
-        ":task",
-        "//folly:mpmc_queue",
-        "//folly:producer_consumer_queue",
-        "//folly/fibers:semaphore",
+        "//folly:try",
     ],
 )
 
@@ -191,15 +179,15 @@ cc_library(
         ":mutex",
         ":task",
         ":via_if_async",
-        "//folly:cancellation_token",
-        "//folly:exception_wrapper",
-        "//folly:try",
-        "//folly:unit",
         "//folly/container:access",
         "//folly/container:iterator",
         "//folly/coro/detail:pick_task_wrapper",
         "//folly/coro/safe:now_task",
         "//folly/coro/safe:safe_task",
+        "//folly:cancellation_token",
+        "//folly:exception_wrapper",
+        "//folly:try",
+        "//folly:unit",
     ],
 )
 
@@ -232,8 +220,8 @@ cc_library(
         ":coroutine",
         ":via_if_async",
         ":with_async_stack",
-        "//folly:executor",
         "//folly/io/async:request_context",
+        "//folly:executor",
     ],
 )
 
@@ -318,8 +306,8 @@ cc_library(
         ":invoke",
         ":task",
         ":traits",
-        "//folly:cancellation_token",
         "//folly/futures:core",
+        "//folly:cancellation_token",
     ],
 )
 
@@ -414,6 +402,21 @@ cc_library(
 )
 
 cc_library(
+    name = "value_or_fatal",
+    hdrs = ["ValueOrFatal.h"],
+    include_prefix = "folly/coro",
+    deps = [
+        ":task_wrapper",
+        ":via_if_async",
+        "//folly/lang:assume",
+        "//folly/result:result",
+        "//folly/result:try",
+        "//folly/result:value_only_result",
+        "//folly:unit",
+    ],
+)
+
+cc_library(
     name = "nothrow",
     hdrs = ["Nothrow.h"],
     include_prefix = "folly/coro",
@@ -432,11 +435,11 @@ cc_library(
     deps = [
         ":baton",
         ":coroutine",
-        "//folly:cancellation_token",
-        "//folly:try",
         "//folly/futures:core",
         "//folly/lang:safe_alias_fwd",
         "//folly/synchronization:relaxed_atomic",
+        "//folly:cancellation_token",
+        "//folly:try",
     ],
 )
 
@@ -446,9 +449,9 @@ cc_library(
     include_prefix = "folly/coro",
     deps = [
         ":error",
-        "//folly:try",
         "//folly/result:try",
         "//folly/result:value_only_result",
+        "//folly:try",
     ],
 )
 
@@ -477,11 +480,11 @@ cc_library(
     deps = [
         ":async_generator",
         ":task",
+        "//folly/futures:core",
+        "//folly/synchronization:baton",
         "//folly:cancellation_token",
         "//folly:executor",
         "//folly:optional",
-        "//folly/futures:core",
-        "//folly/synchronization:baton",
     ],
 )
 
@@ -494,13 +497,13 @@ cc_library(
         ":detail_malloc",
         ":traits",
         ":via_if_async",
-        "//folly:exception_wrapper",
-        "//folly:executor",
-        "//folly:scope_guard",
         "//folly/functional:invoke",
         "//folly/lang:assume",
         "//folly/lang:customization_point",
         "//folly/tracing:async_stack",
+        "//folly:exception_wrapper",
+        "//folly:executor",
+        "//folly:scope_guard",
     ],
 )
 
@@ -523,8 +526,8 @@ cc_library(
     deps = [
         ":coroutine",
         ":task",
-        "//folly:portability",
         "//folly/synchronization:lock",
+        "//folly:portability",
         "@glog",
     ],
 )
@@ -550,11 +553,11 @@ cc_library(
     include_prefix = "folly/coro",
     deps = [
         ":promise",
+        "//folly/futures:core",
         "//folly:likely",
         "//folly:small_vector",
         "//folly:synchronized",
         "//folly:utility",
-        "//folly/futures:core",
     ],
 )
 
@@ -614,14 +617,6 @@ cc_library(
         ":via_if_async",
         ":with_async_stack",
         ":with_cancellation",
-        "//folly:cancellation_token",
-        "//folly:default_keep_alive_executor",
-        "//folly:executor",
-        "//folly:glog",
-        "//folly:portability",
-        "//folly:scope_guard",
-        "//folly:traits",
-        "//folly:try",
         "//folly/futures:core",
         "//folly/io/async:request_context",
         "//folly/lang:assume",
@@ -630,6 +625,14 @@ cc_library(
         "//folly/result:result",
         "//folly/result:try",
         "//folly/tracing:async_stack",
+        "//folly:cancellation_token",
+        "//folly:default_keep_alive_executor",
+        "//folly:executor",
+        "//folly:glog",
+        "//folly:portability",
+        "//folly:scope_guard",
+        "//folly:traits",
+        "//folly:try",
         "@glog",
     ],
 )
@@ -655,8 +658,8 @@ cc_library(
         ":invoke",
         ":task",
         ":traits",
-        "//folly:optional",
         "//folly/futures:core",
+        "//folly:optional",
     ],
 )
 
@@ -671,11 +674,11 @@ cc_library(
         ":task",
         ":traits",
         ":with_cancellation",
-        "//folly:cancellation_token",
         "//folly/coro/detail:pick_task_wrapper",
         "//folly/coro/safe:now_task",
         "//folly/coro/safe:safe_task",
         "//folly/futures:core",
+        "//folly:cancellation_token",
     ],
 )
 
@@ -702,6 +705,18 @@ cc_library(
 )
 
 cc_library(
+    name = "bounded_queue",
+    hdrs = ["BoundedQueue.h"],
+    include_prefix = "folly/coro",
+    deps = [
+        ":task",
+        "//folly/fibers:semaphore",
+        "//folly:mpmc_queue",
+        "//folly:producer_consumer_queue",
+    ],
+)
+
+cc_library(
     name = "unbounded_queue",
     hdrs = ["UnboundedQueue.h"],
     include_prefix = "folly/coro",
@@ -724,21 +739,6 @@ cc_library(
 )
 
 cc_library(
-    name = "value_or_fatal",
-    hdrs = ["ValueOrFatal.h"],
-    include_prefix = "folly/coro",
-    deps = [
-        ":task_wrapper",
-        ":via_if_async",
-        "//folly:unit",
-        "//folly/lang:assume",
-        "//folly/result:result",
-        "//folly/result:try",
-        "//folly/result:value_only_result",
-    ],
-)
-
-cc_library(
     name = "via_if_async",
     hdrs = ["ViaIfAsync.h"],
     include_prefix = "folly/coro",
@@ -748,13 +748,13 @@ cc_library(
         ":traits",
         ":with_async_stack",
         ":with_cancellation",
-        "//folly:executor",
-        "//folly:traits",
         "//folly/io/async:request_context",
         "//folly/lang:customization_point",
         "//folly/lang:must_use_immediately",
         "//folly/lang:safe_alias_fwd",
         "//folly/tracing:async_stack",
+        "//folly:executor",
+        "//folly:traits",
         "@glog",
     ],
 )
@@ -780,9 +780,9 @@ cc_library(
     include_prefix = "folly/coro",
     deps = [
         ":coroutine",
-        "//folly:cancellation_token",
         "//folly/lang:customization_point",
         "//folly/lang:must_use_immediately",
+        "//folly:cancellation_token",
     ],
 )
 

@@ -16,6 +16,14 @@ cc_library(
     include_prefix = "folly/json",
     textual_hdrs = ["dynamic-inl.h"],
     deps = [
+        "//folly/container:access",
+        "//folly/container:enumerate",
+        "//folly/container:f14_hash",
+        "//folly/detail:iterators",
+        "//folly/hash:hash",
+        "//folly/lang:assume",
+        "//folly/lang:bits",
+        "//folly/lang:exception",
         "//folly:c_portability",
         "//folly:conv",
         "//folly:cpp_attributes",
@@ -29,59 +37,7 @@ cc_library(
         "//folly:traits",
         "//folly:unicode",
         "//folly:utility",
-        "//folly/container:access",
-        "//folly/container:enumerate",
-        "//folly/container:f14_hash",
-        "//folly/detail:iterators",
-        "//folly/hash:hash",
-        "//folly/lang:assume",
-        "//folly/lang:bits",
-        "//folly/lang:exception",
         "@fmt",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "dynamic_parser",
-    srcs = ["DynamicParser.cpp"],
-    hdrs = ["DynamicParser.h"],
-    include_prefix = "folly/json",
-    textual_hdrs = ["DynamicParser-inl.h"],
-    deps = [
-        ":dynamic",
-        "//folly:c_portability",
-        "//folly:conv",
-        "//folly:json",
-        "//folly:optional",
-        "//folly:scope_guard",
-        "//folly:traits",
-        "//folly/functional:traits",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "json_mock_util",
-    hdrs = ["JsonMockUtil.h"],
-    include_prefix = "folly/json",
-    deps = [
-        "//folly/portability:gmock",
-        "//folly/test:json_test_util",
-    ],
-)
-
-cc_library(
-    name = "json_patch",
-    srcs = ["json_patch.cpp"],
-    hdrs = ["json_patch.h"],
-    include_prefix = "folly/json",
-    deps = [
-        ":dynamic",
-        "//folly:expected",
-        "//folly:json_pointer",
-        "//folly:optional",
-        "//folly/container:enumerate",
         "@glog",
     ],
 )
@@ -95,6 +51,21 @@ cc_library(
         "//folly:cpp_attributes",
         "//folly:expected",
         "//folly:string",
+    ],
+)
+
+cc_library(
+    name = "json_patch",
+    srcs = ["json_patch.cpp"],
+    hdrs = ["json_patch.h"],
+    include_prefix = "folly/json",
+    deps = [
+        ":dynamic",
+        "//folly/container:enumerate",
+        "//folly:expected",
+        "//folly:json_pointer",
+        "//folly:optional",
+        "@glog",
     ],
 )
 
@@ -118,14 +89,43 @@ cc_library(
 )
 
 cc_library(
+    name = "dynamic_parser",
+    srcs = ["DynamicParser.cpp"],
+    hdrs = ["DynamicParser.h"],
+    include_prefix = "folly/json",
+    textual_hdrs = ["DynamicParser-inl.h"],
+    deps = [
+        ":dynamic",
+        "//folly/functional:traits",
+        "//folly:c_portability",
+        "//folly:conv",
+        "//folly:json",
+        "//folly:optional",
+        "//folly:scope_guard",
+        "//folly:traits",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "json_mock_util",
+    hdrs = ["JsonMockUtil.h"],
+    include_prefix = "folly/json",
+    deps = [
+        "//folly/portability:gmock",
+        "//folly/test:json_test_util",
+    ],
+)
+
+cc_library(
     name = "json_test_util",
     srcs = ["JsonTestUtil.cpp"],
     hdrs = ["JsonTestUtil.h"],
     include_prefix = "folly/json",
     deps = [
         ":dynamic",
+        "//folly/lang:assume",
         "//folly:conv",
         "//folly:range",
-        "//folly/lang:assume",
     ],
 )

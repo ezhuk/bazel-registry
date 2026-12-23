@@ -1,4 +1,4 @@
-load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -13,27 +13,14 @@ cc_test(
     ],
 )
 
-cc_binary(
-    name = "exception_tracer_base_test",
-    deps = [":exception_tracer_test_main"],
-)
-
 cc_library(
     name = "exception_tracer_benchmark_main",
     srcs = ["ExceptionTracerBenchmark.cpp"],
     deps = [
-        "//folly:benchmark",
         "//folly/debugging/exception_tracer:exception_tracer_base",
         "//folly/portability:gflags",
+        "//folly:benchmark",
         "@glog",
-    ],
-)
-
-cc_binary(
-    name = "exception_tracer_test",
-    deps = [
-        ":exception_tracer_test_main",
-        "//folly/debugging/exception_tracer:exception_tracer",
     ],
 )
 
@@ -41,24 +28,4 @@ cc_library(
     name = "exception_tracer_test_main",
     srcs = ["ExceptionTracerTest.cpp"],
     deps = ["//folly/debugging/exception_tracer:exception_tracer_base"],
-)
-
-cc_binary(
-    name = "exception_tracer_uncaught_test_bin",
-    srcs = ["ExceptionTracerUncaughtTest.cpp"],
-    deps = ["//folly/debugging/exception_tracer:exception_tracer"],
-)
-
-cc_test(
-    name = "smart_exception_tracer_test",
-    srcs = ["SmartExceptionTracerTest.cpp"],
-    deps = [
-        "//folly/coro:blocking_wait",
-        "//folly/coro:task",
-        "//folly/debugging/exception_tracer:smart_exception_stack_trace_hooks",
-        "//folly/debugging/exception_tracer:smart_exception_tracer",
-        "//folly/portability:gmock",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
 )

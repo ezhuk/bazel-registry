@@ -3,6 +3,20 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
+    name = "priority_lifo_sem_mpmc_queue",
+    hdrs = ["PriorityLifoSemMPMCQueue.h"],
+    include_prefix = "folly/executors/task_queue",
+    deps = [
+        ":blocking_queue",
+        "//folly/synchronization:lifo_sem",
+        "//folly:executor",
+        "//folly:mpmc_queue",
+        "//folly:range",
+        "@glog",
+    ],
+)
+
+cc_library(
     name = "blocking_queue",
     hdrs = ["BlockingQueue.h"],
     include_prefix = "folly/executors/task_queue",
@@ -19,22 +33,8 @@ cc_library(
     include_prefix = "folly/executors/task_queue",
     deps = [
         ":blocking_queue",
-        "//folly:mpmc_queue",
         "//folly/synchronization:lifo_sem",
-    ],
-)
-
-cc_library(
-    name = "priority_lifo_sem_mpmc_queue",
-    hdrs = ["PriorityLifoSemMPMCQueue.h"],
-    include_prefix = "folly/executors/task_queue",
-    deps = [
-        ":blocking_queue",
-        "//folly:executor",
         "//folly:mpmc_queue",
-        "//folly:range",
-        "//folly/synchronization:lifo_sem",
-        "@glog",
     ],
 )
 
@@ -44,28 +44,11 @@ cc_library(
     include_prefix = "folly/executors/task_queue",
     deps = [
         ":blocking_queue",
-        "//folly:constexpr_math",
-        "//folly:executor",
         "//folly/concurrency:priority_unbounded_queue_set",
         "//folly/lang:exception",
         "//folly/synchronization:lifo_sem",
-    ],
-)
-
-cc_library(
-    name = "striped_priority_unbounded_blocking_queue",
-    hdrs = ["StripedPriorityUnboundedBlockingQueue.h"],
-    include_prefix = "folly/executors/task_queue",
-    deps = [
-        ":blocking_queue",
-        ":priority_unbounded_blocking_queue",
         "//folly:constexpr_math",
         "//folly:executor",
-        "//folly:glog",
-        "//folly/concurrency:cache_locality",
-        "//folly/concurrency:priority_unbounded_queue_set",
-        "//folly/lang:exception",
-        "//folly/synchronization:striped_throttled_lifo_sem",
     ],
 )
 
@@ -77,5 +60,22 @@ cc_library(
         ":blocking_queue",
         "//folly/concurrency:unbounded_queue",
         "//folly/synchronization:lifo_sem",
+    ],
+)
+
+cc_library(
+    name = "striped_priority_unbounded_blocking_queue",
+    hdrs = ["StripedPriorityUnboundedBlockingQueue.h"],
+    include_prefix = "folly/executors/task_queue",
+    deps = [
+        ":blocking_queue",
+        ":priority_unbounded_blocking_queue",
+        "//folly/concurrency:cache_locality",
+        "//folly/concurrency:priority_unbounded_queue_set",
+        "//folly/lang:exception",
+        "//folly/synchronization:striped_throttled_lifo_sem",
+        "//folly:constexpr_math",
+        "//folly:executor",
+        "//folly:glog",
     ],
 )

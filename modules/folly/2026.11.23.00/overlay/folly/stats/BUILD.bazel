@@ -8,8 +8,8 @@ cc_library(
     include_prefix = "folly/stats",
     textual_hdrs = ["BucketedTimeSeries-inl.h"],
     deps = [
-        "//folly:likely",
         "//folly/stats/detail:bucket",
+        "//folly:likely",
         "@glog",
     ],
 )
@@ -20,11 +20,11 @@ cc_library(
     include_prefix = "folly/stats",
     textual_hdrs = ["DigestBuilder-inl.h"],
     deps = [
-        "//folly:memory",
-        "//folly:spin_lock",
         "//folly/concurrency:cache_locality",
         "//folly/lang:bits",
         "//folly/memory:allocator",
+        "//folly:memory",
+        "//folly:spin_lock",
     ],
 )
 
@@ -34,11 +34,11 @@ cc_library(
     include_prefix = "folly/stats",
     textual_hdrs = ["Histogram-inl.h"],
     deps = [
+        "//folly/lang:exception",
+        "//folly/stats/detail:bucket",
         "//folly:c_portability",
         "//folly:conv",
         "//folly:traits",
-        "//folly/lang:exception",
-        "//folly/stats/detail:bucket",
         "@glog",
     ],
 )
@@ -93,13 +93,13 @@ cc_library(
     hdrs = ["TDigest.h"],
     include_prefix = "folly/stats",
     deps = [
-        "//folly:overload",
-        "//folly:range",
-        "//folly:utility",
         "//folly/algorithm:binary_heap",
         "//folly/lang:exception",
         "//folly/memory:malloc",
         "//folly/stats/detail:double_radix_sort",
+        "//folly:overload",
+        "//folly:range",
+        "//folly:utility",
         "@glog",
     ],
 )

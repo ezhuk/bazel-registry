@@ -3,22 +3,12 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "as_argument",
-    hdrs = ["AsArgument.h"],
-    include_prefix = "folly/lang/bind",
-    deps = [
-        ":bind",
-        "//folly:utility",
-    ],
-)
-
-cc_library(
     name = "bind",
     hdrs = ["Bind.h"],
     include_prefix = "folly/lang/bind",
     deps = [
-        "//folly:utility",
         "//folly/detail:tuple",
+        "//folly:utility",
     ],
 )
 
@@ -45,6 +35,16 @@ cc_library(
 cc_library(
     name = "to_storage",
     hdrs = ["ToStorage.h"],
+    include_prefix = "folly/lang/bind",
+    deps = [
+        ":bind",
+        "//folly:utility",
+    ],
+)
+
+cc_library(
+    name = "as_argument",
+    hdrs = ["AsArgument.h"],
     include_prefix = "folly/lang/bind",
     deps = [
         ":bind",

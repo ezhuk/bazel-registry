@@ -6,10 +6,10 @@ cc_test(
     name = "barrier_test",
     srcs = ["BarrierTest.cpp"],
     deps = [
-        "//folly:random",
         "//folly/futures:barrier",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:random",
     ],
 )
 
@@ -25,31 +25,19 @@ cc_test(
 )
 
 cc_test(
-    name = "cleanup_test",
-    srcs = ["CleanupTest.cpp"],
-    deps = [
-        "//folly/executors:cpu_thread_pool_executor",
-        "//folly/executors:manual_executor",
-        "//folly/futures:cleanup",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
     name = "collect_test",
     srcs = ["CollectTest.cpp"],
     deps = [
-        "//folly:default_keep_alive_executor",
-        "//folly:random",
-        "//folly:small_vector",
         "//folly/executors:cpu_thread_pool_executor",
         "//folly/executors:manual_executor",
         "//folly/futures:core",
         "//folly/portability:gtest",
-        "//folly/synchronization:baton",
         "//folly/synchronization/test:barrier",
+        "//folly/synchronization:baton",
         "//folly/test/common:test_main",
+        "//folly:default_keep_alive_executor",
+        "//folly:random",
+        "//folly:small_vector",
     ],
 )
 
@@ -64,21 +52,11 @@ cc_test(
 )
 
 cc_test(
-    name = "conversion_operator",
-    srcs = ["ConversionOperatorTest.cpp"],
-    deps = [
-        "//folly/futures:core",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
     name = "core_test",
     srcs = ["CoreTest.cpp"],
     deps = [
-        "//folly/futures:core",
         "//folly/futures/detail:core",
+        "//folly/futures:core",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
     ],
@@ -119,9 +97,6 @@ cc_test(
     name = "future_test",
     srcs = ["FutureTest.cpp"],
     deps = [
-        "//folly:executor",
-        "//folly:memory",
-        "//folly:unit",
         "//folly/executors:manual_executor",
         "//folly/futures:core",
         "//folly/json:dynamic",
@@ -129,6 +104,27 @@ cc_test(
         "//folly/portability:gtest",
         "//folly/synchronization:baton",
         "//folly/test/common:test_main",
+        "//folly:executor",
+        "//folly:memory",
+        "//folly:unit",
+    ],
+)
+
+cc_test(
+    name = "semi_future_test",
+    srcs = ["SemiFutureTest.cpp"],
+    deps = [
+        "//folly/executors:manual_executor",
+        "//folly/futures:core",
+        "//folly/io/async:async_base",
+        "//folly/json:dynamic",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/synchronization:baton",
+        "//folly/test/common:test_main",
+        "//folly:executor",
+        "//folly:memory",
+        "//folly:unit",
     ],
 )
 
@@ -136,20 +132,10 @@ cc_test(
     name = "header_compile_test",
     srcs = ["HeaderCompileTest.cpp"],
     deps = [
-        "//folly:try",
         "//folly/futures:core",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "heap_timekeeper_test",
-    srcs = ["HeapTimekeeperTest.cpp"],
-    deps = [
-        ":timekeeper_test_lib",
-        "//folly/futures:core",
-        "//folly/test/common:test_main",
+        "//folly:try",
     ],
 )
 
@@ -249,24 +235,6 @@ cc_test(
 )
 
 cc_test(
-    name = "semi_future_test",
-    srcs = ["SemiFutureTest.cpp"],
-    deps = [
-        "//folly:executor",
-        "//folly:memory",
-        "//folly:unit",
-        "//folly/executors:manual_executor",
-        "//folly/futures:core",
-        "//folly/io/async:async_base",
-        "//folly/json:dynamic",
-        "//folly/portability:gmock",
-        "//folly/portability:gtest",
-        "//folly/synchronization:baton",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
     name = "shared_promise_test",
     srcs = ["SharedPromiseTest.cpp"],
     deps = [
@@ -287,11 +255,8 @@ cc_test(
 )
 
 cc_test(
-    name = "then_compile_test",
-    srcs = [
-        "ThenCompileTest.cpp",
-        "ThenCompileTest.h",
-    ],
+    name = "then_test",
+    srcs = ["ThenTest.cpp"],
     deps = [
         "//folly/futures:core",
         "//folly/portability:gtest",
@@ -300,12 +265,32 @@ cc_test(
 )
 
 cc_test(
-    name = "then_test",
-    srcs = ["ThenTest.cpp"],
+    name = "timekeeper_test",
+    srcs = ["TimekeeperTest.cpp"],
     deps = [
         "//folly/futures:core",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:singleton",
+    ],
+)
+
+cc_library(
+    name = "timekeeper_test_lib",
+    hdrs = ["TimekeeperTestLib.h"],
+    include_prefix = "folly/futures/test",
+    deps = [
+        "//folly/executors:global_executor",
+        "//folly/executors:manual_executor",
+        "//folly/executors:serial_executor",
+        "//folly/executors:virtual_executor",
+        "//folly/futures:core",
+        "//folly/portability:gtest",
+        "//folly:default_keep_alive_executor",
+        "//folly:random",
+        "//folly:singleton",
+        "@fmt",
+        "@glog",
     ],
 )
 
@@ -320,32 +305,12 @@ cc_test(
 )
 
 cc_test(
-    name = "timekeeper_test",
-    srcs = ["TimekeeperTest.cpp"],
+    name = "heap_timekeeper_test",
+    srcs = ["HeapTimekeeperTest.cpp"],
     deps = [
-        "//folly:singleton",
+        ":timekeeper_test_lib",
         "//folly/futures:core",
-        "//folly/portability:gtest",
         "//folly/test/common:test_main",
-    ],
-)
-
-cc_library(
-    name = "timekeeper_test_lib",
-    hdrs = ["TimekeeperTestLib.h"],
-    include_prefix = "folly/futures/test",
-    deps = [
-        "//folly:default_keep_alive_executor",
-        "//folly:random",
-        "//folly:singleton",
-        "//folly/executors:global_executor",
-        "//folly/executors:manual_executor",
-        "//folly/executors:serial_executor",
-        "//folly/executors:virtual_executor",
-        "//folly/futures:core",
-        "//folly/portability:gtest",
-        "@fmt",
-        "@glog",
     ],
 )
 
@@ -374,7 +339,6 @@ cc_test(
     name = "via_test",
     srcs = ["ViaTest.cpp"],
     deps = [
-        "//folly:mpmc_queue",
         "//folly/executors:drivable_executor",
         "//folly/executors:inline_executor",
         "//folly/executors:manual_executor",
@@ -382,6 +346,7 @@ cc_test(
         "//folly/portability:gtest",
         "//folly/synchronization:baton",
         "//folly/test/common:test_main",
+        "//folly:mpmc_queue",
     ],
 )
 
@@ -389,8 +354,8 @@ cc_test(
     name = "wait_test",
     srcs = ["WaitTest.cpp"],
     deps = [
-        "//folly/executors:inline_executor",
         "//folly/executors/testing:simple_thread_pool_executor",
+        "//folly/executors:inline_executor",
         "//folly/futures:core",
         "//folly/io/async:async_base",
         "//folly/portability:gtest",
@@ -434,11 +399,33 @@ cc_test(
     name = "window_test",
     srcs = ["WindowTest.cpp"],
     deps = [
-        "//folly:conv",
         "//folly/executors:manual_executor",
         "//folly/futures:core",
         "//folly/portability:gtest",
         "//folly/synchronization/test:barrier",
+        "//folly/test/common:test_main",
+        "//folly:conv",
+    ],
+)
+
+cc_test(
+    name = "conversion_operator",
+    srcs = ["ConversionOperatorTest.cpp"],
+    deps = [
+        "//folly/futures:core",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "cleanup_test",
+    srcs = ["CleanupTest.cpp"],
+    deps = [
+        "//folly/executors:cpu_thread_pool_executor",
+        "//folly/executors:manual_executor",
+        "//folly/futures:cleanup",
+        "//folly/portability:gtest",
         "//folly/test/common:test_main",
     ],
 )

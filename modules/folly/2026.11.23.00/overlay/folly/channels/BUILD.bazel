@@ -5,16 +5,16 @@ package(default_visibility = ["//visibility:public"])
 cc_library(
     name = "channel",
     hdrs = [
-        "Channel-fwd.h",
         "Channel.h",
+        "Channel-fwd.h",
     ],
     include_prefix = "folly/channels",
     textual_hdrs = ["Channel-inl.h"],
     deps = [
-        "//folly:cancellation_token",
-        "//folly:synchronized",
         "//folly/channels/detail:channel_bridge",
         "//folly/coro:coroutine",
+        "//folly:cancellation_token",
+        "//folly:synchronized",
     ],
 )
 
@@ -39,9 +39,9 @@ cc_library(
         ":merge_channel",
         ":rate_limiter",
         ":transform",
-        "//folly:executor",
         "//folly/channels/detail:intrusive_ptr",
         "//folly/executors:serial_executor",
+        "//folly:executor",
         "@fmt",
     ],
 )
@@ -54,12 +54,12 @@ cc_library(
     deps = [
         ":channel",
         ":channel_callback_handle",
-        "//folly:executor",
-        "//folly:intrusive_list",
-        "//folly:scope_guard",
         "//folly/channels/detail:utility",
         "//folly/coro:task",
         "//folly/executors:sequenced_executor",
+        "//folly:executor",
+        "//folly:intrusive_list",
+        "//folly:scope_guard",
         "@fmt",
     ],
 )
@@ -88,19 +88,6 @@ cc_library(
         "//folly/channels/detail:pointer_variant",
         "//folly/channels/detail:utility",
         "//folly/container:f14_hash",
-        "//folly/executors:sequenced_executor",
-    ],
-)
-
-cc_library(
-    name = "max_concurrent_rate_limiter",
-    srcs = ["MaxConcurrentRateLimiter.cpp"],
-    hdrs = ["MaxConcurrentRateLimiter.h"],
-    include_prefix = "folly/channels",
-    deps = [
-        ":rate_limiter",
-        "//folly:synchronized",
-        "//folly/concurrency:unbounded_queue",
         "//folly/executors:sequenced_executor",
     ],
 )
@@ -167,9 +154,9 @@ cc_library(
         ":channel",
         ":channel_callback_handle",
         ":consume_channel",
-        "//folly:cancellation_token",
         "//folly/coro:task",
         "//folly/executors:sequenced_executor",
+        "//folly:cancellation_token",
         "@fmt",
     ],
 )
@@ -191,8 +178,21 @@ cc_library(
     hdrs = ["RateLimiter.h"],
     include_prefix = "folly/channels",
     deps = [
-        "//folly:function",
         "//folly/executors:sequenced_executor",
+        "//folly:function",
+    ],
+)
+
+cc_library(
+    name = "max_concurrent_rate_limiter",
+    srcs = ["MaxConcurrentRateLimiter.cpp"],
+    hdrs = ["MaxConcurrentRateLimiter.h"],
+    include_prefix = "folly/channels",
+    deps = [
+        ":rate_limiter",
+        "//folly/concurrency:unbounded_queue",
+        "//folly/executors:sequenced_executor",
+        "//folly:synchronized",
     ],
 )
 

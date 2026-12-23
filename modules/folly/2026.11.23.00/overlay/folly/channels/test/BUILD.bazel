@@ -18,8 +18,8 @@ cc_test(
     srcs = ["ChannelTest.cpp"],
     deps = [
         ":channel_test_util",
-        "//folly/channels:channel",
         "//folly/channels/testing:mock_next_callback",
+        "//folly/channels:channel",
         "//folly/coro:blocking_wait",
         "//folly/coro:task",
         "//folly/executors:manual_executor",
@@ -29,30 +29,14 @@ cc_test(
     ],
 )
 
-cc_library(
-    name = "channel_test_util",
-    hdrs = ["ChannelTestUtil.h"],
-    include_prefix = "folly/channels/test",
-    deps = [
-        "//folly/channels:consume_channel",
-        "//folly/coro:detach_on_cancel",
-        "//folly/coro:sleep",
-        "//folly/executors:cpu_thread_pool_executor",
-        "//folly/executors:io_thread_pool_executor",
-        "//folly/executors:sequenced_executor",
-        "//folly/futures:shared_promise",
-        "//folly/portability:gmock",
-    ],
-)
-
 cc_test(
     name = "fanout_channel_test",
     srcs = ["FanoutChannelTest.cpp"],
     deps = [
         ":channel_test_util",
+        "//folly/channels/testing:mock_next_callback",
         "//folly/channels:consume_channel",
         "//folly/channels:fanout_channel",
-        "//folly/channels/testing:mock_next_callback",
         "//folly/executors:manual_executor",
         "//folly/executors:serial_executor",
         "//folly/portability:gmock",
@@ -66,9 +50,9 @@ cc_test(
     srcs = ["FanoutSenderTest.cpp"],
     deps = [
         ":channel_test_util",
+        "//folly/channels/testing:mock_next_callback",
         "//folly/channels:consume_channel",
         "//folly/channels:fanout_sender",
-        "//folly/channels/testing:mock_next_callback",
         "//folly/executors:manual_executor",
         "//folly/executors:serial_executor",
         "//folly/portability:gmock",
@@ -94,9 +78,9 @@ cc_test(
     srcs = ["MergeChannelTest.cpp"],
     deps = [
         ":channel_test_util",
+        "//folly/channels/testing:mock_next_callback",
         "//folly/channels:consume_channel",
         "//folly/channels:merge_channel",
-        "//folly/channels/testing:mock_next_callback",
         "//folly/executors:manual_executor",
         "//folly/executors:serial_executor",
         "//folly/portability:gmock",
@@ -111,9 +95,9 @@ cc_test(
     srcs = ["MergeTest.cpp"],
     deps = [
         ":channel_test_util",
+        "//folly/channels/testing:mock_next_callback",
         "//folly/channels:consume_channel",
         "//folly/channels:merge",
-        "//folly/channels/testing:mock_next_callback",
         "//folly/executors:manual_executor",
         "//folly/executors:serial_executor",
         "//folly/portability:gmock",
@@ -127,10 +111,10 @@ cc_test(
     srcs = ["MultiplexChannelTest.cpp"],
     deps = [
         ":channel_test_util",
+        "//folly/channels/testing:mock_next_callback",
         "//folly/channels:consume_channel",
         "//folly/channels:max_concurrent_rate_limiter",
         "//folly/channels:multiplex_channel",
-        "//folly/channels/testing:mock_next_callback",
         "//folly/coro:blocking_wait",
         "//folly/executors:manual_executor",
         "//folly/executors:serial_executor",
@@ -145,8 +129,8 @@ cc_test(
     srcs = ["ProducerTest.cpp"],
     deps = [
         ":channel_test_util",
-        "//folly/channels:producer",
         "//folly/channels/testing:mock_next_callback",
+        "//folly/channels:producer",
         "//folly/executors:manual_executor",
         "//folly/portability:gmock",
         "//folly/portability:gtest",
@@ -159,8 +143,8 @@ cc_test(
     srcs = ["ProxyChannelTest.cpp"],
     deps = [
         ":channel_test_util",
-        "//folly/channels:proxy_channel",
         "//folly/channels/testing:mock_next_callback",
+        "//folly/channels:proxy_channel",
         "//folly/executors:manual_executor",
         "//folly/portability:gmock",
         "//folly/portability:gtest",
@@ -173,12 +157,10 @@ cc_test(
     srcs = ["TransformTest.cpp"],
     deps = [
         ":channel_test_util",
-        "//folly:scope_guard",
-        "//folly:synchronized",
+        "//folly/channels/testing:mock_next_callback",
         "//folly/channels:consume_channel",
         "//folly/channels:max_concurrent_rate_limiter",
         "//folly/channels:transform",
-        "//folly/channels/testing:mock_next_callback",
         "//folly/coro:async_generator",
         "//folly/coro:detach_on_cancel",
         "//folly/executors:manual_executor",
@@ -186,5 +168,23 @@ cc_test(
         "//folly/portability:gmock",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:scope_guard",
+        "//folly:synchronized",
+    ],
+)
+
+cc_library(
+    name = "channel_test_util",
+    hdrs = ["ChannelTestUtil.h"],
+    include_prefix = "folly/channels/test",
+    deps = [
+        "//folly/channels:consume_channel",
+        "//folly/coro:detach_on_cancel",
+        "//folly/coro:sleep",
+        "//folly/executors:cpu_thread_pool_executor",
+        "//folly/executors:io_thread_pool_executor",
+        "//folly/executors:sequenced_executor",
+        "//folly/futures:shared_promise",
+        "//folly/portability:gmock",
     ],
 )

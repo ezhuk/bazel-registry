@@ -3,13 +3,6 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "graph_cycle_detector",
-    hdrs = ["GraphCycleDetector.h"],
-    include_prefix = "folly/observer/detail",
-    deps = ["@glog"],
-)
-
-cc_library(
     name = "observer_manager",
     srcs = [
         "Core.cpp",
@@ -22,12 +15,6 @@ cc_library(
     include_prefix = "folly/observer/detail",
     deps = [
         ":graph_cycle_detector",
-        "//folly:exception_string",
-        "//folly:function",
-        "//folly:portability",
-        "//folly:range",
-        "//folly:singleton",
-        "//folly:synchronized",
         "//folly/concurrency:unbounded_queue",
         "//folly/fibers:core_manager",
         "//folly/functional:invoke",
@@ -35,7 +22,20 @@ cc_library(
         "//folly/portability:gflags",
         "//folly/synchronization:sanitize_thread",
         "//folly/system:thread_name",
+        "//folly:exception_string",
+        "//folly:function",
+        "//folly:portability",
+        "//folly:range",
+        "//folly:singleton",
+        "//folly:synchronized",
         "@fmt",
         "@glog",
     ],
+)
+
+cc_library(
+    name = "graph_cycle_detector",
+    hdrs = ["GraphCycleDetector.h"],
+    include_prefix = "folly/observer/detail",
+    deps = ["@glog"],
 )

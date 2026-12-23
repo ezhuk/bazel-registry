@@ -53,12 +53,12 @@ cc_library(
         ":init_weak",
         ":log_name",
         ":logging",
+        "//folly/json:dynamic",
+        "//folly/lang:safe_assert",
         "//folly:c_portability",
         "//folly:conv",
         "//folly:range",
         "//folly:string",
-        "//folly/json:dynamic",
-        "//folly/lang:safe_assert",
     ],
 )
 
@@ -66,44 +66,6 @@ cc_library(
     name = "init_weak",
     srcs = ["InitWeak.cpp"],
     deps = ["//folly:c_portability"],
-)
-
-cc_library(
-    name = "log_handler",
-    srcs = ["LogHandlerConfig.cpp"],
-    hdrs = [
-        "LogHandler.h",
-        "LogHandlerConfig.h",
-        "LogHandlerFactory.h",
-    ],
-    include_prefix = "folly/logging",
-    deps = [
-        ":log_level",
-        "//folly:cpp_attributes",
-        "//folly:optional",
-        "//folly:range",
-        "//folly/lang:safe_assert",
-    ],
-)
-
-cc_library(
-    name = "log_level",
-    srcs = ["LogLevel.cpp"],
-    hdrs = ["LogLevel.h"],
-    include_prefix = "folly/logging",
-    deps = [
-        "//folly:conv",
-        "//folly:portability",
-        "//folly:range",
-    ],
-)
-
-cc_library(
-    name = "log_name",
-    srcs = ["LogName.cpp"],
-    hdrs = ["LogName.h"],
-    include_prefix = "folly/logging",
-    deps = ["//folly:range"],
 )
 
 cc_library(
@@ -158,6 +120,17 @@ cc_library(
         ":log_level",
         ":log_name",
         ":rate_limiter",
+        "//folly/container:reserve",
+        "//folly/detail:static_singleton_manager",
+        "//folly/lang:exception",
+        "//folly/lang:type_info",
+        "//folly/portability:fcntl",
+        "//folly/portability:pthread",
+        "//folly/portability:time",
+        "//folly/portability:unistd",
+        "//folly/system:at_fork",
+        "//folly/system:thread_id",
+        "//folly/system:thread_name",
         "//folly:c_portability",
         "//folly:conv",
         "//folly:cpp_attributes",
@@ -174,19 +147,46 @@ cc_library(
         "//folly:scope_guard",
         "//folly:string",
         "//folly:synchronized",
-        "//folly/container:reserve",
-        "//folly/detail:static_singleton_manager",
-        "//folly/lang:exception",
-        "//folly/lang:type_info",
-        "//folly/portability:fcntl",
-        "//folly/portability:pthread",
-        "//folly/portability:time",
-        "//folly/portability:unistd",
-        "//folly/system:at_fork",
-        "//folly/system:thread_id",
-        "//folly/system:thread_name",
         "@fmt",
     ],
+)
+
+cc_library(
+    name = "log_handler",
+    srcs = ["LogHandlerConfig.cpp"],
+    hdrs = [
+        "LogHandler.h",
+        "LogHandlerConfig.h",
+        "LogHandlerFactory.h",
+    ],
+    include_prefix = "folly/logging",
+    deps = [
+        ":log_level",
+        "//folly/lang:safe_assert",
+        "//folly:cpp_attributes",
+        "//folly:optional",
+        "//folly:range",
+    ],
+)
+
+cc_library(
+    name = "log_level",
+    srcs = ["LogLevel.cpp"],
+    hdrs = ["LogLevel.h"],
+    include_prefix = "folly/logging",
+    deps = [
+        "//folly:conv",
+        "//folly:portability",
+        "//folly:range",
+    ],
+)
+
+cc_library(
+    name = "log_name",
+    srcs = ["LogName.cpp"],
+    hdrs = ["LogName.h"],
+    include_prefix = "folly/logging",
+    deps = ["//folly:range"],
 )
 
 cc_library(

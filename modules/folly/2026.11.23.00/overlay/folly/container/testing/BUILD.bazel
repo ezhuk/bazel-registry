@@ -14,9 +14,9 @@ cc_library(
     hdrs = ["TrackingTypes.h"],
     include_prefix = "folly/container/testing",
     deps = [
-        "//folly:function",
         "//folly/hash:hash",
         "//folly/lang:safe_assert",
         "//folly/portability:asm",
+        "//folly:function",
     ],
 )
