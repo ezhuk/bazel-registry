@@ -2,6 +2,7 @@
 name = "meta"
 version = "0.2.0"
 edition = "2024"
+license = "MIT"
 publish = false
 
 [dependencies]
@@ -12,6 +13,8 @@ flate2 = "1.1.11"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.3"
+starlark_syntax = "0.14.2"
 tar = "0.4.47"
 tempfile = "3.27.0"
 ureq = "3.6.0"
+walkdir = "3.1.1"

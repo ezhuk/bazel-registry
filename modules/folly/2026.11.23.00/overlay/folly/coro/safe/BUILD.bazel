@@ -3,13 +3,6 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "async_closure",
-    hdrs = ["AsyncClosure.h"],
-    include_prefix = "folly/coro/safe",
-    deps = ["//folly/coro/safe/detail:async_closure"],
-)
-
-cc_library(
     name = "async_closure_fwd",
     hdrs = ["AsyncClosure-fwd.h"],
     include_prefix = "folly/coro/safe",
@@ -28,13 +21,20 @@ cc_library(
     include_prefix = "folly/coro/safe",
     deps = [
         ":async_closure_fwd",
-        "//folly:portability",
-        "//folly:traits",
-        "//folly:utility",
         "//folly/coro/safe/detail:define_movable_deep_const_lref_copyable",
         "//folly/detail:tuple",
         "//folly/lang:safe_alias_fwd",
+        "//folly:portability",
+        "//folly:traits",
+        "//folly:utility",
     ],
+)
+
+cc_library(
+    name = "async_closure",
+    hdrs = ["AsyncClosure.h"],
+    include_prefix = "folly/coro/safe",
+    deps = ["//folly/coro/safe/detail:async_closure"],
 )
 
 cc_library(

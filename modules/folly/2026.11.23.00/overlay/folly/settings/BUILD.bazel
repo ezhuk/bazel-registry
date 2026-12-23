@@ -3,45 +3,6 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "command_line_parser",
-    srcs = ["CommandLineParser.cpp"],
-    hdrs = ["CommandLineParser.h"],
-    include_prefix = "folly/settings",
-    deps = [
-        ":settings",
-        ":settings_accessor_proxy",
-        "//folly:exception_string",
-        "//folly:function",
-        "//folly:string",
-        "//folly/logging:logging",
-        "@fmt",
-    ],
-)
-
-cc_library(
-    name = "immutables",
-    srcs = ["Immutables.cpp"],
-    hdrs = ["Immutables.h"],
-    include_prefix = "folly/settings",
-    deps = [
-        "//folly:indestructible",
-        "//folly:synchronized",
-        "//folly/container:f14_hash",
-    ],
-)
-
-cc_library(
-    name = "observer",
-    hdrs = ["Observer.h"],
-    include_prefix = "folly/settings",
-    deps = [
-        ":settings",
-        "//folly/observer:observer",
-        "//folly/observer:simple_observable",
-    ],
-)
-
-cc_library(
     name = "settings",
     srcs = ["Settings.cpp"],
     hdrs = [
@@ -52,6 +13,14 @@ cc_library(
     deps = [
         ":immutables",
         ":types",
+        "//folly/concurrency:singleton_relaxed_counter",
+        "//folly/container:f14_hash",
+        "//folly/container:map_util",
+        "//folly/lang:aligned",
+        "//folly/observer:observer",
+        "//folly/observer:simple_observable",
+        "//folly/synchronization:delayed_init",
+        "//folly/synchronization:relaxed_atomic",
         "//folly:conv",
         "//folly:cpp_attributes",
         "//folly:function",
@@ -63,14 +32,47 @@ cc_library(
         "//folly:thread_local",
         "//folly:traits",
         "//folly:utility",
-        "//folly/concurrency:singleton_relaxed_counter",
+        "@fmt",
+    ],
+)
+
+cc_library(
+    name = "types",
+    srcs = ["Types.cpp"],
+    hdrs = ["Types.h"],
+    include_prefix = "folly/settings",
+    deps = [
+        "//folly:conv",
+        "//folly:expected",
+        "//folly:unit",
+        "//folly:utility",
+    ],
+)
+
+cc_library(
+    name = "immutables",
+    srcs = ["Immutables.cpp"],
+    hdrs = ["Immutables.h"],
+    include_prefix = "folly/settings",
+    deps = [
         "//folly/container:f14_hash",
-        "//folly/container:map_util",
-        "//folly/lang:aligned",
-        "//folly/observer:observer",
-        "//folly/observer:simple_observable",
-        "//folly/synchronization:delayed_init",
-        "//folly/synchronization:relaxed_atomic",
+        "//folly:indestructible",
+        "//folly:synchronized",
+    ],
+)
+
+cc_library(
+    name = "command_line_parser",
+    srcs = ["CommandLineParser.cpp"],
+    hdrs = ["CommandLineParser.h"],
+    include_prefix = "folly/settings",
+    deps = [
+        ":settings",
+        ":settings_accessor_proxy",
+        "//folly/logging:logging",
+        "//folly:exception_string",
+        "//folly:function",
+        "//folly:string",
         "@fmt",
     ],
 )
@@ -84,14 +86,12 @@ cc_library(
 )
 
 cc_library(
-    name = "types",
-    srcs = ["Types.cpp"],
-    hdrs = ["Types.h"],
+    name = "observer",
+    hdrs = ["Observer.h"],
     include_prefix = "folly/settings",
     deps = [
-        "//folly:conv",
-        "//folly:expected",
-        "//folly:unit",
-        "//folly:utility",
+        ":settings",
+        "//folly/observer:observer",
+        "//folly/observer:simple_observable",
     ],
 )

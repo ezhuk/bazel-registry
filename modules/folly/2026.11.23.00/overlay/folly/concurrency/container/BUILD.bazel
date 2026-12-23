@@ -7,14 +7,14 @@ cc_library(
     hdrs = ["atomic_grow_array.h"],
     include_prefix = "folly/concurrency/container",
     deps = [
-        "//folly:c_portability",
-        "//folly:constexpr_math",
-        "//folly:likely",
-        "//folly:scope_guard",
         "//folly/lang:align",
         "//folly/lang:bits",
         "//folly/lang:new",
         "//folly/synchronization:atomic_util",
+        "//folly:c_portability",
+        "//folly:constexpr_math",
+        "//folly:likely",
+        "//folly:scope_guard",
     ],
 )
 
@@ -23,9 +23,9 @@ cc_library(
     hdrs = ["FlatCombiningPriorityQueue.h"],
     include_prefix = "folly/concurrency/container",
     deps = [
-        "//folly:optional",
         "//folly/detail:futex",
         "//folly/synchronization:flat_combining",
+        "//folly:optional",
         "@glog",
     ],
 )
@@ -35,11 +35,11 @@ cc_library(
     hdrs = ["LockFreeRingBuffer.h"],
     include_prefix = "folly/concurrency/container",
     deps = [
-        "//folly:portability",
-        "//folly:traits",
         "//folly/detail:turn_sequencer",
         "//folly/portability:unistd",
         "//folly/synchronization:sanitize_thread",
+        "//folly:portability",
+        "//folly:traits",
     ],
 )
 
@@ -48,14 +48,14 @@ cc_library(
     hdrs = ["RelaxedConcurrentPriorityQueue.h"],
     include_prefix = "folly/concurrency/container",
     deps = [
+        "//folly/detail:futex",
+        "//folly/lang:align",
+        "//folly/synchronization/detail:spin",
+        "//folly/synchronization:hazptr",
+        "//folly/synchronization:wait_options",
         "//folly:random",
         "//folly:spin_lock",
         "//folly:thread_local",
-        "//folly/detail:futex",
-        "//folly/lang:align",
-        "//folly/synchronization:hazptr",
-        "//folly/synchronization:wait_options",
-        "//folly/synchronization/detail:spin",
     ],
 )
 

@@ -1,27 +1,6 @@
-load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
-
-cc_binary(
-    name = "crash",
-    srcs = ["Crash.cpp"],
-    deps = ["//folly/debugging/symbolizer:symbolizer"],
-)
-
-cc_binary(
-    name = "dwarf_benchmark",
-    srcs = ["DwarfBenchmark.cpp"],
-    deps = [
-        ":symbolizer_test_utils_dwarf4_dwarf32_aaranges",
-        "//folly:benchmark",
-        "//folly:range",
-        "//folly/debugging/symbolizer:dwarf",
-        "//folly/debugging/symbolizer:symbolized_frame",
-        "//folly/debugging/symbolizer:symbolizer",
-        "//folly/lang:cast",
-        "//folly/portability:gflags",
-    ],
-)
 
 cc_test(
     name = "dwarf_cursor_test",
@@ -37,22 +16,11 @@ cc_test(
     name = "dwarf_line_number_vm_test",
     srcs = ["DwarfLineNumberVMTest.cpp"],
     deps = [
-        "//folly:varint",
         "//folly/debugging/symbolizer:dwarf",
         "//folly/lang:cstring_view",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "dwarf_section_test",
-    srcs = ["DwarfSectionTest.cpp"],
-    deps = [
-        "//folly/debugging/symbolizer:dwarf",
-        "//folly/portability:config",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
+        "//folly:varint",
     ],
 )
 
@@ -60,117 +28,12 @@ cc_test(
     name = "dwarf_util_test",
     srcs = ["DwarfUtilTest.cpp"],
     deps = [
-        "//folly:utility",
-        "//folly:varint",
         "//folly/debugging/symbolizer:dwarf",
         "//folly/portability:gtest",
         "//folly/portability:sys_mman",
         "//folly/test/common:test_main",
-    ],
-)
-
-cc_binary(
-    name = "elf_cache_comparison",
-    srcs = ["SignalSafeElfCacheComparison.cpp"],
-    deps = [
-        "//folly/debugging/symbolizer:elf_cache",
-        "//folly/memory:reentrant_allocator",
-    ],
-)
-
-cc_test(
-    name = "elf_test",
-    srcs = ["ElfTest.cpp"],
-    deps = [
-        "//folly:conv",
-        "//folly:cpp_attributes",
-        "//folly:file",
-        "//folly:file_util",
-        "//folly:string",
-        "//folly:subprocess",
-        "//folly/debugging/symbolizer:elf",
-        "//folly/debugging/symbolizer/detail:debug",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "//folly/testing:test_util",
-        "@googletest//:gtest",
-    ],
-)
-
-cc_test(
-    name = "frame_pointer_unwinder_test",
-    srcs = ["FramePointerUnwinderTest.cpp"],
-    deps = [
-        "//folly/debugging/symbolizer:stack_trace",
-        "//folly/facebook/fp_unwinder:fp_unwinder",
-        "//folly/lang:hint",
-        "//folly/portability:config",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "//services_efficiency/backtrace:mapping_range_lib",
-    ],
-)
-
-cc_test(
-    name = "line_reader_test",
-    srcs = ["LineReaderTest.cpp"],
-    deps = [
-        "//folly:file_util",
-        "//folly/debugging/symbolizer:line_reader",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "//folly/testing:test_util",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "omit_frame_pointer_func",
-    srcs = ["OmitFramePointerFunc.cpp"],
-    hdrs = ["OmitFramePointerFunc.h"],
-    copts = [
-        "-fomit-frame-pointer",
-        "-g",
-    ],
-    include_prefix = "folly/debugging/symbolizer/test",
-    deps = [
-        "//folly:c_portability",
-        "//folly/lang:hint",
-    ],
-)
-
-cc_test(
-    name = "omit_frame_pointer_test",
-    srcs = ["OmitFramePointerTest.cpp"],
-    deps = [
-        ":omit_frame_pointer_func",
-        "//folly/debugging/symbolizer:stack_trace",
-        "//folly/debugging/symbolizer:symbolizer",
-        "//folly/lang:hint",
-        "//folly/portability:gtest",
-        "//folly/test:test_utils",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "signal_handler_test",
-    srcs = [
-        "SignalHandlerTest.cpp",
-        "SignalHandlerTest.h",
-    ],
-    deps = [
-        "//folly:c_portability",
-        "//folly:file_util",
-        "//folly:portability",
-        "//folly:range",
-        "//folly/coro:blocking_wait",
-        "//folly/coro:task",
-        "//folly/debugging/symbolizer:symbolizer",
-        "//folly/executors:io_thread_pool_executor",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "@glog",
+        "//folly:utility",
+        "//folly:varint",
     ],
 )
 
@@ -180,112 +43,5 @@ cc_test(
     deps = [
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "signal_safe_libc_test",
-    srcs = ["SignalSafeLibcTest.cpp"],
-    deps = [
-        "//folly/debugging/symbolizer/detail:debug",
-        "//folly/debugging/symbolizer/detail:signal_safe_libc",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_binary(
-    name = "signal_safe_libc_warmup",
-    srcs = ["SignalSafeLibcWarmUp.cpp"],
-    deps = [
-        "//folly/debugging/symbolizer/detail:signal_safe_libc",
-        "//folly/lang:c_string",
-        "//folly/lang:hint",
-    ],
-)
-
-cc_binary(
-    name = "simple_elf",
-    srcs = ["SimpleElf.cpp"],
-    linkopts = ["--build-id=0xdeadbeef"],
-)
-
-cc_binary(
-    name = "small_sigaltstack_crash",
-    srcs = ["SmallSigAltStackCrash.cpp"],
-    deps = [
-        "//folly:portability",
-        "//folly/debugging/symbolizer:symbolizer",
-    ],
-)
-
-cc_test(
-    name = "stack_trace_large_test",
-    srcs = ["StackTraceLargeTest.cpp"],
-    linkopts = ["--script=$(location :eh_sdata8_large.lds)"],
-    deps = [
-        "//folly/debugging/symbolizer:elf",
-        "//folly/debugging/symbolizer:stack_trace",
-        "//folly/debugging/symbolizer:symbolizer",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "@glog",
-    ],
-)
-
-cc_test(
-    name = "stack_trace_size_limit_test",
-    srcs = ["StackTraceSizeLimitTest.cpp"],
-    deps = [
-        "//folly/debugging/symbolizer:stack_trace",
-        "//folly/debugging/symbolizer:symbolizer",
-        "//folly/fibers:core_manager",
-        "//folly/fibers:simple_loop_controller",
-        "//folly/init:init",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "stack_trace_test",
-    srcs = ["StackTraceTest.cpp"],
-    deps = [
-        "//folly:file_util",
-        "//folly:scope_guard",
-        "//folly/coro:blocking_wait",
-        "//folly/coro:task",
-        "//folly/debugging/symbolizer:stack_trace",
-        "//folly/debugging/symbolizer:symbolizer",
-        "//folly/lang:hint",
-        "//folly/portability:gtest",
-        "//folly/portability:sys_mman",
-        "//folly/test:test_utils",
-        "//folly/test/common:test_main",
-        "//folly/testing:test_util",
-        "//folly/tracing:async_stack",
-        "//folly/tracing/testing:async_stack_test_utils",
-        "@glog",
-    ],
-)
-
-cc_test(
-    name = "symbol_cache_test",
-    srcs = ["SymbolCacheTest.cpp"],
-    deps = [
-        "//folly/debugging/symbolizer:symbol_cache",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "symbolized_frame_test",
-    srcs = ["SymbolizedFrameTest.cpp"],
-    deps = [
-        "//folly/debugging/symbolizer:symbolized_frame",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "@glog",
     ],
 )

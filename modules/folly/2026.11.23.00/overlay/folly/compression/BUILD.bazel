@@ -23,6 +23,9 @@ cc_library(
     include_prefix = "folly/compression",
     deps = [
         ":compression_context_pool_singletons",
+        "//folly/io:iobuf",
+        "//folly/lang:bits",
+        "//folly/portability:windows",
         "//folly:conv",
         "//folly:memory",
         "//folly:optional",
@@ -32,12 +35,9 @@ cc_library(
         "//folly:scope_guard",
         "//folly:utility",
         "//folly:varint",
-        "//folly/io:iobuf",
-        "//folly/lang:bits",
-        "//folly/portability:windows",
         "@bzip2//:bz2",
         "@glog",
-        "@lz4",
+        "@lz4//:lz4_frame",
         "@snappy",
         "@xz//:lzma",
         "@zlib",
@@ -53,9 +53,9 @@ cc_library(
     ],
     include_prefix = "folly/compression",
     deps = [
+        "//folly/concurrency:cache_locality",
         "//folly:memory",
         "//folly:synchronized",
-        "//folly/concurrency:cache_locality",
     ],
 )
 
@@ -66,26 +66,13 @@ cc_library(
     include_prefix = "folly/compression",
     deps = [
         ":compression_context_pool",
-        "//folly:portability",
         "//folly/memory:jemalloc_huge_page_allocator",
         "//folly/memory:malloc",
         "//folly/portability:config",
         "//folly/portability:gflags",
         "//folly/system:hardware_concurrency",
-        "@zstd",
-    ],
-)
-
-cc_library(
-    name = "instructions",
-    hdrs = ["Instructions.h"],
-    include_prefix = "folly/compression",
-    deps = [
-        "//folly:cpu_id",
         "//folly:portability",
-        "//folly/lang:assume",
-        "//folly/portability:builtins",
-        "@glog",
+        "@zstd",
     ],
 )
 
@@ -98,14 +85,27 @@ cc_library(
     deps = [
         ":instructions",
         ":select64",
-        "//folly:math",
-        "//folly:portability",
-        "//folly:range",
         "//folly/io:iobuf",
         "//folly/lang:bits",
         "//folly/lang:bits_class",
         "//folly/lang:safe_assert",
+        "//folly:math",
+        "//folly:portability",
+        "//folly:range",
         "@fmt",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "instructions",
+    hdrs = ["Instructions.h"],
+    include_prefix = "folly/compression",
+    deps = [
+        "//folly/lang:assume",
+        "//folly/portability:builtins",
+        "//folly:cpu_id",
+        "//folly:portability",
         "@glog",
     ],
 )

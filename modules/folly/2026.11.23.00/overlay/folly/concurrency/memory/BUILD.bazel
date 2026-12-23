@@ -9,21 +9,9 @@ cc_library(
     include_prefix = "folly/concurrency/memory",
     deps = [
         ":read_mostly_shared_ptr",
-        "//folly:indestructible",
         "//folly/executors:inline_executor",
         "//folly/synchronization:rcu",
-    ],
-)
-
-cc_library(
-    name = "primary_ptr",
-    hdrs = ["PrimaryPtr.h"],
-    include_prefix = "folly/concurrency/memory",
-    deps = [
-        "//folly:function",
-        "//folly/futures:cleanup",
-        "//folly/futures:core",
-        "@glog",
+        "//folly:indestructible",
     ],
 )
 
@@ -39,13 +27,25 @@ cc_library(
 )
 
 cc_library(
+    name = "primary_ptr",
+    hdrs = ["PrimaryPtr.h"],
+    include_prefix = "folly/concurrency/memory",
+    deps = [
+        "//folly/futures:cleanup",
+        "//folly/futures:core",
+        "//folly:function",
+        "@glog",
+    ],
+)
+
+cc_library(
     name = "tl_ref_count",
     hdrs = ["TLRefCount.h"],
     copts = ["-fno-omit-frame-pointer"],
     include_prefix = "folly/concurrency/memory",
     deps = [
-        "//folly:thread_local",
-        "//folly/synchronization:asymmetric_thread_fence",
         "//folly/synchronization/detail:sleeper",
+        "//folly/synchronization:asymmetric_thread_fence",
+        "//folly:thread_local",
     ],
 )

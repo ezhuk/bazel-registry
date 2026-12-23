@@ -1,29 +1,6 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
-cc_test(
-    name = "basic_transport_certificate_test",
-    deps = [
-        "//folly:file_util",
-        "//folly/io/async/ssl:basic_transport_certificate",
-        "//folly/portability:gtest",
-        "//folly/ssl:openssl_cert_utils",
-        "//folly/test/common:test_main",
-        "//folly/testing:test_util",
-    ],
-)
-
-cc_test(
-    name = "openssl_utils_test",
-    srcs = ["OpenSSLUtilsTest.cpp"],
-    deps = [
-        "//folly:string",
-        "//folly/io/async/ssl:openssl_utils",
-        "//folly/portability:gtest",
-        "//folly/portability:openssl",
-        "//folly/ssl:openssl_ptr_types",
-        "//folly/test/common:test_main",
-    ],
-)
+package(default_visibility = ["//visibility:public"])
 
 cc_test(
     name = "ssl_errors_test",
@@ -33,5 +10,30 @@ cc_test(
         "//folly/portability:gtest",
         "//folly/portability:openssl",
         "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "basic_transport_certificate_test",
+    deps = [
+        "//folly/io/async/ssl:basic_transport_certificate",
+        "//folly/portability:gtest",
+        "//folly/ssl:openssl_cert_utils",
+        "//folly/test/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:file_util",
+    ],
+)
+
+cc_test(
+    name = "openssl_utils_test",
+    srcs = ["OpenSSLUtilsTest.cpp"],
+    deps = [
+        "//folly/io/async/ssl:openssl_utils",
+        "//folly/portability:gtest",
+        "//folly/portability:openssl",
+        "//folly/ssl:openssl_ptr_types",
+        "//folly/test/common:test_main",
+        "//folly:string",
     ],
 )

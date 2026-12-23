@@ -54,11 +54,11 @@ cc_library(
     deps = [
         ":assume",
         ":c_string",
+        "//folly/portability:builtins",
         "//folly:constexpr_math",
         "//folly:portability",
         "//folly:traits",
         "//folly:utility",
-        "//folly/portability:builtins",
     ],
 )
 
@@ -93,8 +93,8 @@ cc_library(
     hdrs = ["CString.h"],
     include_prefix = "folly/lang",
     deps = [
-        "//folly:c_portability",
         "//folly/functional:invoke",
+        "//folly:c_portability",
     ],
 )
 
@@ -117,18 +117,6 @@ cc_library(
         "//folly:c_portability",
         "//folly:likely",
         "//folly:traits",
-    ],
-)
-
-cc_library(
-    name = "cstring_view",
-    hdrs = ["cstring_view.h"],
-    include_prefix = "folly/lang",
-    deps = [
-        "//folly:portability",
-        "//folly:traits",
-        "//folly:utility",
-        "@fmt",
     ],
 )
 
@@ -198,8 +186,8 @@ cc_library(
     include_prefix = "folly/lang",
     deps = [
         ":safe_alias_fwd",
-        "//folly:utility",
         "//folly/detail:tuple",
+        "//folly:utility",
     ],
 )
 
@@ -208,9 +196,9 @@ cc_library(
     hdrs = ["New.h"],
     include_prefix = "folly/lang",
     deps = [
+        "//folly/functional:invoke",
         "//folly:cpp_attributes",
         "//folly:portability",
-        "//folly/functional:invoke",
     ],
 )
 
@@ -271,12 +259,12 @@ cc_library(
     deps = [
         ":c_array",
         ":to_ascii",
-        "//folly:cpp_attributes",
-        "//folly:portability",
-        "//folly:preprocessor",
         "//folly/detail:file_util_detail",
         "//folly/portability:sys_types",
         "//folly/portability:windows",
+        "//folly:cpp_attributes",
+        "//folly:portability",
+        "//folly:preprocessor",
     ],
 )
 
@@ -316,6 +304,18 @@ cc_library(
 )
 
 cc_library(
+    name = "cstring_view",
+    hdrs = ["cstring_view.h"],
+    include_prefix = "folly/lang",
+    deps = [
+        "//folly:portability",
+        "//folly:traits",
+        "//folly:utility",
+        "@fmt",
+    ],
+)
+
+cc_library(
     name = "switch",
     hdrs = ["Switch.h"],
     include_prefix = "folly/lang",
@@ -340,11 +340,11 @@ cc_library(
     deps = [
         ":align",
         ":c_array",
+        "//folly/portability:builtins",
         "//folly:constexpr_math",
         "//folly:likely",
         "//folly:portability",
         "//folly:utility",
-        "//folly/portability:builtins",
     ],
 )
 

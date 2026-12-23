@@ -7,7 +7,7 @@ cc_library(
     hdrs = ["rapidhash.h"],
     include_prefix = "folly/external/rapidhash",
     deps = [
-        "//folly:c_portability",
         "//folly/lang:bits",
+        "//folly:c_portability",
     ],
 )

@@ -14,7 +14,7 @@ fn defaults() {
     assert_eq!(args.module, "example");
     assert_eq!(args.release, "2026.11.23.00");
     assert_eq!(args.config, None);
-    assert_eq!(args.output, PathBuf::from("../.."));
+    assert_eq!(args.output, PathBuf::from("../../modules"));
     assert!(!args.verbose);
 }
 

@@ -3,32 +3,46 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "access",
-    hdrs = ["Access.h"],
-    include_prefix = "folly/container",
-    deps = ["//folly/functional:invoke"],
-)
-
-cc_library(
-    name = "array",
-    hdrs = ["Array.h"],
-    copts = ["-fno-omit-frame-pointer"],
+    name = "dynamic_ring_queue",
+    hdrs = ["DynamicRingQueue.h"],
     include_prefix = "folly/container",
     deps = [
-        "//folly:c_portability",
-        "//folly:traits",
-        "//folly:utility",
+        "//folly/lang:bits",
+        "//folly:likely",
+        "@glog",
     ],
 )
 
 cc_library(
-    name = "bit_iterator",
-    hdrs = ["BitIterator.h"],
+    name = "fixed_capacity_ring_queue",
+    hdrs = ["FixedCapacityRingQueue.h"],
     include_prefix = "folly/container",
     deps = [
-        "//folly:portability",
-        "//folly/container/detail:bit_iterator_detail",
         "//folly/lang:bits",
+        "//folly:likely",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "f14_hash",
+    hdrs = [
+        "F14Map.h",
+        "F14Set.h",
+    ],
+    include_prefix = "folly/container",
+    deps = [
+        ":f14_hash_fwd",
+        ":iterator",
+        ":view",
+        "//folly/container/detail:f14_hash_detail",
+        "//folly/container/detail:util",
+        "//folly/lang:exception",
+        "//folly/lang:safe_assert",
+        "//folly:cpp_attributes",
+        "//folly:portability",
+        "//folly:range",
+        "//folly:traits",
     ],
 )
 
@@ -40,14 +54,44 @@ cc_library(
 )
 
 cc_library(
-    name = "dynamic_ring_queue",
-    hdrs = ["DynamicRingQueue.h"],
+    name = "irange",
+    hdrs = ["irange.h"],
+    include_prefix = "folly/container",
+)
+
+cc_library(
+    name = "hive",
+    hdrs = ["Hive.h"],
     include_prefix = "folly/container",
     deps = [
-        "//folly:likely",
-        "//folly/lang:bits",
-        "@glog",
+        ":range_traits",
+        "//folly/lang:exception",
+        "//folly/memory:memory_resource",
+        "//folly:c_portability",
+        "//folly:constexpr_math",
+        "//folly:scope_guard",
+        "//folly:utility",
     ],
+)
+
+cc_library(
+    name = "heterogeneous_access",
+    hdrs = ["HeterogeneousAccess.h"],
+    include_prefix = "folly/container",
+    deps = [
+        ":heterogeneous_access_fwd",
+        "//folly/hash/detail:random_seed",
+        "//folly/hash:hash",
+        "//folly/hash:rapidhash",
+        "//folly:range",
+        "//folly:traits",
+    ],
+)
+
+cc_library(
+    name = "heterogeneous_access_fwd",
+    hdrs = ["HeterogeneousAccess-fwd.h"],
+    include_prefix = "folly/container",
 )
 
 cc_library(
@@ -55,9 +99,23 @@ cc_library(
     hdrs = ["Enumerate.h"],
     include_prefix = "folly/container",
     deps = [
-        "//folly:c_portability",
         "//folly/portability:sys_types",
+        "//folly:c_portability",
     ],
+)
+
+cc_library(
+    name = "sparse_byte_set",
+    hdrs = ["SparseByteSet.h"],
+    copts = ["-fno-omit-frame-pointer"],
+    include_prefix = "folly/container",
+    deps = ["//folly:c_portability"],
+)
+
+cc_library(
+    name = "merge",
+    hdrs = ["Merge.h"],
+    include_prefix = "folly/container",
 )
 
 cc_library(
@@ -75,24 +133,46 @@ cc_library(
 )
 
 cc_library(
-    name = "f14_hash",
-    hdrs = [
-        "F14Map.h",
-        "F14Set.h",
-    ],
+    name = "generational_cache_map",
+    hdrs = ["GenerationalCacheMap.h"],
     include_prefix = "folly/container",
     deps = [
-        ":f14_hash_fwd",
-        ":iterator",
-        ":view",
-        "//folly:cpp_attributes",
+        "//folly/concurrency:concurrent_hash_map",
+        "//folly/synchronization:hazptr",
+        "//folly:shared_mutex",
+    ],
+)
+
+cc_library(
+    name = "weighted_evicting_cache_map",
+    hdrs = ["WeightedEvictingCacheMap.h"],
+    include_prefix = "folly/container",
+    deps = [":evicting_cache_map"],
+)
+
+cc_library(
+    name = "view",
+    hdrs = ["View.h"],
+    include_prefix = "folly/container",
+    deps = [
+        "//folly/functional:invoke",
+        "//folly/lang:customization_point",
         "//folly:portability",
-        "//folly:range",
+    ],
+)
+
+cc_library(
+    name = "foreach",
+    hdrs = ["Foreach.h"],
+    include_prefix = "folly/container",
+    textual_hdrs = ["Foreach-inl.h"],
+    deps = [
+        ":access",
+        "//folly/functional:invoke",
+        "//folly:portability",
+        "//folly:preprocessor",
         "//folly:traits",
-        "//folly/container/detail:f14_hash_detail",
-        "//folly/container/detail:util",
-        "//folly/lang:exception",
-        "//folly/lang:safe_assert",
+        "//folly:utility",
     ],
 )
 
@@ -110,56 +190,40 @@ cc_library(
 )
 
 cc_library(
-    name = "fbvector",
-    hdrs = ["FBVector.h"],
+    name = "iterator",
+    hdrs = ["Iterator.h"],
     copts = ["-fno-omit-frame-pointer"],
     include_prefix = "folly/container",
     deps = [
-        "//folly:likely",
-        "//folly:scope_guard",
-        "//folly:traits",
-        "//folly/lang:checked_math",
-        "//folly/lang:exception",
-        "//folly/lang:hint",
-        "//folly/lang:ordering",
-        "//folly/memory:malloc",
-    ],
-)
-
-cc_library(
-    name = "fixed_capacity_ring_queue",
-    hdrs = ["FixedCapacityRingQueue.h"],
-    include_prefix = "folly/container",
-    deps = [
-        "//folly:likely",
-        "//folly/lang:bits",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "foreach",
-    hdrs = ["Foreach.h"],
-    include_prefix = "folly/container",
-    textual_hdrs = ["Foreach-inl.h"],
-    deps = [
         ":access",
-        "//folly:portability",
-        "//folly:preprocessor",
+        "//folly/detail:iterators",
+        "//folly/functional:invoke",
+        "//folly/lang:rvalue_reference_wrapper",
         "//folly:traits",
         "//folly:utility",
-        "//folly/functional:invoke",
     ],
 )
 
 cc_library(
-    name = "generational_cache_map",
-    hdrs = ["GenerationalCacheMap.h"],
+    name = "bit_iterator",
+    hdrs = ["BitIterator.h"],
     include_prefix = "folly/container",
     deps = [
-        "//folly:shared_mutex",
-        "//folly/concurrency:concurrent_hash_map",
-        "//folly/synchronization:hazptr",
+        "//folly/container/detail:bit_iterator_detail",
+        "//folly/lang:bits",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "array",
+    hdrs = ["Array.h"],
+    copts = ["-fno-omit-frame-pointer"],
+    include_prefix = "folly/container",
+    deps = [
+        "//folly:c_portability",
+        "//folly:traits",
+        "//folly:utility",
     ],
 )
 
@@ -171,52 +235,24 @@ cc_library(
     deps = [
         ":iterator",
         ":range_traits",
+        "//folly/functional:invoke",
+        "//folly/lang:exception",
+        "//folly/memory:memory_resource",
+        "//folly/portability:builtins",
         "//folly:cpp_attributes",
         "//folly:range",
         "//folly:scope_guard",
         "//folly:small_vector",
         "//folly:traits",
         "//folly:utility",
-        "//folly/functional:invoke",
-        "//folly/lang:exception",
-        "//folly/memory:memory_resource",
-        "//folly/portability:builtins",
     ],
 )
 
 cc_library(
-    name = "heterogeneous_access",
-    hdrs = ["HeterogeneousAccess.h"],
+    name = "access",
+    hdrs = ["Access.h"],
     include_prefix = "folly/container",
-    deps = [
-        ":heterogeneous_access_fwd",
-        "//folly:range",
-        "//folly:traits",
-        "//folly/hash:hash",
-        "//folly/hash:rapidhash",
-        "//folly/hash/detail:random_seed",
-    ],
-)
-
-cc_library(
-    name = "heterogeneous_access_fwd",
-    hdrs = ["HeterogeneousAccess-fwd.h"],
-    include_prefix = "folly/container",
-)
-
-cc_library(
-    name = "hive",
-    hdrs = ["Hive.h"],
-    include_prefix = "folly/container",
-    deps = [
-        ":range_traits",
-        "//folly:c_portability",
-        "//folly:constexpr_math",
-        "//folly:scope_guard",
-        "//folly:utility",
-        "//folly/lang:exception",
-        "//folly/memory:memory_resource",
-    ],
+    deps = ["//folly/functional:invoke"],
 )
 
 cc_library(
@@ -224,58 +260,11 @@ cc_library(
     hdrs = ["IntrusiveHeap.h"],
     include_prefix = "folly/container",
     deps = [
-        "//folly:portability",
         "//folly/container/detail:intrusive_list",
         "//folly/lang:builtin",
+        "//folly:portability",
         "@glog",
     ],
-)
-
-cc_library(
-    name = "intrusive_list",
-    hdrs = ["IntrusiveList.h"],
-    copts = ["-fno-omit-frame-pointer"],
-    include_prefix = "folly/container",
-    deps = ["//folly/container/detail:intrusive_list"],
-)
-
-cc_library(
-    name = "irange",
-    hdrs = ["irange.h"],
-    include_prefix = "folly/container",
-)
-
-cc_library(
-    name = "iterator",
-    hdrs = ["Iterator.h"],
-    copts = ["-fno-omit-frame-pointer"],
-    include_prefix = "folly/container",
-    deps = [
-        ":access",
-        "//folly:traits",
-        "//folly:utility",
-        "//folly/detail:iterators",
-        "//folly/functional:invoke",
-        "//folly/lang:rvalue_reference_wrapper",
-    ],
-)
-
-cc_library(
-    name = "map_util",
-    hdrs = ["MapUtil.h"],
-    include_prefix = "folly/container",
-    deps = [
-        "//folly:optional",
-        "//folly:range",
-        "//folly/functional:invoke",
-        "@fmt",
-    ],
-)
-
-cc_library(
-    name = "merge",
-    hdrs = ["Merge.h"],
-    include_prefix = "folly/container",
 )
 
 cc_library(
@@ -297,17 +286,31 @@ cc_library(
     deps = [
         ":f14_hash",
         ":reserve",
-        "//folly:chrono",
-        "//folly:function",
-        "//folly:map_util",
-        "//folly:string",
         "//folly/hash:unique_hash_key",
         "//folly/lang:bits",
         "//folly/portability:windows",
         "//folly/synchronization:atomic_util",
+        "//folly:chrono",
+        "//folly:function",
+        "//folly:map_util",
+        "//folly:string",
         "@boost.regex",
         "@fmt",
         "@glog",
+    ],
+)
+
+cc_library(
+    name = "tape",
+    hdrs = ["tape.h"],
+    include_prefix = "folly/container",
+    deps = [
+        ":iterator",
+        "//folly/container/detail:tape_detail",
+        "//folly/lang:ordering",
+        "//folly/memory:uninitialized_memory_hacks",
+        "//folly:portability",
+        "//folly:range",
     ],
 )
 
@@ -316,33 +319,10 @@ cc_library(
     hdrs = ["Reserve.h"],
     include_prefix = "folly/container",
     deps = [
+        "//folly/lang:exception",
         "//folly:likely",
         "//folly:traits",
         "//folly:utility",
-        "//folly/lang:exception",
-    ],
-)
-
-cc_library(
-    name = "small_vector",
-    hdrs = ["small_vector.h"],
-    copts = ["-fno-omit-frame-pointer"],
-    include_prefix = "folly/container",
-    deps = [
-        "//folly:constexpr_math",
-        "//folly:likely",
-        "//folly:portability",
-        "//folly:scope_guard",
-        "//folly:traits",
-        "//folly/functional:invoke",
-        "//folly/hash:hash",
-        "//folly/lang:align",
-        "//folly/lang:assume",
-        "//folly/lang:checked_math",
-        "//folly/lang:exception",
-        "//folly/memory:malloc",
-        "//folly/memory:sanitize_leak",
-        "//folly/portability:malloc",
     ],
 )
 
@@ -353,23 +333,15 @@ cc_library(
     include_prefix = "folly/container",
     deps = [
         ":range_traits",
+        "//folly/lang:access",
+        "//folly/lang:exception",
+        "//folly/memory:memory_resource",
         "//folly:cpp_attributes",
         "//folly:scope_guard",
         "//folly:small_vector",
         "//folly:traits",
         "//folly:utility",
-        "//folly/lang:access",
-        "//folly/lang:exception",
-        "//folly/memory:memory_resource",
     ],
-)
-
-cc_library(
-    name = "sparse_byte_set",
-    hdrs = ["SparseByteSet.h"],
-    copts = ["-fno-omit-frame-pointer"],
-    include_prefix = "folly/container",
-    deps = ["//folly:c_portability"],
 )
 
 cc_library(
@@ -384,16 +356,62 @@ cc_library(
 )
 
 cc_library(
-    name = "tape",
-    hdrs = ["tape.h"],
+    name = "fbvector",
+    hdrs = ["FBVector.h"],
+    copts = ["-fno-omit-frame-pointer"],
     include_prefix = "folly/container",
     deps = [
-        ":iterator",
-        "//folly:portability",
-        "//folly:range",
-        "//folly/container/detail:tape_detail",
+        "//folly/lang:checked_math",
+        "//folly/lang:exception",
+        "//folly/lang:hint",
         "//folly/lang:ordering",
-        "//folly/memory:uninitialized_memory_hacks",
+        "//folly/memory:malloc",
+        "//folly:likely",
+        "//folly:scope_guard",
+        "//folly:traits",
+    ],
+)
+
+cc_library(
+    name = "intrusive_list",
+    hdrs = ["IntrusiveList.h"],
+    copts = ["-fno-omit-frame-pointer"],
+    include_prefix = "folly/container",
+    deps = ["//folly/container/detail:intrusive_list"],
+)
+
+cc_library(
+    name = "map_util",
+    hdrs = ["MapUtil.h"],
+    include_prefix = "folly/container",
+    deps = [
+        "//folly/functional:invoke",
+        "//folly:optional",
+        "//folly:range",
+        "@fmt",
+    ],
+)
+
+cc_library(
+    name = "small_vector",
+    hdrs = ["small_vector.h"],
+    copts = ["-fno-omit-frame-pointer"],
+    include_prefix = "folly/container",
+    deps = [
+        "//folly/functional:invoke",
+        "//folly/hash:hash",
+        "//folly/lang:align",
+        "//folly/lang:assume",
+        "//folly/lang:checked_math",
+        "//folly/lang:exception",
+        "//folly/memory:malloc",
+        "//folly/memory:sanitize_leak",
+        "//folly/portability:malloc",
+        "//folly:constexpr_math",
+        "//folly:likely",
+        "//folly:portability",
+        "//folly:scope_guard",
+        "//folly:traits",
     ],
 )
 
@@ -405,22 +423,4 @@ cc_library(
         "//folly/container/detail:bool_wrapper",
         "//folly/memory:memory_resource",
     ],
-)
-
-cc_library(
-    name = "view",
-    hdrs = ["View.h"],
-    include_prefix = "folly/container",
-    deps = [
-        "//folly:portability",
-        "//folly/functional:invoke",
-        "//folly/lang:customization_point",
-    ],
-)
-
-cc_library(
-    name = "weighted_evicting_cache_map",
-    hdrs = ["WeightedEvictingCacheMap.h"],
-    include_prefix = "folly/container",
-    deps = [":evicting_cache_map"],
 )

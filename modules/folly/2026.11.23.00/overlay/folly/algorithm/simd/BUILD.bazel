@@ -8,9 +8,9 @@ cc_library(
     hdrs = ["Contains.h"],
     include_prefix = "folly/algorithm/simd",
     deps = [
-        "//folly:c_portability",
         "//folly/algorithm/simd/detail:simd_contains_impl",
         "//folly/algorithm/simd/detail:traits",
+        "//folly:c_portability",
     ],
 )
 
@@ -20,12 +20,12 @@ cc_library(
     include_prefix = "folly/algorithm/simd",
     deps = [
         ":movemask",
-        "//folly:portability",
-        "//folly:utility",
         "//folly/container:sparse_byte_set",
         "//folly/lang:align",
         "//folly/lang:bits",
         "//folly/lang:hint",
+        "//folly:portability",
+        "//folly:utility",
     ],
 )
 
@@ -42,8 +42,8 @@ cc_library(
     include_prefix = "folly/algorithm/simd",
     deps = [
         ":movemask",
-        "//folly:portability",
         "//folly/algorithm/simd/detail:traits",
+        "//folly:portability",
     ],
 )
 
@@ -60,7 +60,7 @@ cc_library(
     include_prefix = "folly/algorithm/simd",
     deps = [
         ":ignore",
-        "//folly:portability",
         "//folly/lang:bits",
+        "//folly:portability",
     ],
 )

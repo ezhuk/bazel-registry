@@ -1,13 +1,15 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_test(
     name = "apply_tuple_test",
     srcs = ["ApplyTupleTest.cpp"],
     deps = [
-        "//folly:overload",
         "//folly/functional:apply_tuple",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:overload",
     ],
 )
 

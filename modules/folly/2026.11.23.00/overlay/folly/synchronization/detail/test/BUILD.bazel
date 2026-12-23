@@ -1,12 +1,14 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_test(
     name = "inline_function_ref_test",
     srcs = ["InlineFunctionRefTest.cpp"],
     deps = [
-        "//folly:c_portability",
         "//folly/portability:gtest",
         "//folly/synchronization/detail:inline_function_ref",
         "//folly/test/common:test_main",
+        "//folly:c_portability",
     ],
 )

@@ -1,13 +1,13 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_test(
     name = "async_test",
     srcs = ["AsyncTest.cpp"],
     deps = [
         "//folly/coro:blocking_wait",
         "//folly/coro:sleep",
-        "//folly/fibers:core_manager",
-        "//folly/fibers:fiber_manager_map",
         "//folly/fibers/async:baton",
         "//folly/fibers/async:collect",
         "//folly/fibers/async:core",
@@ -17,6 +17,8 @@ cc_test(
         "//folly/fibers/async:stack_tracing",
         "//folly/fibers/async:task",
         "//folly/fibers/async:wait_utils",
+        "//folly/fibers:core_manager",
+        "//folly/fibers:fiber_manager_map",
         "//folly/io/async:async_base",
         "//folly/portability:gmock",
         "//folly/portability:gtest",

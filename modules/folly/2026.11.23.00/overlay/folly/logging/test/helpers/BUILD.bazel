@@ -12,13 +12,6 @@ cc_binary(
     ],
 )
 
-cc_library(
-    name = "helpers",
-    hdrs = ["helpers.h"],
-    include_prefix = "folly/logging/test/helpers",
-    deps = ["//folly/logging:logging"],
-)
-
 cc_binary(
     name = "log_after_main",
     srcs = ["LogAfterMain.cpp"],
@@ -34,6 +27,13 @@ cc_binary(
     name = "log_after_main_no_init",
     srcs = ["LogAfterMainNoInit.cpp"],
     deps = [":helpers"],
+)
+
+cc_library(
+    name = "helpers",
+    hdrs = ["helpers.h"],
+    include_prefix = "folly/logging/test/helpers",
+    deps = ["//folly/logging:logging"],
 )
 
 cc_library(

@@ -1,47 +1,65 @@
 use meta::fs::find_files;
+use std::collections::BTreeSet;
 use std::fs;
-use tempfile::tempdir;
+use std::path::PathBuf;
 
 #[test]
-fn test_find_files() {
-    let dir = tempdir().unwrap();
-    let root = dir.path();
+fn matching_files() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
 
-    fs::create_dir(root.join("nested")).unwrap();
-    for name in ["BUCK", "nested/BUCK", "nested/defs.bzl", "README.md"] {
-        fs::write(root.join(name), "").unwrap();
-    }
+    fs::create_dir_all(root.join("example/detail")).unwrap();
+
+    fs::write(root.join("BUILD.bazel"), "").unwrap();
+    fs::write(root.join("example/BUILD"), "").unwrap();
+    fs::write(root.join("example/BUCK"), "").unwrap();
+    fs::write(root.join("example/detail/BUILD.bazel"), "").unwrap();
+
+    let files = find_files(root, &BTreeSet::new(), |path| {
+        matches!(
+            path.file_name().and_then(|name| name.to_str()),
+            Some("BUILD" | "BUILD.bazel")
+        )
+    })
+    .unwrap();
 
     assert_eq!(
-        find_files(root, |path| {
-            path.file_name().is_some_and(|name| name == "BUCK")
-                || path.extension().is_some_and(|ext| ext == "bzl")
-        })
-        .unwrap(),
+        files,
         [
-            root.join("BUCK"),
-            root.join("nested/BUCK"),
-            root.join("nested/defs.bzl")
+            root.join("BUILD.bazel"),
+            root.join("example/BUILD"),
+            root.join("example/detail/BUILD.bazel"),
         ]
     );
 }
 
 #[test]
-fn test_find_files_empty_directory() {
-    assert!(
-        find_files(tempdir().unwrap().path(), |_| true)
-            .unwrap()
-            .is_empty()
-    );
+fn excluded_directories() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+
+    fs::create_dir_all(root.join("example/python/test")).unwrap();
+
+    fs::write(root.join("example/BUCK"), "").unwrap();
+    fs::write(root.join("example/python/BUCK"), "").unwrap();
+    fs::write(root.join("example/python/test/BUCK"), "").unwrap();
+
+    let exclude = BTreeSet::from([PathBuf::from("example/python")]);
+
+    let files = find_files(root, &exclude, |_| true).unwrap();
+
+    assert_eq!(files, [root.join("example/BUCK")]);
 }
 
 #[test]
-fn test_find_files_invalid_directory() {
-    assert!(
-        find_files(
-            &tempdir().unwrap().path().join("nonexistent_directory"),
-            |_| true
-        )
-        .is_err()
-    );
+fn all_files() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+
+    fs::write(root.join("BUILD.bazel"), "").unwrap();
+    fs::write(root.join("LICENSE"), "").unwrap();
+
+    let files = find_files(root, &BTreeSet::new(), |_| true).unwrap();
+
+    assert_eq!(files, [root.join("BUILD.bazel"), root.join("LICENSE")]);
 }

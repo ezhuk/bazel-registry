@@ -16,7 +16,7 @@ pub struct Args {
     pub config: Option<PathBuf>,
 
     /// Bazel registry directory.
-    #[arg(short, long, default_value = "../..")]
+    #[arg(short, long, default_value = "../../modules")]
     pub output: PathBuf,
 
     /// Enable verbose output.

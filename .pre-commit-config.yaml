@@ -10,14 +10,14 @@ repos:
         args: [--markdown-linebreak-ext=md]
         exclude: ^modules/
   - repo: https://github.com/keith/pre-commit-buildifier
-    rev: eedf58bbdbcdc64c28d7f6730d0a32706b32381a  # frozen: 10.2.0
+    rev: 51d89a44347fa63bdf2ecd1f46e9a52d31d72c17  # frozen: 10.3.0
     hooks:
       - id: buildifier
         files: ^tests/.*\.bazel$
       - id: buildifier-lint
         files: ^tests/.*\.bazel$
   - repo: https://github.com/pre-commit/mirrors-clang-format
-    rev: ce4bd7270237e95464b37d808b942f02785192c4  # frozen: v23.1.5
+    rev: 83fd2c08b5d8d02b304bb024983c775927ca13b3  # frozen: v23.1.8
     hooks:
       - id: clang-format
         files: ^tests/

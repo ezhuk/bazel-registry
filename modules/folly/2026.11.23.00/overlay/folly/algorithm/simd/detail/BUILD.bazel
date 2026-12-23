@@ -14,6 +14,20 @@ cc_library(
 )
 
 cc_library(
+    name = "simd_platform",
+    hdrs = ["SimdPlatform.h"],
+    include_prefix = "folly/algorithm/simd/detail",
+    deps = [
+        "//folly/algorithm/simd:ignore",
+        "//folly/algorithm/simd:movemask",
+        "//folly/detail:avx2",
+        "//folly/detail:sse",
+        "//folly/lang:safe_assert",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
     name = "simd_contains_impl",
     hdrs = ["ContainsImpl.h"],
     include_prefix = "folly/algorithm/simd/detail",
@@ -30,24 +44,10 @@ cc_library(
     include_prefix = "folly/algorithm/simd/detail",
     deps = [
         ":unroll_utils",
-        "//folly:c_portability",
-        "//folly:traits",
         "//folly/algorithm/simd:ignore",
         "//folly/lang:align",
-    ],
-)
-
-cc_library(
-    name = "simd_platform",
-    hdrs = ["SimdPlatform.h"],
-    include_prefix = "folly/algorithm/simd/detail",
-    deps = [
-        "//folly:portability",
-        "//folly/algorithm/simd:ignore",
-        "//folly/algorithm/simd:movemask",
-        "//folly/detail:avx2",
-        "//folly/detail:sse",
-        "//folly/lang:safe_assert",
+        "//folly:c_portability",
+        "//folly:traits",
     ],
 )
 
@@ -56,10 +56,10 @@ cc_library(
     hdrs = ["Traits.h"],
     include_prefix = "folly/algorithm/simd/detail",
     deps = [
+        "//folly/lang:cast",
         "//folly:c_portability",
         "//folly:memory",
         "//folly:traits",
-        "//folly/lang:cast",
     ],
 )
 

@@ -8,8 +8,8 @@ cc_library(
     include_prefix = "folly/coro/safe/detail",
     deps = [
         ":bind_async_closure",
-        "//folly/coro:value_or_fatal",
         "//folly/coro/safe:safe_task",
+        "//folly/coro:value_or_fatal",
         "//folly/detail:tuple",
     ],
 )
@@ -21,9 +21,9 @@ cc_library(
     deps = [
         "//folly/coro/safe:bind_captures",
         "//folly/coro/safe:captures",
-        "//folly/lang:safe_alias",
         "//folly/lang/bind:named",
         "//folly/lang/bind:named_to_storage",
+        "//folly/lang:safe_alias",
     ],
 )
 

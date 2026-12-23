@@ -9,23 +9,15 @@ cc_library(
     include_prefix = "folly/net",
     deps = [
         ":network_socket",
-        "//folly:c_portability",
-        "//folly:portability",
-        "//folly:scope_guard",
         "//folly/net/detail:socket_file_descriptor_map",
         "//folly/portability:iovec",
         "//folly/portability:sys_types",
         "//folly/portability:time",
         "//folly/portability:windows",
+        "//folly:c_portability",
+        "//folly:portability",
+        "//folly:scope_guard",
     ],
-)
-
-cc_library(
-    name = "net_ops_dispatcher",
-    srcs = ["NetOpsDispatcher.cpp"],
-    hdrs = ["NetOpsDispatcher.h"],
-    include_prefix = "folly/net",
-    deps = [":net_ops"],
 )
 
 cc_library(
@@ -49,12 +41,20 @@ cc_library(
     deps = [
         ":net_ops_dispatcher",
         ":network_socket",
+        "//folly/portability:sockets",
         "//folly:expected",
         "//folly:optional",
         "//folly:string",
-        "//folly/portability:sockets",
         "@glog",
     ],
+)
+
+cc_library(
+    name = "net_ops_dispatcher",
+    srcs = ["NetOpsDispatcher.cpp"],
+    hdrs = ["NetOpsDispatcher.h"],
+    include_prefix = "folly/net",
+    deps = [":net_ops"],
 )
 
 cc_library(

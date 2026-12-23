@@ -16,9 +16,9 @@ cc_library(
     textual_hdrs = ["BufferedStat-inl.h"],
     deps = [
         ":sliding_window",
+        "//folly/stats:digest_builder",
         "//folly:range",
         "//folly:shared_mutex",
-        "//folly/stats:digest_builder",
     ],
 )
 

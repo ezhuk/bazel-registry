@@ -1,5 +1,7 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_test")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_test(
     name = "align_test",
     srcs = ["AlignTest.cpp"],
@@ -21,46 +23,14 @@ cc_test(
     ],
 )
 
-cc_test(
-    name = "badge_test",
-    srcs = ["BadgeTest.cpp"],
-    deps = [
-        "//folly/lang:badge",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
 cc_binary(
     name = "bits_benchmark",
     srcs = ["BitsBenchmark.cpp"],
     deps = [
-        "//folly:benchmark",
-        "//folly:random",
         "//folly/lang:assume",
         "//folly/lang:bits",
-    ],
-)
-
-cc_binary(
-    name = "bits_class_benchmark",
-    srcs = ["BitsClassBenchmark.cpp"],
-    deps = [
         "//folly:benchmark",
-        "//folly/lang:bits_class",
-        "@glog",
-    ],
-)
-
-cc_test(
-    name = "bits_class_test",
-    srcs = ["BitsClassTest.cpp"],
-    deps = [
-        "//folly/lang:bits_class",
-        "//folly/portability:gflags",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "@glog",
+        "//folly:random",
     ],
 )
 
@@ -68,10 +38,10 @@ cc_test(
     name = "bits_test",
     srcs = ["BitsTest.cpp"],
     deps = [
-        "//folly:random",
         "//folly/lang:bits",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:random",
         "@fmt",
     ],
 )
@@ -90,10 +60,10 @@ cc_test(
     name = "cast_test",
     srcs = ["CastTest.cpp"],
     deps = [
-        "//folly:utility",
         "//folly/lang:cast",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:utility",
     ],
 )
 
@@ -101,24 +71,11 @@ cc_test(
     name = "checked_math_test",
     srcs = ["CheckedMathTest.cpp"],
     deps = [
-        "//folly:traits",
         "//folly/lang:checked_math",
         "//folly/lang:keep",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "cstring_view_test",
-    srcs = ["cstring_view_test.cpp"],
-    deps = [
-        "//folly:fbstring",
-        "//folly:range",
-        "//folly/lang:cstring_view",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "@fmt",
+        "//folly:traits",
     ],
 )
 
@@ -126,9 +83,9 @@ cc_binary(
     name = "exception_bench",
     srcs = ["ExceptionBench.cpp"],
     deps = [
-        "//folly:benchmark",
         "//folly/lang:exception",
         "//folly/lang:keep",
+        "//folly:benchmark",
     ],
 )
 
@@ -136,13 +93,13 @@ cc_test(
     name = "exception_test",
     srcs = ["ExceptionTest.cpp"],
     deps = [
-        "//folly:portability",
         "//folly/lang:align",
         "//folly/lang:exception",
         "//folly/lang:keep",
         "//folly/lang:pretty",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:portability",
         "@fmt",
     ],
 )
@@ -171,10 +128,10 @@ cc_test(
     name = "must_use_immediately_test",
     srcs = ["MustUseImmediatelyTest.cpp"],
     deps = [
-        "//folly:traits",
         "//folly/lang:must_use_immediately",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:traits",
     ],
 )
 
@@ -244,12 +201,12 @@ cc_test(
     name = "safe_assert_test",
     srcs = ["SafeAssertTest.cpp"],
     deps = [
-        "//folly:benchmark",
-        "//folly:conv",
         "//folly/lang:keep",
         "//folly/lang:safe_assert",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:benchmark",
+        "//folly:conv",
         "@glog",
     ],
 )
@@ -286,13 +243,26 @@ cc_test(
 )
 
 cc_test(
+    name = "cstring_view_test",
+    srcs = ["cstring_view_test.cpp"],
+    deps = [
+        "//folly/lang:cstring_view",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly:fbstring",
+        "//folly:range",
+        "@fmt",
+    ],
+)
+
+cc_test(
     name = "thunk_test",
     srcs = ["ThunkTest.cpp"],
     deps = [
-        "//folly:traits",
         "//folly/lang:thunk",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:traits",
     ],
 )
 
@@ -300,10 +270,10 @@ cc_test(
     name = "to_ascii_test",
     srcs = ["ToAsciiTest.cpp"],
     deps = [
-        "//folly:traits",
         "//folly/lang:to_ascii",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:traits",
     ],
 )
 
@@ -324,5 +294,37 @@ cc_test(
         "//folly/lang:vector_traits",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "badge_test",
+    srcs = ["BadgeTest.cpp"],
+    deps = [
+        "//folly/lang:badge",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_binary(
+    name = "bits_class_benchmark",
+    srcs = ["BitsClassBenchmark.cpp"],
+    deps = [
+        "//folly/lang:bits_class",
+        "//folly:benchmark",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "bits_class_test",
+    srcs = ["BitsClassTest.cpp"],
+    deps = [
+        "//folly/lang:bits_class",
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "@glog",
     ],
 )

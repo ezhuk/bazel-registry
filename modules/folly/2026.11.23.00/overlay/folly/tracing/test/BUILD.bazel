@@ -9,8 +9,8 @@ cc_test(
         "//folly/portability:gmock",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
-        "//folly/tracing:async_stack",
         "//folly/tracing/testing:async_stack_test_utils",
+        "//folly/tracing:async_stack",
         "@glog",
     ],
 )
@@ -20,10 +20,6 @@ cc_test(
     srcs = ["StaticTracepointTest.cpp"],
     deps = [
         ":static_tracepoint_test_module",
-        "//folly:conv",
-        "//folly:random",
-        "//folly:string",
-        "//folly:subprocess",
         "//folly/debugging/symbolizer/detail:debug",
         "//folly/lang:bits",
         "//folly/portability:filesystem",
@@ -31,6 +27,10 @@ cc_test(
         "//folly/portability:unistd",
         "//folly/test/common:test_main",
         "//folly/tracing:static_tracepoint",
+        "//folly:conv",
+        "//folly:random",
+        "//folly:string",
+        "//folly:subprocess",
         "@fmt",
     ],
 )

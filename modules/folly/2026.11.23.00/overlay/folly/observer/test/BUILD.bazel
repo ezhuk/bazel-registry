@@ -1,11 +1,11 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_test(
     name = "observer_test",
     srcs = ["ObserverTest.cpp"],
     deps = [
-        "//folly:demangle",
-        "//folly:singleton",
         "//folly/fibers:core_manager",
         "//folly/fibers:fiber_manager_map",
         "//folly/observer:core_cached_observer",
@@ -20,5 +20,7 @@ cc_test(
         "//folly/synchronization:atomic_util",
         "//folly/synchronization:baton",
         "//folly/test/common:test_main",
+        "//folly:demangle",
+        "//folly:singleton",
     ],
 )

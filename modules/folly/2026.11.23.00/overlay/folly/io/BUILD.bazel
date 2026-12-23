@@ -3,49 +3,6 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "fs_util",
-    srcs = ["FsUtil.cpp"],
-    hdrs = ["FsUtil.h"],
-    include_prefix = "folly/io",
-    deps = [
-        "//folly:exception",
-        "//folly/portability:filesystem",
-        "//folly/portability:windows",
-    ],
-)
-
-cc_library(
-    name = "global_shutdown_socket_set",
-    srcs = ["GlobalShutdownSocketSet.cpp"],
-    hdrs = ["GlobalShutdownSocketSet.h"],
-    include_prefix = "folly/io",
-    deps = [
-        ":shutdown_socket_set",
-        "//folly:singleton",
-        "//folly/concurrency/memory:read_mostly_shared_ptr",
-    ],
-)
-
-cc_library(
-    name = "huge_pages",
-    srcs = ["HugePages.cpp"],
-    hdrs = ["HugePages.h"],
-    include_prefix = "folly/io",
-    deps = [
-        ":fs_util",
-        "//folly:conv",
-        "//folly:exception",
-        "//folly:range",
-        "//folly:string",
-        "//folly/gen:base",
-        "//folly/gen:file",
-        "//folly/gen:string",
-        "//folly/portability:unistd",
-        "//folly/portability:windows",
-    ],
-)
-
-cc_library(
     name = "iobuf",
     srcs = [
         "Cursor.cpp",
@@ -62,16 +19,6 @@ cc_library(
     include_prefix = "folly/io",
     textual_hdrs = ["Cursor-inl.h"],
     deps = [
-        "//folly:conv",
-        "//folly:cpp_attributes",
-        "//folly:fbstring",
-        "//folly:fbvector",
-        "//folly:function",
-        "//folly:likely",
-        "//folly:memory",
-        "//folly:portability",
-        "//folly:range",
-        "//folly:scope_guard",
         "//folly/detail:iterators",
         "//folly/hash:spooky_hash_v2",
         "//folly/lang:align",
@@ -86,7 +33,29 @@ cc_library(
         "//folly/portability:iovec",
         "//folly/portability:sys_uio",
         "//folly/synchronization:micro_spin_lock",
+        "//folly:conv",
+        "//folly:cpp_attributes",
+        "//folly:fbstring",
+        "//folly:fbvector",
+        "//folly:function",
+        "//folly:likely",
+        "//folly:memory",
+        "//folly:portability",
+        "//folly:range",
+        "//folly:scope_guard",
         "@glog",
+    ],
+)
+
+cc_library(
+    name = "global_shutdown_socket_set",
+    srcs = ["GlobalShutdownSocketSet.cpp"],
+    hdrs = ["GlobalShutdownSocketSet.h"],
+    include_prefix = "folly/io",
+    deps = [
+        ":shutdown_socket_set",
+        "//folly/concurrency/memory:read_mostly_shared_ptr",
+        "//folly:singleton",
     ],
 )
 
@@ -98,16 +67,16 @@ cc_library(
     textual_hdrs = ["RecordIO-inl.h"],
     deps = [
         ":iobuf",
+        "//folly/detail:iterators",
+        "//folly/hash:spooky_hash_v2",
+        "//folly/portability:unistd",
+        "//folly/system:memory_mapping",
         "//folly:exception",
         "//folly:file",
         "//folly:file_util",
         "//folly:memory",
         "//folly:range",
         "//folly:string",
-        "//folly/detail:iterators",
-        "//folly/hash:spooky_hash_v2",
-        "//folly/portability:unistd",
-        "//folly/system:memory_mapping",
     ],
 )
 
@@ -117,13 +86,23 @@ cc_library(
     hdrs = ["ShutdownSocketSet.h"],
     include_prefix = "folly/io",
     deps = [
-        "//folly:file",
-        "//folly:file_util",
         "//folly/net:net_ops",
         "//folly/net:network_socket",
         "//folly/portability:sockets",
         "//folly/synchronization:relaxed_atomic",
+        "//folly:file",
+        "//folly:file_util",
         "@glog",
+    ],
+)
+
+cc_library(
+    name = "typed_io_buf",
+    hdrs = ["TypedIOBuf.h"],
+    include_prefix = "folly/io",
+    deps = [
+        ":iobuf",
+        "//folly/memory:malloc",
     ],
 )
 
@@ -145,11 +124,32 @@ cc_library(
 )
 
 cc_library(
-    name = "typed_io_buf",
-    hdrs = ["TypedIOBuf.h"],
+    name = "huge_pages",
+    srcs = ["HugePages.cpp"],
+    hdrs = ["HugePages.h"],
     include_prefix = "folly/io",
     deps = [
-        ":iobuf",
-        "//folly/memory:malloc",
+        ":fs_util",
+        "//folly/gen:base",
+        "//folly/gen:file",
+        "//folly/gen:string",
+        "//folly/portability:unistd",
+        "//folly/portability:windows",
+        "//folly:conv",
+        "//folly:exception",
+        "//folly:range",
+        "//folly:string",
+    ],
+)
+
+cc_library(
+    name = "fs_util",
+    srcs = ["FsUtil.cpp"],
+    hdrs = ["FsUtil.h"],
+    include_prefix = "folly/io",
+    deps = [
+        "//folly/portability:filesystem",
+        "//folly/portability:windows",
+        "//folly:exception",
     ],
 )

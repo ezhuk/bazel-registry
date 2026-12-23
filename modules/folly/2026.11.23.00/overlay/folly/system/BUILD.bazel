@@ -8,13 +8,13 @@ cc_library(
     hdrs = ["AtFork.h"],
     include_prefix = "folly/system",
     deps = [
-        "//folly:cpp_attributes",
-        "//folly:function",
-        "//folly:scope_guard",
         "//folly/lang:exception",
         "//folly/portability:pthread",
         "//folly/portability:sys_types",
         "//folly/synchronization:sanitize_thread",
+        "//folly:cpp_attributes",
+        "//folly:function",
+        "//folly:scope_guard",
     ],
 )
 
@@ -34,11 +34,11 @@ cc_library(
     hdrs = ["EnvUtil.h"],
     include_prefix = "folly/system",
     deps = [
+        "//folly/portability:stdlib",
+        "//folly/portability:unistd",
         "//folly:c_portability",
         "//folly:memory",
         "//folly:string",
-        "//folly/portability:stdlib",
-        "//folly/portability:unistd",
         "@glog",
     ],
 )
@@ -49,11 +49,11 @@ cc_library(
     hdrs = ["HardwareConcurrency.h"],
     include_prefix = "folly/system",
     deps = [
-        "//folly:conv",
-        "//folly:utility",
         "//folly/lang:cstring_view",
         "//folly/lang:safe_assert",
         "//folly/portability:sched",
+        "//folly:conv",
+        "//folly:utility",
     ],
 )
 
@@ -71,15 +71,15 @@ cc_library(
     hdrs = ["MemoryMapping.h"],
     include_prefix = "folly/system",
     deps = [
-        "//folly:file",
-        "//folly:portability",
-        "//folly:range",
-        "//folly:string",
         "//folly/io:huge_pages",
         "//folly/portability:gflags",
         "//folly/portability:sys_mman",
         "//folly/portability:sys_syscall",
         "//folly/portability:unistd",
+        "//folly:file",
+        "//folly:portability",
+        "//folly:range",
+        "//folly:string",
         "@fmt",
         "@glog",
     ],
@@ -116,13 +116,13 @@ cc_library(
     include_prefix = "folly/system",
     deps = [
         ":at_fork",
-        "//folly:likely",
-        "//folly:portability",
         "//folly/portability:pthread",
         "//folly/portability:sys_syscall",
         "//folly/portability:unistd",
         "//folly/portability:windows",
         "//folly/synchronization:relaxed_atomic",
+        "//folly:likely",
+        "//folly:portability",
     ],
 )
 
@@ -132,13 +132,13 @@ cc_library(
     hdrs = ["ThreadName.h"],
     include_prefix = "folly/system",
     deps = [
+        "//folly/portability:config",
+        "//folly/portability:pthread",
+        "//folly/portability:windows",
         "//folly:optional",
         "//folly:portability",
         "//folly:range",
         "//folly:scope_guard",
         "//folly:traits",
-        "//folly/portability:config",
-        "//folly/portability:pthread",
-        "//folly/portability:windows",
     ],
 )

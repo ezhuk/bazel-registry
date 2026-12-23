@@ -1,23 +1,25 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_test(
     name = "checksum_test",
     srcs = ["ChecksumTest.cpp"],
     deps = [
-        "//folly:benchmark",
-        "//folly:cpu_id",
-        "//folly:portability",
-        "//folly:random",
         "//folly/external/fast-crc32:avx512_crc32c_v8s3x4",
         "//folly/external/fast-crc32:neon_crc32c_v3s4x2e_v2",
         "//folly/external/fast-crc32:neon_eor3_crc32c_v8s2x4e_s2x1",
         "//folly/external/fast-crc32:sse_crc32c_v8s3x3",
+        "//folly/hash/detail:checksum_detail",
         "//folly/hash:checksum",
         "//folly/hash:hash",
-        "//folly/hash/detail:checksum_detail",
         "//folly/portability:gflags",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:benchmark",
+        "//folly:cpu_id",
+        "//folly:portability",
+        "//folly:random",
     ],
 )
 
@@ -25,13 +27,13 @@ cc_test(
     name = "checksum_vpclmul_test",
     srcs = ["ChecksumVpclmulTest.cpp"],
     deps = [
-        "//folly:cpu_id",
-        "//folly:portability",
         "//folly/detail:traponavx512",
-        "//folly/hash:checksum",
         "//folly/hash/detail:checksum_detail",
+        "//folly/hash:checksum",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:cpu_id",
+        "//folly:portability",
     ],
 )
 
@@ -46,47 +48,17 @@ cc_test(
 )
 
 cc_test(
-    name = "fnv_hash_test",
-    srcs = ["FnvHashTest.cpp"],
-    deps = [
-        "//folly/hash:fnv_hash",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
     name = "hash_test",
     srcs = ["HashTest.cpp"],
     deps = [
-        "//folly:conv",
-        "//folly:map_util",
-        "//folly:random",
-        "//folly:range",
         "//folly/hash:hash",
         "//folly/lang:cstring_view",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "hsieh_hash_test",
-    srcs = ["HsiehHashTest.cpp"],
-    deps = [
-        "//folly/hash:hsieh_hash",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "murmur_hash_test",
-    srcs = ["MurmurHashTest.cpp"],
-    deps = [
-        "//folly/hash:murmur_hash",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
+        "//folly:conv",
+        "//folly:map_util",
+        "//folly:random",
+        "//folly:range",
     ],
 )
 
@@ -125,20 +97,30 @@ cc_test(
 )
 
 cc_test(
-    name = "std_compatible_hash_test",
-    srcs = ["StdCompatibleHashTest.cpp"],
+    name = "traits_test",
+    srcs = ["traits_test.cpp"],
     deps = [
-        "//folly/hash:hash",
+        "//folly/hash:traits",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
     ],
 )
 
 cc_test(
-    name = "traits_test",
-    srcs = ["traits_test.cpp"],
+    name = "murmur_hash_test",
+    srcs = ["MurmurHashTest.cpp"],
     deps = [
-        "//folly/hash:traits",
+        "//folly/hash:murmur_hash",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "std_compatible_hash_test",
+    srcs = ["StdCompatibleHashTest.cpp"],
+    deps = [
+        "//folly/hash:hash",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
     ],
@@ -151,6 +133,26 @@ cc_test(
         "//folly/container:f14_hash",
         "//folly/container:map_util",
         "//folly/hash:unique_hash_key",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "fnv_hash_test",
+    srcs = ["FnvHashTest.cpp"],
+    deps = [
+        "//folly/hash:fnv_hash",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "hsieh_hash_test",
+    srcs = ["HsiehHashTest.cpp"],
+    deps = [
+        "//folly/hash:hsieh_hash",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
     ],

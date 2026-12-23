@@ -8,13 +8,13 @@ cc_library(
     include_prefix = "folly/compression/elias_fano",
     deps = [
         ":coding_detail",
-        "//folly:likely",
-        "//folly:portability",
-        "//folly:range",
         "//folly/compression:instructions",
         "//folly/compression:select64",
         "//folly/lang:bits",
         "//folly/lang:bits_class",
+        "//folly:likely",
+        "//folly:portability",
+        "//folly:range",
         "@glog",
     ],
 )
@@ -31,13 +31,13 @@ cc_library(
     include_prefix = "folly/compression/elias_fano",
     deps = [
         ":coding_detail",
-        "//folly:likely",
-        "//folly:portability",
-        "//folly:range",
         "//folly/compression:instructions",
         "//folly/compression:select64",
         "//folly/lang:assume",
         "//folly/lang:bits",
+        "//folly:likely",
+        "//folly:portability",
+        "//folly:range",
         "@glog",
     ],
 )

@@ -18,12 +18,12 @@ cc_library(
     hdrs = ["Invoke.h"],
     include_prefix = "folly/functional",
     deps = [
+        "//folly/lang:customization_point",
         "//folly:cpp_attributes",
         "//folly:portability",
         "//folly:preprocessor",
         "//folly:traits",
         "//folly:utility",
-        "//folly/lang:customization_point",
     ],
 )
 

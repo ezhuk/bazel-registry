@@ -1,4 +1,4 @@
-use meta::config::Config;
+use meta::config::{Config, Dependency};
 use std::path::PathBuf;
 
 #[test]
@@ -42,4 +42,26 @@ fn unknown_field() {
     );
 
     assert!(result.is_err());
+}
+
+#[test]
+fn dependencies() {
+    let simple: Dependency = serde_json::from_str(r#""1.2.3""#).unwrap();
+
+    assert_eq!(simple.version(), "1.2.3");
+    assert_eq!(simple.target("example"), None);
+
+    let detailed: Dependency = serde_json::from_str(
+        r#"{
+            "version": "1.2.3",
+            "targets": {
+                "example": "example_core"
+            }
+        }"#,
+    )
+    .unwrap();
+
+    assert_eq!(detailed.version(), "1.2.3");
+    assert_eq!(detailed.target("example"), Some("example_core"));
+    assert_eq!(detailed.target("other"), None);
 }

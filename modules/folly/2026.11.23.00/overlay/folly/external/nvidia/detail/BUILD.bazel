@@ -8,8 +8,8 @@ cc_library(
     hdrs = ["RangeSve2.h"],
     include_prefix = "folly/external/nvidia/detail",
     deps = [
+        "//folly/detail:range_common",
         "//folly:c_portability",
         "//folly:portability",
-        "//folly/detail:range_common",
     ],
 )

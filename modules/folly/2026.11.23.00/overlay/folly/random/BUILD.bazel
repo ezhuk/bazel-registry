@@ -7,8 +7,8 @@ cc_library(
     hdrs = ["hash.h"],
     include_prefix = "folly/random",
     deps = [
-        "//folly:utility",
         "//folly/functional:invoke",
+        "//folly:utility",
     ],
 )
 
@@ -17,8 +17,8 @@ cc_library(
     hdrs = ["seed_seq.h"],
     include_prefix = "folly/random",
     deps = [
-        "//folly:traits",
         "//folly/functional:invoke",
+        "//folly:traits",
     ],
 )
 
@@ -45,8 +45,8 @@ cc_library(
     deps = [
         ":seed_seq",
         ":splitmix64",
+        "//folly/functional:invoke",
         "//folly:likely",
         "//folly:portability",
-        "//folly/functional:invoke",
     ],
 )

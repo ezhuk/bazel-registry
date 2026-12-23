@@ -20,11 +20,11 @@ cc_library(
     include_prefix = "folly/fibers",
     textual_hdrs = ["AtomicBatchDispatcher-inl.h"],
     deps = [
+        "//folly/fibers/detail:atomic_batch_dispatcher",
+        "//folly/futures:core",
         "//folly:c_portability",
         "//folly:function",
         "//folly:optional",
-        "//folly/fibers/detail:atomic_batch_dispatcher",
-        "//folly/futures:core",
     ],
 )
 
@@ -33,8 +33,8 @@ cc_library(
     hdrs = ["BatchDispatcher.h"],
     include_prefix = "folly/fibers",
     deps = [
-        "//folly:function",
         "//folly/futures:core",
+        "//folly:function",
     ],
 )
 
@@ -71,19 +71,6 @@ cc_library(
         ":guard_page_allocator",
         ":loop_controller",
         ":traits",
-        "//folly:atomic_linked_list",
-        "//folly:c_portability",
-        "//folly:constexpr_math",
-        "//folly:executor",
-        "//folly:function",
-        "//folly:intrusive_list",
-        "//folly:likely",
-        "//folly:memory",
-        "//folly:optional",
-        "//folly:portability",
-        "//folly:scope_guard",
-        "//folly:singleton_thread_local",
-        "//folly:try",
         "//folly/coro:coroutine",
         "//folly/detail:async_trace",
         "//folly/detail:futex",
@@ -101,6 +88,19 @@ cc_library(
         "//folly/portability:unistd",
         "//folly/synchronization:sanitize_thread",
         "//folly/tracing:async_stack",
+        "//folly:atomic_linked_list",
+        "//folly:c_portability",
+        "//folly:constexpr_math",
+        "//folly:executor",
+        "//folly:function",
+        "//folly:intrusive_list",
+        "//folly:likely",
+        "//folly:memory",
+        "//folly:optional",
+        "//folly:portability",
+        "//folly:scope_guard",
+        "//folly:singleton_thread_local",
+        "//folly:try",
         "@glog",
     ],
 )
@@ -125,9 +125,9 @@ cc_library(
     deps = [
         ":core",
         ":executor_based_loop_controller",
+        "//folly/io/async:async_base",
         "//folly:cancellation_token",
         "//folly:memory",
-        "//folly/io/async:async_base",
     ],
 )
 
@@ -149,9 +149,9 @@ cc_library(
     deps = [
         ":core",
         ":executor_based_loop_controller",
+        "//folly/futures:core",
         "//folly:executor",
         "//folly:scope_guard",
-        "//folly/futures:core",
     ],
 )
 
@@ -160,8 +160,8 @@ cc_library(
     hdrs = ["FiberImpl.h"],
     include_prefix = "folly/fibers",
     deps = [
-        "//folly:function",
         "//folly/external/boost-fcontext:fcontext",
+        "//folly:function",
         "@glog",
     ],
 )
@@ -174,13 +174,13 @@ cc_library(
     deps = [
         ":core",
         ":event_base_loop_controller",
+        "//folly/container:f14_hash",
+        "//folly/io/async:async_base",
+        "//folly/synchronization:relaxed_atomic",
         "//folly:function",
         "//folly:scope_guard",
         "//folly:singleton_thread_local",
         "//folly:synchronized",
-        "//folly/container:f14_hash",
-        "//folly/io/async:async_base",
-        "//folly/synchronization:relaxed_atomic",
     ],
 )
 
@@ -237,13 +237,13 @@ cc_library(
     include_prefix = "folly/fibers",
     linkopts = ["-ldl"],
     deps = [
-        "//folly:singleton",
-        "//folly:spin_lock",
-        "//folly:synchronized",
         "//folly/debugging/symbolizer:symbolizer",
         "//folly/portability:sys_mman",
         "//folly/portability:unistd",
         "//folly/synchronization:call_once",
+        "//folly:singleton",
+        "//folly:spin_lock",
+        "//folly:synchronized",
         "@glog",
     ],
 )
@@ -262,11 +262,11 @@ cc_library(
     include_prefix = "folly/fibers",
     deps = [
         ":core",
-        "//folly:intrusive_list",
-        "//folly:synchronized",
         "//folly/coro:task",
         "//folly/coro:timeout",
         "//folly/futures:core",
+        "//folly:intrusive_list",
+        "//folly:synchronized",
     ],
 )
 
@@ -277,10 +277,10 @@ cc_library(
     include_prefix = "folly/fibers",
     deps = [
         ":core",
-        "//folly:intrusive_list",
-        "//folly:synchronized",
         "//folly/coro:task",
         "//folly/futures:core",
+        "//folly:intrusive_list",
+        "//folly:synchronized",
     ],
 )
 
@@ -292,9 +292,9 @@ cc_library(
     deps = [
         ":core_manager",
         ":loop_controller",
+        "//folly/io/async:async_base",
         "//folly:function",
         "//folly:likely",
-        "//folly/io/async:async_base",
     ],
 )
 
@@ -308,13 +308,13 @@ cc_library(
     textual_hdrs = ["TimedMutex-inl.h"],
     deps = [
         ":generic_baton",
+        "//folly/coro:task",
+        "//folly/synchronization/detail:sleeper",
+        "//folly/synchronization:call_once",
         "//folly:cancellation_token",
         "//folly:intrusive_list",
         "//folly:portability",
         "//folly:spin_lock",
-        "//folly/coro:task",
-        "//folly/synchronization:call_once",
-        "//folly/synchronization/detail:sleeper",
     ],
 )
 
@@ -332,7 +332,7 @@ cc_library(
     deps = [
         ":core",
         ":for_each",
-        "//folly:optional",
         "//folly/functional:invoke",
+        "//folly:optional",
     ],
 )

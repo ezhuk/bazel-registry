@@ -3,25 +3,13 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "async_stack",
-    srcs = ["AsyncStack.cpp"],
-    hdrs = ["AsyncStack.h"],
-    include_prefix = "folly/tracing",
-    textual_hdrs = ["AsyncStack-inl.h"],
-    deps = [
-        "//folly:c_portability",
-        "//folly:cpp_attributes",
-        "//folly:function",
-        "//folly:indestructible",
-        "//folly:likely",
-        "//folly:portability",
-        "//folly:synchronized",
-        "//folly/coro:coroutine",
-        "//folly/lang:hint",
-        "//folly/portability:pthread",
-        "//folly/synchronization:atomic_ref",
-        "@glog",
+    name = "static_tracepoint",
+    hdrs = [
+        "StaticTracepoint.h",
+        "StaticTracepoint-ELF.h",
     ],
+    include_prefix = "folly/tracing",
+    deps = ["//folly:c_portability"],
 )
 
 cc_library(
@@ -31,11 +19,23 @@ cc_library(
 )
 
 cc_library(
-    name = "static_tracepoint",
-    hdrs = [
-        "StaticTracepoint-ELF.h",
-        "StaticTracepoint.h",
-    ],
+    name = "async_stack",
+    srcs = ["AsyncStack.cpp"],
+    hdrs = ["AsyncStack.h"],
     include_prefix = "folly/tracing",
-    deps = ["//folly:c_portability"],
+    textual_hdrs = ["AsyncStack-inl.h"],
+    deps = [
+        "//folly/coro:coroutine",
+        "//folly/lang:hint",
+        "//folly/portability:pthread",
+        "//folly/synchronization:atomic_ref",
+        "//folly:c_portability",
+        "//folly:cpp_attributes",
+        "//folly:function",
+        "//folly:indestructible",
+        "//folly:likely",
+        "//folly:portability",
+        "//folly:synchronized",
+        "@glog",
+    ],
 )

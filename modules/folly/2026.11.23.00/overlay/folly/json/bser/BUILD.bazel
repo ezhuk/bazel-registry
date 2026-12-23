@@ -11,10 +11,10 @@ cc_library(
     hdrs = ["Bser.h"],
     include_prefix = "folly/json/bser",
     deps = [
+        "//folly/io:iobuf",
+        "//folly/json:dynamic",
         "//folly:c_portability",
         "//folly:json",
         "//folly:optional",
-        "//folly/io:iobuf",
-        "//folly/json:dynamic",
     ],
 )

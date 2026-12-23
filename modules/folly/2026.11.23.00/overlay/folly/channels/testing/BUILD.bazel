@@ -7,9 +7,9 @@ cc_library(
     hdrs = ["MockNextCallback.h"],
     include_prefix = "folly/channels/testing",
     deps = [
+        "//folly/portability:gmock",
         "//folly:operation_cancelled",
         "//folly:try",
-        "//folly/portability:gmock",
         "@glog",
     ],
 )

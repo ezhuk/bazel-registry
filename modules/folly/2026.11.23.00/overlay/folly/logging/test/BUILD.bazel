@@ -6,12 +6,6 @@ cc_test(
     name = "async_file_writer_test",
     srcs = ["AsyncFileWriterTest.cpp"],
     deps = [
-        "//folly:conv",
-        "//folly:exception",
-        "//folly:file",
-        "//folly:file_util",
-        "//folly:string",
-        "//folly:synchronized",
         "//folly/futures:core",
         "//folly/lang:safe_assert",
         "//folly/logging:logging",
@@ -24,6 +18,12 @@ cc_test(
         "//folly/system:thread_name",
         "//folly/test/common:test_main",
         "//folly/testing:test_util",
+        "//folly:conv",
+        "//folly:exception",
+        "//folly:file",
+        "//folly:file_util",
+        "//folly:string",
+        "//folly:synchronized",
     ],
 )
 
@@ -34,46 +34,8 @@ cc_test(
         "//folly/logging:logging",
         "//folly/portability:gmock",
         "//folly/portability:gtest",
+        "//folly/test/common:test_main",
         "//folly/test:test_utils",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "auto_timer_test",
-    srcs = ["AutoTimerTest.cpp"],
-    deps = [
-        "//folly/logging:auto_timer",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "bridge_from_google_logging_test",
-    srcs = ["BridgeFromGoogleLoggingTest.cpp"],
-    deps = [
-        ":test_handler",
-        "//folly/logging:glog_bridge",
-        "//folly/logging:init",
-        "//folly/logging:log_handler",
-        "//folly/logging:logging",
-        "//folly/portability:gtest",
-        "//folly/test:test_utils",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_library(
-    name = "config_helpers",
-    srcs = ["ConfigHelpers.cpp"],
-    hdrs = ["ConfigHelpers.h"],
-    include_prefix = "folly/logging/test",
-    deps = [
-        "//folly:string",
-        "//folly/logging:init",
-        "//folly/logging:log_handler",
-        "//folly/logging:logging",
     ],
 )
 
@@ -82,14 +44,14 @@ cc_test(
     srcs = ["ConfigParserTest.cpp"],
     deps = [
         ":config_helpers",
-        "//folly:string",
         "//folly/json:dynamic",
         "//folly/logging:init",
         "//folly/logging:logging",
         "//folly/portability:gmock",
         "//folly/portability:gtest",
-        "//folly/test:test_utils",
         "//folly/test/common:test_main",
+        "//folly/test:test_utils",
+        "//folly:string",
     ],
 )
 
@@ -105,8 +67,22 @@ cc_test(
         "//folly/logging:logging",
         "//folly/portability:gmock",
         "//folly/portability:gtest",
-        "//folly/test:test_utils",
         "//folly/test/common:test_main",
+        "//folly/test:test_utils",
+    ],
+)
+
+cc_test(
+    name = "file_handler_factory_test",
+    srcs = ["FileHandlerFactoryTest.cpp"],
+    deps = [
+        "//folly/logging:file_handler_factory",
+        "//folly/logging:logging",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly/test:test_utils",
+        "//folly/testing:test_util",
+        "//folly:exception",
     ],
 )
 
@@ -120,20 +96,6 @@ cc_test(
         "//folly/portability:stdlib",
         "//folly/test/common:test_main",
         "@fmt",
-    ],
-)
-
-cc_test(
-    name = "file_handler_factory_test",
-    srcs = ["FileHandlerFactoryTest.cpp"],
-    deps = [
-        "//folly:exception",
-        "//folly/logging:file_handler_factory",
-        "//folly/logging:logging",
-        "//folly/portability:gtest",
-        "//folly/test:test_utils",
-        "//folly/test/common:test_main",
-        "//folly/testing:test_util",
     ],
 )
 
@@ -155,15 +117,15 @@ cc_test(
     name = "immediate_file_writer_test",
     srcs = ["ImmediateFileWriterTest.cpp"],
     deps = [
-        "//folly:conv",
-        "//folly:exception",
-        "//folly:file_util",
         "//folly/logging:logging",
         "//folly/portability:gmock",
         "//folly/portability:gtest",
         "//folly/portability:unistd",
         "//folly/test/common:test_main",
         "//folly/testing:test_util",
+        "//folly:conv",
+        "//folly:exception",
+        "//folly:file_util",
     ],
 )
 
@@ -176,8 +138,8 @@ cc_test(
         "//folly/logging:logging",
         "//folly/portability:gflags",
         "//folly/portability:gtest",
-        "//folly/test:test_utils",
         "//folly/test/common:test_main",
+        "//folly/test:test_utils",
     ],
 )
 
@@ -186,10 +148,35 @@ cc_test(
     srcs = ["LogCategoryTest.cpp"],
     deps = [
         ":test_handler",
-        "//folly:conv",
         "//folly/logging:logging",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:conv",
+    ],
+)
+
+cc_test(
+    name = "logger_db_test",
+    srcs = ["LoggerDBTest.cpp"],
+    deps = [
+        ":test_handler",
+        "//folly/logging:logging",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "logger_test",
+    srcs = ["LoggerTest.cpp"],
+    deps = [
+        ":test_handler",
+        "//folly/logging:log_handler",
+        "//folly/logging:logging",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly/test:test_utils",
     ],
 )
 
@@ -197,11 +184,11 @@ cc_test(
     name = "log_level_test",
     srcs = ["LogLevelTest.cpp"],
     deps = [
-        "//folly:conv",
-        "//folly:random",
         "//folly/logging:log_level",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:conv",
+        "//folly:random",
     ],
 )
 
@@ -209,10 +196,10 @@ cc_test(
     name = "log_message_test",
     srcs = ["LogMessageTest.cpp"],
     deps = [
-        "//folly:string",
         "//folly/logging:logging",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:string",
     ],
 )
 
@@ -237,51 +224,13 @@ cc_test(
 )
 
 cc_test(
-    name = "logger_db_test",
-    srcs = ["LoggerDBTest.cpp"],
-    deps = [
-        ":test_handler",
-        "//folly/logging:logging",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "logger_test",
-    srcs = ["LoggerTest.cpp"],
-    deps = [
-        ":test_handler",
-        "//folly/logging:log_handler",
-        "//folly/logging:logging",
-        "//folly/portability:gmock",
-        "//folly/portability:gtest",
-        "//folly/test:test_utils",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
     name = "rate_limiter_test",
     srcs = ["RateLimiterTest.cpp"],
     deps = [
-        "//folly:conv",
         "//folly/logging:rate_limiter",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "standard_log_handler_factory_test",
-    srcs = ["StandardLogHandlerFactoryTest.cpp"],
-    deps = [
-        "//folly/logging:init",
-        "//folly/logging:log_handler",
-        "//folly/logging:logging",
-        "//folly/portability:gmock",
-        "//folly/test:test_utils",
-        "//folly/test/common:test_main",
+        "//folly:conv",
     ],
 )
 
@@ -289,12 +238,25 @@ cc_test(
     name = "standard_log_handler_test",
     srcs = ["StandardLogHandlerTest.cpp"],
     deps = [
-        "//folly:conv",
         "//folly/logging:log_handler",
         "//folly/logging:log_level",
         "//folly/logging:logging",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:conv",
+    ],
+)
+
+cc_library(
+    name = "config_helpers",
+    srcs = ["ConfigHelpers.cpp"],
+    hdrs = ["ConfigHelpers.h"],
+    include_prefix = "folly/logging/test",
+    deps = [
+        "//folly/logging:init",
+        "//folly/logging:log_handler",
+        "//folly/logging:logging",
+        "//folly:string",
     ],
 )
 
@@ -305,8 +267,8 @@ cc_test(
         "//folly/logging:init",
         "//folly/logging:log_handler",
         "//folly/logging:logging",
-        "//folly/test:test_utils",
         "//folly/test/common:test_main",
+        "//folly/test:test_utils",
     ],
 )
 
@@ -316,43 +278,9 @@ cc_library(
     hdrs = ["TestLogHandler.h"],
     include_prefix = "folly/logging/test",
     deps = [
+        "//folly/logging:log_handler",
+        "//folly/logging:logging",
         "//folly:map_util",
-        "//folly/logging:log_handler",
-        "//folly/logging:logging",
-    ],
-)
-
-cc_binary(
-    name = "xlog_bench",
-    srcs = ["XlogBench.cpp"],
-    deps = [
-        "//folly:benchmark",
-        "//folly/init:init",
-        "//folly/logging:init",
-        "//folly/logging:log_handler",
-        "//folly/logging:logging",
-        "//folly/portability:gflags",
-        "//folly/synchronization/test:barrier",
-    ],
-)
-
-cc_test(
-    name = "xlog_test",
-    srcs = ["XlogTest.cpp"],
-    copts = [
-        "-UFOLLY_XLOG_STRIP_PREFIXES",
-        "-DFOLLY_XLOG_STRIP_PREFIXES=\"fbcode:fbsource:xplat\"",
-    ],
-    deps = [
-        ":test_handler",
-        ":xlog_test_lib",
-        "//folly/logging:init",
-        "//folly/logging:log_handler",
-        "//folly/logging:logging",
-        "//folly/portability:gmock",
-        "//folly/portability:gtest",
-        "//folly/test:test_utils",
-        "//folly/test/common:test_main",
     ],
 )
 
@@ -368,11 +296,83 @@ cc_library(
     ],
     copts = [
         "-UFOLLY_XLOG_STRIP_PREFIXES",
-        "-DFOLLY_XLOG_STRIP_PREFIXES=\"fbcode:fbsource:xplat\"",
+        "-DFOLLY_XLOG_STRIP_PREFIXES=\\\"fbcode:fbsource:xplat\\\"",
     ],
     include_prefix = "folly/logging/test",
     deps = [
-        "//folly:range",
         "//folly/logging:logging",
+        "//folly:range",
+    ],
+)
+
+cc_binary(
+    name = "xlog_bench",
+    srcs = ["XlogBench.cpp"],
+    deps = [
+        "//folly/init:init",
+        "//folly/logging:init",
+        "//folly/logging:log_handler",
+        "//folly/logging:logging",
+        "//folly/portability:gflags",
+        "//folly/synchronization/test:barrier",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "xlog_test",
+    srcs = ["XlogTest.cpp"],
+    copts = [
+        "-UFOLLY_XLOG_STRIP_PREFIXES",
+        "-DFOLLY_XLOG_STRIP_PREFIXES=\\\"fbcode:fbsource:xplat\\\"",
+    ],
+    deps = [
+        ":test_handler",
+        ":xlog_test_lib",
+        "//folly/logging:init",
+        "//folly/logging:log_handler",
+        "//folly/logging:logging",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly/test:test_utils",
+    ],
+)
+
+cc_test(
+    name = "standard_log_handler_factory_test",
+    srcs = ["StandardLogHandlerFactoryTest.cpp"],
+    deps = [
+        "//folly/logging:init",
+        "//folly/logging:log_handler",
+        "//folly/logging:logging",
+        "//folly/portability:gmock",
+        "//folly/test/common:test_main",
+        "//folly/test:test_utils",
+    ],
+)
+
+cc_test(
+    name = "bridge_from_google_logging_test",
+    srcs = ["BridgeFromGoogleLoggingTest.cpp"],
+    deps = [
+        ":test_handler",
+        "//folly/logging:glog_bridge",
+        "//folly/logging:init",
+        "//folly/logging:log_handler",
+        "//folly/logging:logging",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly/test:test_utils",
+    ],
+)
+
+cc_test(
+    name = "auto_timer_test",
+    srcs = ["AutoTimerTest.cpp"],
+    deps = [
+        "//folly/logging:auto_timer",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
     ],
 )

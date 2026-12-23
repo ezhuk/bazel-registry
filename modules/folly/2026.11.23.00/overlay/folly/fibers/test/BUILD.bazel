@@ -1,21 +1,11 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_test")
 
-cc_test(
-    name = "batch_semaphore_test",
-    srcs = ["BatchSemaphoreTest.cpp"],
-    deps = [
-        "//folly/fibers:batch_semaphore",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
+package(default_visibility = ["//visibility:public"])
 
 cc_test(
     name = "fibers_test",
     srcs = ["FibersTest.cpp"],
     deps = [
-        "//folly:conv",
-        "//folly:random",
         "//folly/coro:blocking_wait",
         "//folly/coro:gtest_helpers",
         "//folly/coro:timeout",
@@ -41,6 +31,8 @@ cc_test(
         "//folly/synchronization:lock",
         "//folly/test/common:test_main",
         "//folly/tracing:async_stack",
+        "//folly:conv",
+        "//folly:random",
     ],
 )
 
@@ -48,21 +40,9 @@ cc_binary(
     name = "fibers_test_app",
     srcs = ["FibersTestApp.cpp"],
     deps = [
-        "//folly:memory",
         "//folly/fibers:core_manager",
         "//folly/fibers:simple_loop_controller",
-    ],
-)
-
-cc_test(
-    name = "semaphore_test",
-    srcs = ["SemaphoreTest.cpp"],
-    deps = [
-        "//folly/fibers:semaphore",
-        "//folly/portability:gtest",
-        "//folly/synchronization:relaxed_atomic",
-        "//folly/synchronization/detail:sleeper",
-        "//folly/test/common:test_main",
+        "//folly:memory",
     ],
 )
 
@@ -73,5 +53,27 @@ cc_binary(
     deps = [
         "//folly/fibers:fiber_manager_map",
         "//folly/init:init",
+    ],
+)
+
+cc_test(
+    name = "semaphore_test",
+    srcs = ["SemaphoreTest.cpp"],
+    deps = [
+        "//folly/fibers:semaphore",
+        "//folly/portability:gtest",
+        "//folly/synchronization/detail:sleeper",
+        "//folly/synchronization:relaxed_atomic",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "batch_semaphore_test",
+    srcs = ["BatchSemaphoreTest.cpp"],
+    deps = [
+        "//folly/fibers:batch_semaphore",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
     ],
 )

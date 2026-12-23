@@ -1,15 +1,17 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_test(
     name = "dynamic_converter_test",
     srcs = ["DynamicConverterTest.cpp"],
     deps = [
-        "//folly:expected",
-        "//folly:fbvector",
-        "//folly:optional",
         "//folly/json:dynamic",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:expected",
+        "//folly:fbvector",
+        "//folly:optional",
     ],
 )
 
@@ -26,41 +28,17 @@ cc_test(
 )
 
 cc_test(
-    name = "dynamic_parser_test",
-    srcs = ["DynamicParserTest.cpp"],
-    deps = [
-        "//folly:optional",
-        "//folly/json:dynamic_parser",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "//folly/testing:test_util",
-    ],
-)
-
-cc_test(
     name = "dynamic_test",
     srcs = ["DynamicTest.cpp"],
     deps = [
-        "//folly:range",
         "//folly/hash:hash",
         "//folly/json:dynamic",
         "//folly/portability:gmock",
         "//folly/portability:gtest",
+        "//folly/test/common:test_main",
         "//folly/test:comparison_operator_test_util",
-        "//folly/test/common:test_main",
+        "//folly:range",
         "@glog",
-    ],
-)
-
-cc_test(
-    name = "json5_test",
-    srcs = ["Json5Test.cpp"],
-    deps = [
-        "//folly:dynamic",
-        "//folly:file_util",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "//folly/testing:test_util",
     ],
 )
 
@@ -68,10 +46,10 @@ cc_test(
     name = "json_other_test",
     srcs = ["JsonOtherTest.cpp"],
     deps = [
-        "//folly:string",
         "//folly/json:dynamic",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:string",
     ],
 )
 
@@ -79,10 +57,20 @@ cc_test(
     name = "json_patch_test",
     srcs = ["json_patch_test.cpp"],
     deps = [
-        "//folly:json_patch",
-        "//folly:json_pointer",
         "//folly/json:dynamic",
         "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly:json_patch",
+        "//folly:json_pointer",
+    ],
+)
+
+cc_test(
+    name = "json_test",
+    srcs = ["JsonTest.cpp"],
+    deps = [
+        "//folly/json:dynamic",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
     ],
@@ -92,10 +80,10 @@ cc_test(
     name = "json_pointer_test",
     srcs = ["json_pointer_test.cpp"],
     deps = [
-        "//folly:json_pointer",
         "//folly/portability:gmock",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:json_pointer",
     ],
 )
 
@@ -111,12 +99,14 @@ cc_test(
 )
 
 cc_test(
-    name = "json_test",
-    srcs = ["JsonTest.cpp"],
+    name = "dynamic_parser_test",
+    srcs = ["DynamicParserTest.cpp"],
     deps = [
-        "//folly/json:dynamic",
+        "//folly/json:dynamic_parser",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:optional",
     ],
 )
 
@@ -127,8 +117,20 @@ cc_test(
         "//folly/json:json_mock_util",
         "//folly/portability:gmock",
         "//folly/portability:gtest",
-        "//folly/test:json_test_util",
         "//folly/test/common:test_main",
+        "//folly/test:json_test_util",
         "@glog",
+    ],
+)
+
+cc_test(
+    name = "json5_test",
+    srcs = ["Json5Test.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:dynamic",
+        "//folly:file_util",
     ],
 )

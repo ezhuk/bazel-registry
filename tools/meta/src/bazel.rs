@@ -1,255 +1,428 @@
-use crate::buck::Target;
-use crate::cmake::{self, Configure};
-use anyhow::{Context, Result, ensure};
-use serde::Deserialize;
+use crate::buck::{self, Rule, Target};
+use crate::cmake::Header;
+use crate::config::{Config, License};
+use anyhow::{Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Mappings {
-    #[serde(default)]
-    pub exclude: Vec<PathBuf>,
-    #[serde(default)]
-    pub exclude_targets: BTreeSet<String>,
-    pub rules: BTreeMap<String, String>,
-    #[serde(default)]
-    pub prefixes: BTreeMap<String, String>,
-    #[serde(default)]
-    pub deps: BTreeMap<String, String>,
-    #[serde(default)]
-    pub linkopts: BTreeMap<String, String>,
-    #[serde(default)]
-    pub overrides: BTreeMap<String, BTreeMap<String, Vec<String>>>,
-    #[serde(default)]
-    pub select: Vec<String>,
-    #[serde(default)]
-    pub attributes: BTreeMap<String, BTreeMap<String, Vec<String>>>,
-    #[serde(default)]
-    pub configure: BTreeMap<String, Configure>,
+pub type Packages = BTreeMap<PathBuf, Package>;
+
+#[derive(Debug, Default)]
+pub struct Package {
+    loads: BTreeMap<String, BTreeSet<String>>,
+    exports: BTreeMap<String, BTreeSet<String>>,
+    generated: BTreeMap<String, String>,
+    license: Option<String>,
+    rules: Vec<String>,
 }
 
-fn write_list(out: &mut String, key: &str, values: &[&str]) -> Result<()> {
-    match values {
-        [] => {}
-        [value] => writeln!(out, "    {key} = [{value:?}],")?,
-        _ => {
-            writeln!(out, "    {key} = [")?;
-            for value in values {
-                writeln!(out, "        {value:?},")?;
-            }
-            writeln!(out, "    ],")?;
-        }
+impl Package {
+    pub fn load(&mut self, source: &str, symbol: &str) {
+        self.loads
+            .entry(source.to_owned())
+            .or_default()
+            .insert(symbol.to_owned());
     }
-    Ok(())
+
+    pub fn export(&mut self, file: &str) {
+        self.exports.entry(file.to_owned()).or_default().clear();
+    }
+
+    pub fn export_to(&mut self, file: &str, package: &Path) {
+        let visibility = format!("//{}:__pkg__", package.display());
+
+        self.exports
+            .entry(file.to_owned())
+            .and_modify(|packages| {
+                if !packages.is_empty() {
+                    packages.insert(visibility.clone());
+                }
+            })
+            .or_insert_with(|| BTreeSet::from([visibility]));
+    }
+
+    pub fn license(&mut self, license: &License) {
+        self.load("@rules_license//rules:license.bzl", "license");
+
+        let kinds = license
+            .kinds
+            .iter()
+            .map(|kind| format!("\"@rules_license//licenses/spdx:{kind}\""))
+            .collect::<Vec<_>>()
+            .join(", ");
+
+        self.license = Some(format!(
+            r#"license(
+    name = "license",
+    license_kinds = [{kinds}],
+    license_text = "{}",
+)"#,
+            license.text.display()
+        ));
+    }
+
+    pub fn rule(&mut self, contents: String) {
+        self.rules.push(contents);
+    }
+
+    pub fn render(&self) -> String {
+        let mut output = String::new();
+
+        for (source, symbols) in &self.loads {
+            write!(output, "load(\"{source}\"").unwrap();
+
+            for symbol in symbols {
+                write!(output, ", \"{symbol}\"").unwrap();
+            }
+
+            writeln!(output, ")").unwrap();
+        }
+
+        let mut attributes = Vec::new();
+
+        if self.license.is_some() {
+            attributes.push(r#"default_applicable_licenses = [":license"]"#);
+        }
+
+        if !self.rules.is_empty() {
+            attributes.push(r#"default_visibility = ["//visibility:public"]"#);
+        }
+
+        if !attributes.is_empty() {
+            if !output.is_empty() {
+                output.push('\n');
+            }
+
+            if attributes.len() == 1 {
+                writeln!(output, "package({})", attributes[0]).unwrap();
+            } else {
+                output.push_str("package(\n");
+
+                for attribute in attributes {
+                    writeln!(output, "    {attribute},").unwrap();
+                }
+
+                output.push_str(")\n");
+            }
+        }
+
+        if let Some(license) = &self.license {
+            writeln!(output, "\n{license}").unwrap();
+        }
+
+        let mut exports = BTreeMap::<&BTreeSet<String>, Vec<&str>>::new();
+
+        for (file, visibility) in &self.exports {
+            exports.entry(visibility).or_default().push(file);
+        }
+
+        for (visibility, files) in exports {
+            if !output.is_empty() {
+                output.push('\n');
+            }
+
+            output.push_str("exports_files(\n    [\n");
+
+            for file in files {
+                writeln!(output, "        \"{file}\",").unwrap();
+            }
+
+            output.push_str("    ],\n");
+
+            output.push_str(&string_list(
+                "visibility",
+                visibility.iter().map(String::as_str),
+            ));
+
+            output.push_str(")\n");
+        }
+
+        for rule in &self.rules {
+            writeln!(output, "\n{}", rule.trim_end()).unwrap();
+        }
+
+        output
+    }
 }
 
-fn write_configure(out: &mut String, source: &Path, config: &Configure) -> Result<String> {
-    let name = Path::new(&config.out)
-        .file_stem()
-        .and_then(|name| name.to_str())
-        .context("Invalid configuration output")?;
+pub fn module(name: &str, release: &str, config: &Config) -> String {
+    let mut output = format!("module(\n    name = \"{name}\",\n    version = \"{release}\",\n)\n");
 
-    let package = config
-        .src
+    if !config.dependencies.is_empty() {
+        output.push('\n');
+    }
+
+    for (name, dependency) in &config.dependencies {
+        writeln!(
+            output,
+            "bazel_dep(name = \"{name}\", version = \"{}\")",
+            dependency.version()
+        )
+        .unwrap();
+    }
+
+    output
+}
+
+fn string_list<'a>(name: &str, values: impl IntoIterator<Item = &'a str>) -> String {
+    let mut values = values.into_iter().peekable();
+
+    let Some(first) = values.next() else {
+        return String::new();
+    };
+
+    let first = serde_json::to_string(first).unwrap();
+
+    if values.peek().is_none() {
+        return format!("    {name} = [{first}],\n");
+    }
+
+    let mut output = format!("    {name} = [\n        {first},\n");
+
+    for value in values {
+        writeln!(output, "        {},", serde_json::to_string(value).unwrap()).unwrap();
+    }
+
+    output.push_str("    ],\n");
+
+    output
+}
+
+pub fn configure(packages: &mut Packages, header: &Header) -> Result<()> {
+    let template_dir = header
+        .template
         .parent()
-        .and_then(|path| path.to_str())
-        .context("Invalid template package")?;
+        .context("Invalid template directory")?;
 
-    let file = config
-        .src
+    let template = header
+        .template
         .file_name()
         .and_then(|name| name.to_str())
         .context("Invalid template filename")?;
 
-    let defines: Vec<_> = config.defines.iter().map(String::as_str).collect();
+    let output_dir = header.output.parent().context("Invalid output directory")?;
 
-    let undefines = cmake::undefines(source, config)?;
-    let undefines: Vec<_> = undefines.iter().map(String::as_str).collect();
+    let output = header
+        .output
+        .file_name()
+        .and_then(|name| name.to_str())
+        .context("Invalid output filename")?;
 
-    writeln!(out, "\ncmake_configure_file(")?;
-    writeln!(out, "    name = {name:?},")?;
-    writeln!(out, "    src = \"//{package}:{file}\",")?;
-    writeln!(out, "    out = {:?},", config.out)?;
+    let name = header
+        .output
+        .file_stem()
+        .and_then(|name| name.to_str())
+        .context("Invalid configuration rule name")?;
 
-    write_list(out, "defines", &defines)?;
-    write_list(out, "undefines", &undefines)?;
+    packages
+        .entry(template_dir.to_owned())
+        .or_default()
+        .export(template);
 
-    writeln!(out, ")")?;
+    let package = packages.entry(output_dir.to_owned()).or_default();
 
-    Ok(format!(":{name}"))
+    package
+        .generated
+        .insert(output.to_owned(), format!(":{name}"));
+
+    package.load(
+        "@cmake_configure_file//:cmake_configure_file.bzl",
+        "cmake_configure_file",
+    );
+
+    let src = format!("//{}:{template}", template_dir.display());
+
+    let mut rule = format!(
+        r#"cmake_configure_file(
+    name = "{name}",
+    src = "{src}",
+    out = "{output}",
+"#
+    );
+
+    rule.push_str(&string_list(
+        "defines",
+        header.defines.iter().map(String::as_str),
+    ));
+
+    rule.push_str(&string_list(
+        "undefines",
+        header.undefines.iter().map(String::as_str),
+    ));
+
+    rule.push(')');
+
+    package.rule(rule);
+
+    Ok(())
 }
 
-pub fn render(
-    package: &str,
-    targets: BTreeMap<&str, Target<'_>>,
-    labels: &BTreeMap<String, String>,
-    mappings: &Mappings,
-    source: &Path,
-    folly: bool,
-) -> Result<String> {
-    let prefix = format!("//{package}:");
+pub fn owner<'a>(packages: &'a Packages, path: &Path) -> Option<&'a Path> {
+    path.parent()?.ancestors().find_map(|directory| {
+        packages
+            .get_key_value(directory)
+            .map(|(package, _)| package.as_path())
+    })
+}
 
-    let configs: Vec<_> = mappings
-        .configure
+pub fn file(packages: &mut Packages, package: &Path, file: &str) -> Result<String> {
+    let name = file
+        .strip_prefix("//:")
+        .or_else(|| file.strip_prefix(':'))
+        .unwrap_or(file);
+
+    if let Some(label) = packages
+        .get(package)
+        .and_then(|package| package.generated.get(name))
+    {
+        return Ok(label.clone());
+    }
+
+    if file.starts_with([':', '@']) || file.starts_with("//") {
+        return Ok(file.to_owned());
+    }
+
+    let path = package.join(file);
+
+    let directory = owner(packages, &path)
+        .with_context(|| format!("Missing package for {}", path.display()))?;
+
+    if directory == package {
+        return Ok(file.to_owned());
+    }
+
+    let directory = directory.to_owned();
+
+    let relative = path
+        .strip_prefix(&directory)?
+        .to_str()
+        .context("Invalid source filename")?;
+
+    packages
+        .get_mut(&directory)
+        .unwrap()
+        .export_to(relative, package);
+
+    Ok(format!("//{}:{relative}", directory.display()))
+}
+
+pub fn targets(builds: &mut Packages, packages: &buck::Packages) -> Result<()> {
+    for directory in packages.keys() {
+        builds.entry(PathBuf::from(directory)).or_default();
+    }
+
+    for (directory, targets) in packages {
+        let directory = Path::new(directory);
+
+        for target in targets {
+            render_target(builds, directory, target)?;
+        }
+    }
+
+    Ok(())
+}
+
+fn render_target(builds: &mut Packages, directory: &Path, target: &Target) -> Result<()> {
+    let kind = match target.rule {
+        Rule::Library => "cc_library",
+        Rule::Binary => "cc_binary",
+        Rule::Test => "cc_test",
+    };
+
+    let mut srcs = Vec::new();
+    let mut hdrs = Vec::new();
+    let mut textual_hdrs = Vec::new();
+
+    for src in &target.srcs {
+        srcs.push(file(builds, directory, src)?);
+    }
+
+    for header in &target.headers {
+        let label = file(builds, directory, header)?;
+
+        if target.rule != Rule::Library {
+            srcs.push(label);
+        } else if header.ends_with("-inl.h") {
+            textual_hdrs.push(label);
+        } else {
+            hdrs.push(label);
+        }
+    }
+
+    let deps = dependencies(directory, &target.deps);
+
+    let mut rule = format!("{kind}(\n    name = \"{}\",\n", target.name);
+
+    rule.push_str(&string_list("srcs", srcs.iter().map(String::as_str)));
+    rule.push_str(&string_list("hdrs", hdrs.iter().map(String::as_str)));
+
+    rule.push_str(&compiler_flags(&target.compiler_flags));
+
+    if (!hdrs.is_empty() || !textual_hdrs.is_empty()) && !directory.as_os_str().is_empty() {
+        writeln!(rule, "    include_prefix = \"{}\",", directory.display()).unwrap();
+    }
+
+    rule.push_str(&string_list(
+        "linkopts",
+        target.linker_flags.iter().map(String::as_str),
+    ));
+
+    rule.push_str(&string_list(
+        "textual_hdrs",
+        textual_hdrs.iter().map(String::as_str),
+    ));
+
+    rule.push_str(&string_list("deps", deps.iter().map(String::as_str)));
+
+    if target.rule == Rule::Library && target.link_whole {
+        rule.push_str("    alwayslink = True,\n");
+    }
+
+    rule.push(')');
+
+    let package = builds.get_mut(directory).unwrap();
+
+    package.load("@rules_cc//cc:defs.bzl", kind);
+    package.rule(rule);
+
+    Ok(())
+}
+
+fn dependencies(directory: &Path, deps: &[String]) -> Vec<String> {
+    let prefix = format!("//{}:", directory.display());
+
+    let mut deps: Vec<_> = deps
         .iter()
-        .filter_map(|(label, config)| label.strip_prefix(&prefix).map(|name| (name, config)))
+        .filter(|dep| !dep.starts_with("//third-party/"))
+        .map(|dep| {
+            if let Some(name) = dep.strip_prefix(&prefix) {
+                format!(":{name}")
+            } else {
+                dep.clone()
+            }
+        })
         .collect();
 
-    let rules: BTreeSet<_> = targets.values().map(|t| t.rule).collect();
+    deps.sort_unstable_by(|a, b| {
+        let rank = |label: &str| match label.as_bytes().first() {
+            Some(b':') => 0,
+            Some(b'/') => 1,
+            _ => 2,
+        };
 
-    let mut out = String::new();
+        rank(a).cmp(&rank(b)).then_with(|| a.cmp(b))
+    });
 
-    if !configs.is_empty() {
-        writeln!(
-            out,
-            "load(\"@cmake_configure_file//:cmake_configure_file.bzl\", \"cmake_configure_file\")"
-        )?;
-    }
+    deps.dedup();
+    deps
+}
 
-    out.push_str("load(\"@rules_cc//cc:defs.bzl\"");
+fn compiler_flags(flags: &[String]) -> String {
+    let flags: Vec<_> = flags
+        .iter()
+        .map(|flag| flag.replace('\\', "\\\\").replace('"', "\\\""))
+        .collect();
 
-    for rule in &rules {
-        write!(out, ", {rule:?}")?;
-    }
-
-    writeln!(out, ")")?;
-
-    if rules.contains("cc_library") {
-        writeln!(
-            out,
-            "\npackage(default_visibility = [\"//visibility:public\"])"
-        )?;
-    }
-
-    let mut generated = BTreeMap::new();
-
-    for (name, config) in configs {
-        ensure!(
-            targets.contains_key(name),
-            "Unknown configuration target {prefix}{name}"
-        );
-
-        let header = write_configure(&mut out, source, config)?;
-
-        ensure!(
-            !targets.contains_key(header.trim_start_matches(':'))
-                && !generated.values().any(|value| value == &header),
-            "Duplicate generated target {header} in //{package}"
-        );
-
-        generated.insert(name, header);
-    }
-    for (name, target) in targets {
-        let mut srcs = target.srcs;
-        let mut headers = target.headers;
-        if let Some(header) = generated.get(name) {
-            let config = &mappings.configure[&format!("{prefix}{name}")];
-            let original = format!("//:{}", config.out);
-
-            let entry = headers
-                .iter_mut()
-                .find(|value| **value == original.as_str())
-                .with_context(|| format!("Missing header {original} in {prefix}{name}"))?;
-
-            *entry = header.as_str();
-        }
-        if target.rule != "cc_library" {
-            srcs.append(&mut headers);
-        }
-        srcs.sort_unstable();
-        srcs.dedup();
-        headers.sort_unstable();
-        headers.dedup();
-        let (textual, hdrs): (Vec<_>, Vec<_>) = headers
-            .into_iter()
-            .partition(|h| h.ends_with("-inl.h") || h.ends_with(".inc"));
-
-        let mut deps = BTreeSet::new();
-        let mut linkopts = target.linker_flags;
-        let overrides = mappings.overrides.get(&format!("{prefix}{name}"));
-        for dep in target.deps {
-            if let Some(mapped) = overrides.and_then(|overrides| overrides.get(dep)) {
-                deps.extend(mapped.iter().cloned());
-                continue;
-            }
-            if let Some(mapped) = mappings.deps.get(dep) {
-                deps.insert(mapped.clone());
-                continue;
-            }
-            if let Some(flag) = mappings.linkopts.get(dep) {
-                if !linkopts.contains(&flag.as_str()) {
-                    linkopts.push(flag.as_str());
-                }
-                continue;
-            }
-
-            let rewritten = mappings
-                .prefixes
-                .iter()
-                .filter(|(from, _)| dep.starts_with(from.as_str()))
-                .max_by_key(|(from, _)| from.len())
-                .map(|(from, to)| format!("{to}{}", &dep[from.len()..]));
-
-            let dep = rewritten.as_deref().unwrap_or(dep);
-
-            if dep.starts_with('@') {
-                deps.insert(dep.to_owned());
-                continue;
-            }
-
-            let full = if dep.starts_with(':') {
-                format!("//{package}{dep}")
-            } else if dep.starts_with("//") {
-                dep.to_owned()
-            } else {
-                eprintln!("{prefix}{name}: omitted unmapped dependency {dep}");
-                continue;
-            };
-
-            let Some(label) = labels.get(&full) else {
-                eprintln!("{prefix}{name}: unresolved dependency {full}");
-                deps.insert(dep.to_owned());
-                continue;
-            };
-
-            deps.insert(match label.strip_prefix(&prefix) {
-                Some(local) => format!(":{local}"),
-                None => label.clone(),
-            });
-        }
-        if folly && target.rule == "cc_test" && !target.has_test_main {
-            let main = "//folly/test/common:test_main";
-            if !labels.contains_key(main) {
-                eprintln!("{prefix}{name}: unresolved dependency {main}");
-            }
-            deps.insert(main.to_owned());
-        }
-
-        writeln!(out, "\n{}(", target.rule)?;
-        writeln!(out, "    name = {name:?},")?;
-        write_list(&mut out, "srcs", &srcs)?;
-        write_list(&mut out, "hdrs", &hdrs)?;
-        write_list(&mut out, "copts", &target.compiler_flags)?;
-        write_list(&mut out, "defines", &target.defines)?;
-        if !package.is_empty() && (!hdrs.is_empty() || !textual.is_empty()) {
-            writeln!(out, "    include_prefix = {package:?},")?;
-        }
-        write_list(&mut out, "linkopts", &linkopts)?;
-        write_list(&mut out, "textual_hdrs", &textual)?;
-        let mut deps: Vec<_> = deps.iter().map(String::as_str).collect();
-
-        deps.sort_unstable_by_key(|&dep| {
-            let (package, target) = dep.split_once(':').unwrap_or((dep, ""));
-            (package, target)
-        });
-
-        write_list(&mut out, "deps", &deps)?;
-        if target.link_whole && target.rule == "cc_library" {
-            writeln!(out, "    alwayslink = True,")?;
-        }
-        writeln!(out, ")")?;
-    }
-    Ok(out)
+    string_list("copts", flags.iter().map(String::as_str))
 }

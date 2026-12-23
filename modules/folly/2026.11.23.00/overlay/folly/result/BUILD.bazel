@@ -20,12 +20,12 @@ cc_library(
     include_prefix = "folly/result",
     deps = [
         ":result",
-        "//folly:cpp_attributes",
         "//folly/coro:coroutine",
         "//folly/coro:error",
         "//folly/lang:must_use_immediately",
         "//folly/result/detail:result_or_unwind",
         "//folly/result/detail:result_promise",
+        "//folly:cpp_attributes",
     ],
 )
 
@@ -39,13 +39,13 @@ cc_library(
         ":rich_error",
         ":rich_error_base",
         ":rich_msg",
-        "//folly:cpp_attributes",
-        "//folly:demangle",
-        "//folly:portability",
         "//folly/debugging/symbolizer:stack_trace",
         "//folly/debugging/symbolizer:symbolizer",
         "//folly/lang:safe_assert",
         "//folly/portability:config",
+        "//folly:cpp_attributes",
+        "//folly:demangle",
+        "//folly:portability",
     ],
 )
 
@@ -73,10 +73,10 @@ cc_library(
     include_prefix = "folly/result",
     deps = [
         ":rich_error_base",
-        "//folly:portability",
-        "//folly:traits",
         "//folly/result/detail:ptr_immortal_exception_storage",
         "//folly/result/detail:rich_error_common",
+        "//folly:portability",
+        "//folly:traits",
     ],
 )
 
@@ -110,15 +110,15 @@ cc_library(
     include_prefix = "folly/result",
     deps = [
         ":rich_error_base",
+        "//folly/lang:align",
+        "//folly/lang:rvalue_reference_wrapper",
+        "//folly/portability:gtest_prod",
         "//folly:exception_wrapper",
         "//folly:expected",
         "//folly:indestructible",
         "//folly:operation_cancelled",
         "//folly:portability",
         "//folly:utility",
-        "//folly/lang:align",
-        "//folly/lang:rvalue_reference_wrapper",
-        "//folly/portability:gtest_prod",
         "@glog",
     ],
 )
@@ -129,10 +129,10 @@ cc_library(
     include_prefix = "folly/result",
     deps = [
         ":rich_error_fwd",
-        "//folly:portability",
         "//folly/lang:exception",
         "//folly/lang:pretty",
         "//folly/result/detail:rich_error_common",
+        "//folly:portability",
     ],
 )
 
@@ -149,17 +149,17 @@ cc_library(
     include_prefix = "folly/result",
     deps = [
         ":rich_error_fwd",
+        "//folly/lang:exception",
+        "//folly/lang:pretty",
+        "//folly/lang:safe_assert",
+        "//folly/lang:switch",
+        "//folly/result/detail:rich_exception_ptr_storage",
         "//folly:cpp_attributes",
         "//folly:demangle",
         "//folly:portability",
         "//folly:traits",
         "//folly:unit",
         "//folly:utility",
-        "//folly/lang:exception",
-        "//folly/lang:pretty",
-        "//folly/lang:safe_assert",
-        "//folly/lang:switch",
-        "//folly/result/detail:rich_exception_ptr_storage",
         "@fmt",
     ],
 )
@@ -171,9 +171,9 @@ cc_library(
     include_prefix = "folly/result",
     deps = [
         ":rich_error_base",
-        "//folly:portability",
         "//folly/lang:exception",
         "//folly/lang:pretty",
+        "//folly:portability",
         "@fmt",
     ],
 )
@@ -190,9 +190,9 @@ cc_library(
     hdrs = ["rich_msg.h"],
     include_prefix = "folly/result",
     deps = [
-        "//folly:utility",
         "//folly/lang:exception",
         "//folly/lang:safe_assert",
+        "//folly:utility",
         "@fmt",
     ],
 )

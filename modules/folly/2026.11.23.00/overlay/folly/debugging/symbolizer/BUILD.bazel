@@ -2,6 +2,36 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 
 package(default_visibility = ["//visibility:public"])
 
+exports_files(
+    [
+        "Dwarf.h",
+        "DwarfCursor.h",
+        "DwarfImpl.h",
+        "DwarfLineNumberVM.h",
+        "DwarfSection.h",
+        "DwarfUtil.h",
+        "Elf-inl.h",
+        "Elf.h",
+        "ElfCache.h",
+        "StackTrace.h",
+        "SymbolCache.h",
+        "SymbolizePrinter.h",
+        "SymbolizedFrame.h",
+        "Symbolizer.h",
+    ],
+    visibility = ["//folly:__pkg__"],
+)
+
+cc_library(
+    name = "dwarf_cursor",
+    hdrs = ["DwarfCursor.h"],
+    include_prefix = "folly/debugging/symbolizer",
+    deps = [
+        "//folly/lang:cstring_view",
+        "//folly:expected",
+    ],
+)
+
 cc_library(
     name = "dwarf",
     srcs = [
@@ -24,26 +54,16 @@ cc_library(
         ":elf",
         ":elf_cache",
         ":symbolized_frame",
-        "//folly:function",
-        "//folly:optional",
-        "//folly:range",
-        "//folly:scope_guard",
-        "//folly:utility",
         "//folly/debugging/symbolizer/detail:dwarf_constants",
         "//folly/lang:checked_math",
         "//folly/lang:safe_assert",
         "//folly/portability:config",
         "//folly/portability:unistd",
-    ],
-)
-
-cc_library(
-    name = "dwarf_cursor",
-    hdrs = ["DwarfCursor.h"],
-    include_prefix = "folly/debugging/symbolizer",
-    deps = [
-        "//folly:expected",
-        "//folly/lang:cstring_view",
+        "//folly:function",
+        "//folly:optional",
+        "//folly:range",
+        "//folly:scope_guard",
+        "//folly:utility",
     ],
 )
 
@@ -54,11 +74,6 @@ cc_library(
     include_prefix = "folly/debugging/symbolizer",
     textual_hdrs = ["Elf-inl.h"],
     deps = [
-        "//folly:conv",
-        "//folly:exception",
-        "//folly:likely",
-        "//folly:range",
-        "//folly:scope_guard",
         "//folly/debugging/symbolizer/detail:signal_safe_libc",
         "//folly/lang:c_string",
         "//folly/lang:cstring_view",
@@ -66,6 +81,11 @@ cc_library(
         "//folly/portability:config",
         "//folly/portability:sys_mman",
         "//folly/portability:unistd",
+        "//folly:conv",
+        "//folly:exception",
+        "//folly:likely",
+        "//folly:range",
+        "//folly:scope_guard",
         "@glog",
     ],
 )
@@ -77,10 +97,6 @@ cc_library(
     include_prefix = "folly/debugging/symbolizer",
     deps = [
         ":elf",
-        "//folly:c_portability",
-        "//folly:optional",
-        "//folly:range",
-        "//folly:scope_guard",
         "//folly/debugging/symbolizer/detail:signal_safe_libc",
         "//folly/hash:hash",
         "//folly/lang:cstring_view",
@@ -88,6 +104,10 @@ cc_library(
         "//folly/memory:reentrant_allocator",
         "//folly/portability:config",
         "//folly/portability:sys_mman",
+        "//folly:c_portability",
+        "//folly:optional",
+        "//folly:range",
+        "//folly:scope_guard",
     ],
 )
 
@@ -103,23 +123,26 @@ cc_library(
 )
 
 cc_library(
-    name = "signal_handler",
-    deps = [":symbolizer"],
-)
-
-cc_library(
     name = "stack_trace",
     srcs = ["StackTrace.cpp"],
     hdrs = ["StackTrace.h"],
     include_prefix = "folly/debugging/symbolizer",
     deps = [
-        "//folly:c_portability",
-        "//folly:portability",
         "//folly/portability:config",
         "//folly/portability:libunwind",
         "//folly/portability:sys_types",
         "//folly/tracing:async_stack",
+        "//folly:c_portability",
+        "//folly:portability",
     ],
+)
+
+cc_library(
+    name = "symbolized_frame",
+    srcs = ["SymbolizedFrame.cpp"],
+    hdrs = ["SymbolizedFrame.h"],
+    include_prefix = "folly/debugging/symbolizer",
+    deps = ["//folly:range"],
 )
 
 cc_library(
@@ -129,26 +152,18 @@ cc_library(
     include_prefix = "folly/debugging/symbolizer",
     deps = [
         ":symbolized_frame",
-        "//folly:indestructible",
-        "//folly:small_vector",
-        "//folly:synchronized",
         "//folly/container:evicting_cache_map",
         "//folly/container:generational_cache_map",
         "//folly/portability:gflags",
+        "//folly:indestructible",
+        "//folly:small_vector",
+        "//folly:synchronized",
     ],
 )
 
 cc_library(
     name = "symbolize_printer",
     deps = [":symbolizer"],
-)
-
-cc_library(
-    name = "symbolized_frame",
-    srcs = ["SymbolizedFrame.cpp"],
-    hdrs = ["SymbolizedFrame.h"],
-    include_prefix = "folly/debugging/symbolizer",
-    deps = ["//folly:range"],
 )
 
 cc_library(
@@ -172,17 +187,6 @@ cc_library(
         ":stack_trace",
         ":symbol_cache",
         ":symbolized_frame",
-        "//folly:demangle",
-        "//folly:fbstring",
-        "//folly:file_util",
-        "//folly:indestructible",
-        "//folly:memory",
-        "//folly:optional",
-        "//folly:portability",
-        "//folly:range",
-        "//folly:scope_guard",
-        "//folly:small_vector",
-        "//folly:string",
         "//folly/debugging/symbolizer/detail:debug",
         "//folly/debugging/symbolizer/detail:signal_safe_libc",
         "//folly/io:iobuf",
@@ -195,6 +199,22 @@ cc_library(
         "//folly/portability:sys_syscall",
         "//folly/portability:unistd",
         "//folly/tracing:async_stack",
+        "//folly:demangle",
+        "//folly:fbstring",
+        "//folly:file_util",
+        "//folly:indestructible",
+        "//folly:memory",
+        "//folly:optional",
+        "//folly:portability",
+        "//folly:range",
+        "//folly:scope_guard",
+        "//folly:small_vector",
+        "//folly:string",
         "@glog",
     ],
+)
+
+cc_library(
+    name = "signal_handler",
+    deps = [":symbolizer"],
 )

@@ -25,18 +25,6 @@ cc_test(
 )
 
 cc_test(
-    name = "ExecutorWithPriorityTest",
-    srcs = ["ExecutorWithPriorityTest.cpp"],
-    deps = [
-        "//folly/executors:cpu_thread_pool_executor",
-        "//folly/executors:executor_with_priority",
-        "//folly/futures:core",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
     name = "FiberIOExecutorTest",
     srcs = ["FiberIOExecutorTest.cpp"],
     deps = [
@@ -48,25 +36,14 @@ cc_test(
 )
 
 cc_test(
-    name = "GlobalCPUExecutorTest",
-    srcs = ["GlobalCPUExecutorTest.cpp"],
+    name = "executor_test",
+    srcs = ["ExecutorTest.cpp"],
     deps = [
-        "//folly/executors:cpu_thread_pool_executor",
-        "//folly/executors:global_executor",
-        "//folly/executors:io_thread_pool_executor",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "GlobalExecutorAssignmentTest",
-    srcs = ["GlobalExecutorAssignmentTest.cpp"],
-    deps = [
-        "//folly:singleton",
-        "//folly/executors:cpu_thread_pool_executor",
-        "//folly/executors:global_executor",
         "//folly/executors:inline_executor",
+        "//folly/executors:manual_executor",
+        "//folly/executors:queued_immediate_executor",
+        "//folly/futures:core",
+        "//folly/io/async:request_context",
         "//folly/portability:gtest",
         "//folly/synchronization:baton",
         "//folly/test/common:test_main",
@@ -91,6 +68,18 @@ cc_test(
 )
 
 cc_test(
+    name = "GlobalCPUExecutorTest",
+    srcs = ["GlobalCPUExecutorTest.cpp"],
+    deps = [
+        "//folly/executors:cpu_thread_pool_executor",
+        "//folly/executors:global_executor",
+        "//folly/executors:io_thread_pool_executor",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
     name = "GlobalIOExecutorTest",
     srcs = ["GlobalCPUExecutorTest.cpp"],
     deps = [
@@ -103,64 +92,32 @@ cc_test(
 )
 
 cc_test(
-    name = "IOThreadPoolDeadlockDetectorObserverTest",
-    srcs = ["IOThreadPoolDeadlockDetectorObserverTest.cpp"],
+    name = "GlobalExecutorAssignmentTest",
+    srcs = ["GlobalExecutorAssignmentTest.cpp"],
     deps = [
-        "//folly/concurrency:deadlock_detector",
-        "//folly/executors:io_thread_pool_deadlock_detector_observer",
-        "//folly/executors:io_thread_pool_executor",
-        "//folly/portability:gtest",
-        "//folly/test/common:test_main",
-        "@fmt",
-        "@glog",
-    ],
-)
-
-cc_library(
-    name = "IOThreadPoolExecutorBaseTestLib",
-    hdrs = ["IOThreadPoolExecutorBaseTestLib.h"],
-    include_prefix = "folly/executors/test",
-    deps = [
-        "//folly:random",
-        "//folly/container:f14_hash",
-        "//folly/executors:io_thread_pool_executor",
-        "//folly/io/async:async_base",
-        "//folly/portability:gtest",
-        "//folly/synchronization:baton",
-        "@fmt",
-        "@glog",
-    ],
-)
-
-cc_test(
-    name = "IOThreadPoolExecutorTest",
-    srcs = ["IOThreadPoolExecutorTest.cpp"],
-    deps = [
-        ":IOThreadPoolExecutorBaseTestLib",
-        "//folly/executors:io_thread_pool_executor",
-        "//folly/synchronization:baton",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "MeteredExecutorTest",
-    srcs = ["MeteredExecutorTest.cpp"],
-    deps = [
-        "//folly:benchmark",
-        "//folly:synchronized",
-        "//folly/coro:blocking_wait",
-        "//folly/coro:task",
         "//folly/executors:cpu_thread_pool_executor",
-        "//folly/executors:metered_executor",
-        "//folly/init:init",
+        "//folly/executors:global_executor",
+        "//folly/executors:inline_executor",
         "//folly/portability:gtest",
         "//folly/synchronization:baton",
-        "//folly/synchronization:latch",
-        "//folly/synchronization:lifo_sem",
-        "//folly/system:hardware_concurrency",
-        "//folly/test:deterministic_schedule",
         "//folly/test/common:test_main",
+        "//folly:singleton",
+    ],
+)
+
+cc_test(
+    name = "SerialExecutorTest",
+    srcs = ["SerialExecutorTest.cpp"],
+    deps = [
+        "//folly/executors:cpu_thread_pool_executor",
+        "//folly/executors:inline_executor",
+        "//folly/executors:serial_executor",
+        "//folly/io/async:request_context",
+        "//folly/portability:gtest",
+        "//folly/synchronization:baton",
+        "//folly/test/common:test_main",
+        "//folly:random",
+        "//folly:scope_guard",
     ],
 )
 
@@ -177,26 +134,9 @@ cc_test(
 )
 
 cc_test(
-    name = "SerialExecutorTest",
-    srcs = ["SerialExecutorTest.cpp"],
-    deps = [
-        "//folly:random",
-        "//folly:scope_guard",
-        "//folly/executors:cpu_thread_pool_executor",
-        "//folly/executors:inline_executor",
-        "//folly/executors:serial_executor",
-        "//folly/io/async:request_context",
-        "//folly/portability:gtest",
-        "//folly/synchronization:baton",
-        "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
     name = "StrandExecutorTest",
     srcs = ["StrandExecutorTest.cpp"],
     deps = [
-        "//folly:cancellation_token",
         "//folly/executors:global_executor",
         "//folly/executors:manual_executor",
         "//folly/executors:strand_executor",
@@ -204,35 +144,7 @@ cc_test(
         "//folly/portability:gtest",
         "//folly/synchronization:baton",
         "//folly/test/common:test_main",
-    ],
-)
-
-cc_test(
-    name = "ThreadPoolExecutorTest",
-    srcs = ["ThreadPoolExecutorTest.cpp"],
-    deps = [
-        "//folly:c_portability",
-        "//folly:default_keep_alive_executor",
-        "//folly:exception",
-        "//folly/container:f14_hash",
-        "//folly/executors:cpu_thread_pool_executor",
-        "//folly/executors:future_executor",
-        "//folly/executors:io_thread_pool_executor",
-        "//folly/executors:thread_pool_executor",
-        "//folly/executors:virtual_executor",
-        "//folly/executors/task_queue:lifo_sem_mpmc_queue",
-        "//folly/executors/task_queue:unbounded_blocking_queue",
-        "//folly/executors/thread_factory:init_thread_factory",
-        "//folly/executors/thread_factory:priority_thread_factory",
-        "//folly/lang:keep",
-        "//folly/portability:gmock",
-        "//folly/portability:gtest",
-        "//folly/portability:pthread",
-        "//folly/portability:sys_resource",
-        "//folly/synchronization:latch",
-        "//folly/synchronization/detail:spin",
-        "//folly/system:thread_id",
-        "//folly/test/common:test_main",
+        "//folly:cancellation_token",
     ],
 )
 
@@ -240,12 +152,12 @@ cc_test(
     name = "ThreadedExecutorTest",
     srcs = ["ThreadedExecutorTest.cpp"],
     deps = [
-        "//folly:conv",
         "//folly/executors:threaded_executor",
         "//folly/futures:core",
         "//folly/gen:base",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+        "//folly:conv",
     ],
 )
 
@@ -277,15 +189,53 @@ cc_test(
 )
 
 cc_test(
-    name = "executor_test",
-    srcs = ["ExecutorTest.cpp"],
+    name = "ExecutorWithPriorityTest",
+    srcs = ["ExecutorWithPriorityTest.cpp"],
     deps = [
-        "//folly/executors:inline_executor",
-        "//folly/executors:manual_executor",
-        "//folly/executors:queued_immediate_executor",
+        "//folly/executors:cpu_thread_pool_executor",
+        "//folly/executors:executor_with_priority",
         "//folly/futures:core",
-        "//folly/io/async:request_context",
         "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "IOThreadPoolDeadlockDetectorObserverTest",
+    srcs = ["IOThreadPoolDeadlockDetectorObserverTest.cpp"],
+    deps = [
+        "//folly/concurrency:deadlock_detector",
+        "//folly/executors:io_thread_pool_deadlock_detector_observer",
+        "//folly/executors:io_thread_pool_executor",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "@fmt",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "IOThreadPoolExecutorBaseTestLib",
+    hdrs = ["IOThreadPoolExecutorBaseTestLib.h"],
+    include_prefix = "folly/executors/test",
+    deps = [
+        "//folly/container:f14_hash",
+        "//folly/executors:io_thread_pool_executor",
+        "//folly/io/async:async_base",
+        "//folly/portability:gtest",
+        "//folly/synchronization:baton",
+        "//folly:random",
+        "@fmt",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "IOThreadPoolExecutorTest",
+    srcs = ["IOThreadPoolExecutorTest.cpp"],
+    deps = [
+        ":IOThreadPoolExecutorBaseTestLib",
+        "//folly/executors:io_thread_pool_executor",
         "//folly/synchronization:baton",
         "//folly/test/common:test_main",
     ],
@@ -295,27 +245,13 @@ cc_test(
     name = "function_scheduler_test",
     srcs = ["FunctionSchedulerTest.cpp"],
     deps = [
-        "//folly:random",
         "//folly/executors:function_scheduler",
         "//folly/portability:gtest",
         "//folly/portability:unistd",
         "//folly/synchronization:baton",
         "//folly/test/common:test_main",
-        "@glog",
-    ],
-)
-
-cc_test(
-    name = "striped_edf_thread_pool_executor_test",
-    srcs = ["StripedEDFThreadPoolExecutorTest.cpp"],
-    deps = [
         "//folly:random",
-        "//folly/executors:edf_thread_pool_executor",
-        "//folly/executors:striped_edf_thread_pool_executor",
-        "//folly/portability:gtest",
-        "//folly/portability:sched",
-        "//folly/portability:unistd",
-        "//folly/test/common:test_main",
+        "@glog",
     ],
 )
 
@@ -326,5 +262,19 @@ cc_test(
         "//folly/executors:threaded_repeating_function_runner",
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "striped_edf_thread_pool_executor_test",
+    srcs = ["StripedEDFThreadPoolExecutorTest.cpp"],
+    deps = [
+        "//folly/executors:edf_thread_pool_executor",
+        "//folly/executors:striped_edf_thread_pool_executor",
+        "//folly/portability:gtest",
+        "//folly/portability:sched",
+        "//folly/portability:unistd",
+        "//folly/test/common:test_main",
+        "//folly:random",
     ],
 )
