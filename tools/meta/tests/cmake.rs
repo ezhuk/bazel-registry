@@ -109,3 +109,57 @@ fn rejects_missing_template() {
 
     assert!(cmake::discover(dir.path(), &config()).is_err());
 }
+
+#[test]
+fn discovers_generated_configuration_header() {
+    let dir = tempdir().unwrap();
+    let source = dir.path();
+
+    fs::create_dir(source.join("example")).unwrap();
+
+    fs::write(
+        source.join("example/CMakeLists.txt"),
+        r#"
+configure_file(
+    example-config.h.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/example/example-config.h
+)
+"#,
+    )
+    .unwrap();
+
+    fs::write(
+        source.join("example/example-config.h.in"),
+        r#"
+#pragma once
+
+#cmakedefine01 HAVE_FEATURE
+#cmakedefine01 HAVE_OTHER_FEATURE
+#define LOGGING_@LOGGING_BACKEND@ 1
+"#,
+    )
+    .unwrap();
+
+    let mut config = config();
+    config.defines.insert("LOGGING_BACKEND=XLOG".to_owned());
+
+    let headers = cmake::discover(source, &config).unwrap();
+
+    assert_eq!(headers.len(), 1);
+
+    let header = &headers[0];
+
+    assert_eq!(header.template, Path::new("example/example-config.h.in"));
+
+    assert_eq!(header.output, Path::new("example/example-config.h"));
+
+    assert_eq!(
+        header.defines,
+        BTreeSet::from(["HAVE_FEATURE".to_owned(), "LOGGING_BACKEND=XLOG".to_owned(),])
+    );
+
+    assert_eq!(
+        header.undefines,
+        BTreeSet::from(["HAVE_OTHER_FEATURE".to_owned()])
+    );
+}

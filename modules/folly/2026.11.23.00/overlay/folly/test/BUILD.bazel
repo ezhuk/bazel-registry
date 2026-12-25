@@ -219,6 +219,20 @@ cc_test(
 )
 
 cc_test(
+    name = "concurrent_b_skip_list_layout_test",
+    srcs = [
+        "ConcurrentBSkipListLayoutTest.cpp",
+        "ConcurrentBSkipListTestKeys.h",
+    ],
+    local_includes = ["../.."],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly:concurrent_b_skip_list",
+    ],
+)
+
+cc_test(
     name = "concurrent_b_skip_list_test",
     srcs = ["ConcurrentBSkipListTest.cpp"],
     deps = [
@@ -1273,6 +1287,22 @@ cc_test(
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
         "//folly:timeout_queue",
+    ],
+)
+
+cc_test(
+    name = "token_bucket_test",
+    srcs = [
+        "TokenBucketTest.cpp",
+        "TokenBucketTest.h",
+    ],
+    local_includes = ["../.."],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly:string",
+        "//folly:token_bucket",
+        "@glog",
     ],
 )
 

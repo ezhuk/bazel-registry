@@ -21,7 +21,7 @@ cargo run --release -- <module> <release> [OPTIONS]
 
 ## Examples
 
-To generate the folly overlay:
+To generate the `folly` overlay:
 
 ```bash
 cargo run --release -- folly 2026.11.23.00
@@ -72,7 +72,7 @@ Dependencies support both shorthand and detailed forms:
 }
 ```
 
-The generator targets Linux x86_64. It evaluates supported BUCK expressions, discovers configuration headers without running CMake, and skips incompatible targets and unit tests declaring headers.
+The tool targets Linux `x86_64` and supports a subset of `BUCK` and `CMake` expressions. It does not execute upstream build scripts or run `CMake` configuration. Generated overlays should be validated with Bazel before publishing a new release.
 
 ## Development
 

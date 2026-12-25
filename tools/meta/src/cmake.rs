@@ -37,6 +37,13 @@ pub fn discover(source: &Path, config: &Config) -> Result<Vec<Header>> {
                 continue;
             };
 
+            let output = output
+                .strip_prefix(directory.join("generated"))
+                .ok()
+                .filter(|path| path.starts_with(directory))
+                .map(Path::to_owned)
+                .unwrap_or(output);
+
             if !matches!(
                 output.extension().and_then(|ext| ext.to_str()),
                 Some("h" | "hh" | "hpp" | "hxx")
@@ -54,17 +61,27 @@ pub fn discover(source: &Path, config: &Config) -> Result<Vec<Header>> {
             let contents = fs::read_to_string(&path)
                 .with_context(|| format!("Failed to read {}", path.display()))?;
 
-            let variables = variables(&contents);
+            let mut undefines = variables(&contents);
+            let mut defines = BTreeSet::new();
 
-            if variables.is_empty() {
+            for define in &config.defines {
+                let name = define
+                    .split_once('=')
+                    .map_or(define.as_str(), |(name, _)| name);
+
+                if undefines.remove(name)
+                    || contents.contains(&format!("@{name}@"))
+                    || contents.contains(&format!("${{{name}}}"))
+                {
+                    defines.insert(define.clone());
+                }
+            }
+
+            if defines.is_empty() && undefines.is_empty() {
                 continue;
             }
 
-            known.extend(variables.iter().cloned());
-
-            let (defines, undefines) = variables
-                .into_iter()
-                .partition(|name| config.defines.contains(name));
+            known.extend(defines.iter().cloned());
 
             headers.push(Header {
                 template,

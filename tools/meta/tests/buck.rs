@@ -546,3 +546,167 @@ fb_dirsync_cpp_library(
         ["-O2", "-DEXAMPLE_NAMESPACE=optimized"]
     );
 }
+
+#[test]
+fn recognizes_cpp_rules() {
+    let ast = ast(r#"
+cpp_library(name = "library")
+cxx_library(name = "native_library")
+fb_dirsync_cpp_library(name = "dirsync_library")
+fizz_cpp_library(name = "client")
+fizz_cxx_library(name = "server")
+fizz_cpp_binary(name = "tool")
+fizz_cxx_binary(name = "native_tool")
+fizz_cpp_unittest(name = "client_test")
+fizz_cxx_test(name = "server_test")
+proxygen_cpp_library(name = "http")
+mvfst_cpp_unittest(name = "transport_test")
+python_library(name = "python")
+rust_library(name = "rust")
+"#);
+
+    let targets = buck::targets(&ast, "example");
+
+    let rules: Vec<_> = targets
+        .iter()
+        .map(|target| (target.name.as_str(), target.rule))
+        .collect();
+
+    assert_eq!(
+        rules,
+        [
+            ("library", Rule::Library),
+            ("native_library", Rule::Library),
+            ("dirsync_library", Rule::Library),
+            ("client", Rule::Library),
+            ("server", Rule::Library),
+            ("tool", Rule::Binary),
+            ("native_tool", Rule::Binary),
+            ("client_test", Rule::Test),
+            ("server_test", Rule::Test),
+            ("http", Rule::Library),
+            ("transport_test", Rule::Test),
+        ]
+    );
+}
+
+#[test]
+fn skips_multiple_variants() {
+    let ast = ast(r#"
+example_multi_cpp_unittest(
+    name = "example_test",
+    suffixes_and_constraints = [
+        ("_default", []),
+        ("_other", []),
+    ],
+    srcs = ["ExampleTest.cpp"],
+)
+
+example_cpp_library(
+    name = "example",
+    headers = ["Example.h"],
+)
+"#);
+
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 1);
+    assert_eq!(targets[0].name, "example");
+}
+
+#[test]
+fn generated_headers() {
+    let ast = ast(r#"
+HEADERS = select({
+    "DEFAULT": select({
+        "DEFAULT": {
+            "example-config.h": "//:example-config.h",
+            "version.h": ":version.h",
+        },
+    }),
+})
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(
+        evaluator.headers(evaluator.variable("HEADERS").unwrap()),
+        Some(vec!["//:example-config.h", ":version.h"])
+    );
+}
+
+#[test]
+fn external_dependencies() {
+    let ast = ast(r#"
+example_cpp_library(
+    name = "example",
+    deps = [":config"],
+    external_deps = [
+        ("libsodium", None, "sodium"),
+        "fmt",
+    ],
+    exported_external_deps = select({
+        "DEFAULT": [
+            ("openssl", None, "crypto"),
+        ],
+        "ovr_config//os:windows": [],
+    }),
+)
+"#);
+
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 1);
+    assert_eq!(
+        targets[0].deps,
+        [
+            ":config",
+            "//third-party/libsodium:sodium",
+            "//third-party/fmt:fmt",
+            "//third-party/openssl:crypto",
+        ]
+    );
+}
+
+#[test]
+fn unsupported_external_dependencies() {
+    let ast = ast(r#"
+DEPS = [
+    ("example", None),
+]
+"#);
+
+    let evaluator = Evaluator::new(&ast);
+
+    assert_eq!(
+        evaluator.external_deps(evaluator.variable("DEPS").unwrap()),
+        None
+    );
+}
+
+#[test]
+fn default_variant_with_glob() {
+    let ast = ast(r#"
+example_multi_cpp_unittest(
+    name = "example_test",
+    srcs = glob(["*.cpp"]),
+    suffixes_and_constraints = [
+        ("", []),
+        ("_other", ["//constraints:other"]),
+    ],
+    deps = [":library"],
+)
+"#);
+
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 1);
+
+    let target = &targets[0];
+
+    assert_eq!(target.name, "example_test");
+    assert_eq!(target.rule, Rule::Test);
+    assert_eq!(target.srcs_glob, Some(vec!["*.cpp".to_owned()]));
+    assert!(target.srcs.is_empty());
+    assert_eq!(target.deps, [":library"]);
+}

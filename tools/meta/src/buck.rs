@@ -59,10 +59,13 @@ pub enum Rule {
 
 impl Rule {
     fn from_name(name: &str) -> Option<Self> {
-        match name {
-            "cpp_library" | "fb_dirsync_cpp_library" => Some(Self::Library),
-            "fb_dirsync_cpp_binary" => Some(Self::Binary),
-            "fb_dirsync_cpp_unittest" => Some(Self::Test),
+        let (prefix, kind) = name.rsplit_once('_')?;
+        let language = prefix.rsplit('_').next()?;
+
+        match (language, kind) {
+            ("cpp" | "cxx", "library") => Some(Self::Library),
+            ("cpp" | "cxx", "binary") => Some(Self::Binary),
+            ("cpp" | "cxx", "unittest" | "test") => Some(Self::Test),
             _ => None,
         }
     }
@@ -73,6 +76,7 @@ pub struct Target {
     pub rule: Rule,
     pub name: String,
     pub srcs: Vec<String>,
+    pub srcs_glob: Option<Vec<String>>,
     pub headers: Vec<String>,
     pub deps: Vec<String>,
     pub compiler_flags: Vec<String>,
@@ -228,6 +232,41 @@ impl<'a> Evaluator<'a> {
         Some(values)
     }
 
+    pub fn external_deps(&self, expr: &'a AstExpr) -> Option<Vec<String>> {
+        let expr = self.resolve(expr, 0)?;
+
+        let Expr::List(items) = &expr.node else {
+            return None;
+        };
+
+        let mut deps = Vec::with_capacity(items.len());
+
+        for item in items {
+            let item = self.resolve(item, 0)?;
+
+            let (package, target) = match &item.node {
+                Expr::Tuple(values) => {
+                    let [package, _, target] = values.as_slice() else {
+                        return None;
+                    };
+
+                    (self.string(package)?, self.string(target)?)
+                }
+
+                Expr::Literal(AstLiteral::String(value)) => {
+                    let name = value.node.as_str();
+                    (name, name)
+                }
+
+                _ => return None,
+            };
+
+            deps.push(format!("//third-party/{package}:{target}"));
+        }
+
+        Some(deps)
+    }
+
     pub fn headers(&self, expr: &'a AstExpr) -> Option<Vec<&'a str>> {
         let expr = self.resolve(expr, 0)?;
 
@@ -241,7 +280,12 @@ impl<'a> Evaluator<'a> {
             let name = self.string(key)?;
             let path = self.string(value)?;
 
-            if name != path {
+            let file = path
+                .strip_prefix("//:")
+                .or_else(|| path.strip_prefix(':'))
+                .unwrap_or(path);
+
+            if name != file {
                 return None;
             }
 
@@ -430,6 +474,57 @@ impl<'a> Evaluator<'a> {
 
         Some(())
     }
+
+    pub fn glob(&self, expr: &'a AstExpr) -> Option<Vec<String>> {
+        let Expr::Call(function, args) = &expr.node else {
+            return None;
+        };
+
+        if !matches!(
+            &function.node,
+            Expr::Identifier(ident) if ident.node.ident == "glob"
+        ) {
+            return None;
+        }
+
+        let [arg] = args.args.as_slice() else {
+            return None;
+        };
+
+        let Argument::Positional(patterns) = &arg.node else {
+            return None;
+        };
+
+        Some(
+            self.strings(patterns)?
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
+        )
+    }
+
+    pub fn has_default_variant(&self, expr: &'a AstExpr) -> bool {
+        let Some(expr) = self.resolve(expr, 0) else {
+            return false;
+        };
+
+        let Expr::List(variants) = &expr.node else {
+            return false;
+        };
+
+        variants.iter().any(|variant| {
+            let Expr::Tuple(items) = &variant.node else {
+                return false;
+            };
+
+            let [suffix, constraints] = items.as_slice() else {
+                return false;
+            };
+
+            self.string(suffix) == Some("")
+                && self.strings(constraints).is_some_and(|v| v.is_empty())
+        })
+    }
 }
 
 pub fn targets(ast: &AstModule, package: &str) -> Vec<Target> {
@@ -463,6 +558,13 @@ pub fn targets(ast: &AstModule, package: &str) -> Vec<Target> {
             continue;
         };
 
+        if let Some(variants) = named_arg(args, "suffixes_and_constraints")
+            && !evaluator.has_default_variant(variants)
+        {
+            eprintln!("Skipping //{package}: {name} without a default variant");
+            continue;
+        }
+
         let Some(name) = named_arg(args, "name").and_then(|expr| evaluator.string(expr)) else {
             eprintln!("Skipping //{package}: {name} without a supported name");
             continue;
@@ -479,6 +581,7 @@ pub fn targets(ast: &AstModule, package: &str) -> Vec<Target> {
             rule,
             name: name.to_owned(),
             srcs: Vec::new(),
+            srcs_glob: None,
             headers: Vec::new(),
             deps: Vec::new(),
             compiler_flags: Vec::new(),
@@ -497,7 +600,14 @@ pub fn targets(ast: &AstModule, package: &str) -> Vec<Target> {
             let key = key.node.as_str();
 
             let (dest, values) = match key {
-                "srcs" => (&mut target.srcs, evaluator.strings(expr)),
+                "srcs" => {
+                    if let Some(patterns) = evaluator.glob(expr) {
+                        target.srcs_glob = Some(patterns);
+                        continue;
+                    }
+
+                    (&mut target.srcs, evaluator.strings(expr))
+                }
 
                 "headers" | "exported_headers" | "hdrs" => {
                     (&mut target.headers, evaluator.headers(expr))
@@ -505,6 +615,16 @@ pub fn targets(ast: &AstModule, package: &str) -> Vec<Target> {
 
                 "deps" | "exported_deps" | "cxx_deps" | "cxx_exported_deps" => {
                     (&mut target.deps, evaluator.strings(expr))
+                }
+
+                "external_deps" | "exported_external_deps" => {
+                    if let Some(deps) = evaluator.external_deps(expr) {
+                        target.deps.extend(deps);
+                    } else {
+                        eprintln!("//{package}:{name}: {key} = {}", expr.node);
+                    }
+
+                    continue;
                 }
 
                 "compiler_flags" | "preprocessor_flags" => {

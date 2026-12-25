@@ -1,6 +1,7 @@
 use crate::buck::{Packages, Rule, Target};
 use crate::config::Config;
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 pub fn normalize<'a>(package: &str, label: &'a str) -> Cow<'a, str> {
     if label.starts_with(':') {
@@ -17,14 +18,6 @@ pub fn normalize<'a>(package: &str, label: &'a str) -> Cow<'a, str> {
     }
 
     label.into()
-}
-
-pub fn filter(packages: &mut Packages) {
-    packages.retain(|_, targets| {
-        targets.retain(|target| target.rule != Rule::Test || target.headers.is_empty());
-
-        !targets.is_empty()
-    });
 }
 
 fn linkopt(label: &str) -> Option<&'static str> {
@@ -64,6 +57,22 @@ fn external(label: &str, config: &Config) -> Option<String> {
         .then(|| format!("@{module}"))
 }
 
+fn repository(label: &str, config: &Config, packages: &BTreeSet<String>) -> Option<String> {
+    let path = label.strip_prefix("//")?;
+    let (package, _) = path.split_once(':')?;
+
+    if packages.contains(package) {
+        return None;
+    }
+
+    let module = package.split('/').next()?;
+
+    config
+        .dependencies
+        .contains_key(module)
+        .then(|| format!("@{module}{label}"))
+}
+
 fn bazel_label(module: &str, target: &str) -> String {
     if module == target {
         format!("@{module}")
@@ -72,7 +81,12 @@ fn bazel_label(module: &str, target: &str) -> String {
     }
 }
 
-pub fn dependencies(package: &str, target: &mut Target, config: &Config) {
+pub fn dependencies(
+    package: &str,
+    target: &mut Target,
+    config: &Config,
+    packages: &BTreeSet<String>,
+) {
     target.deps.retain_mut(|dep| {
         let label = normalize(package, dep);
 
@@ -84,7 +98,9 @@ pub fn dependencies(package: &str, target: &mut Target, config: &Config) {
             return false;
         }
 
-        if let Some(mapped) = external(&label, config) {
+        if let Some(mapped) =
+            external(&label, config).or_else(|| repository(&label, config, packages))
+        {
             *dep = mapped;
         } else if label != dep.as_str() {
             *dep = label.into_owned();
@@ -95,28 +111,41 @@ pub fn dependencies(package: &str, target: &mut Target, config: &Config) {
 }
 
 pub fn test_main(packages: &Packages) -> Option<String> {
-    let mut candidates = packages.iter().filter_map(|(package, targets)| {
+    let mut candidates = packages.iter().filter(|(_, targets)| {
         targets
             .iter()
             .any(|target| target.rule == Rule::Library && target.name == "test_main")
-            .then(|| format!("//{package}:test_main"))
     });
 
-    let main = candidates.next()?;
+    let (package, _) = candidates.next()?;
 
     if candidates.next().is_some() {
         return None;
     }
 
-    Some(main)
+    Some(format!("//{package}:test_main"))
 }
 
-pub fn apply_test_main(target: &mut Target, default: Option<&str>) {
+pub fn apply_test_main(target: &mut Target, default: Option<&str>, config: &Config) {
     if target.rule != Rule::Test {
         return;
     }
 
-    if let Some(main) = target.test_main.as_deref().or(default)
+    if target.deps.iter().any(|dep| {
+        matches!(
+            dep.rsplit(':').next(),
+            Some("test_main" | "gtest_main" | "gmock_main")
+        )
+    }) {
+        return;
+    }
+
+    let fallback = config
+        .dependencies
+        .contains_key("googletest")
+        .then_some("@googletest//:gtest_main");
+
+    if let Some(main) = target.test_main.as_deref().or(default).or(fallback)
         && !main.is_empty()
         && !target.deps.iter().any(|dep| dep == main)
     {

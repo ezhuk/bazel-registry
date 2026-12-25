@@ -215,10 +215,12 @@ pub fn configure(packages: &mut Packages, header: &Header) -> Result<()> {
         .and_then(|name| name.to_str())
         .context("Invalid configuration rule name")?;
 
-    packages
-        .entry(template_dir.to_owned())
-        .or_default()
-        .export(template);
+    if template_dir != output_dir {
+        packages
+            .entry(template_dir.to_owned())
+            .or_default()
+            .export(template);
+    }
 
     let package = packages.entry(output_dir.to_owned()).or_default();
 
@@ -231,7 +233,11 @@ pub fn configure(packages: &mut Packages, header: &Header) -> Result<()> {
         "cmake_configure_file",
     );
 
-    let src = format!("//{}:{template}", template_dir.display());
+    let src = if template_dir == output_dir {
+        template.to_owned()
+    } else {
+        format!("//{}:{template}", template_dir.display())
+    };
 
     let mut rule = format!(
         r#"cmake_configure_file(
@@ -354,13 +360,34 @@ fn render_target(builds: &mut Packages, directory: &Path, target: &Target) -> Re
 
     let mut rule = format!("{kind}(\n    name = \"{}\",\n", target.name);
 
-    rule.push_str(&string_list("srcs", srcs.iter().map(String::as_str)));
+    if let Some(patterns) = &target.srcs_glob {
+        let patterns = serde_json::to_string(patterns)?;
+
+        if srcs.is_empty() {
+            writeln!(rule, "    srcs = glob({patterns}),")?;
+        } else {
+            let files = serde_json::to_string(&srcs)?;
+            writeln!(rule, "    srcs = glob({patterns}) + {files},")?;
+        }
+    } else {
+        rule.push_str(&string_list("srcs", srcs.iter().map(String::as_str)));
+    }
     rule.push_str(&string_list("hdrs", hdrs.iter().map(String::as_str)));
 
     rule.push_str(&compiler_flags(&target.compiler_flags));
 
     if (!hdrs.is_empty() || !textual_hdrs.is_empty()) && !directory.as_os_str().is_empty() {
         writeln!(rule, "    include_prefix = \"{}\",", directory.display()).unwrap();
+    }
+
+    if target.rule != Rule::Library && !target.headers.is_empty() {
+        let root = if directory.as_os_str().is_empty() {
+            PathBuf::from(".")
+        } else {
+            directory.components().map(|_| "..").collect()
+        };
+
+        writeln!(rule, "    local_includes = [\"{}\"],", root.display()).unwrap();
     }
 
     rule.push_str(&string_list(

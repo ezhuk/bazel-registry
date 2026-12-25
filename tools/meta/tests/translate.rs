@@ -2,6 +2,7 @@ use meta::config::Config;
 use meta::translate::{dependencies, normalize};
 use meta::{buck, translate};
 use starlark_syntax::syntax::{AstModule, Dialect};
+use std::collections::BTreeSet;
 
 fn config() -> Config {
     serde_json::from_str(
@@ -15,7 +16,9 @@ fn config() -> Config {
             },
             "dependencies": {
                 "fmt": "1.0.0",
+                "folly": "1.0.0",
                 "boost.regex": "1.0.0",
+                "googletest": "1.0.0",
                 "openssl": "1.0.0",
                 "xxhash": "1.0.0",
                 "libevent": {
@@ -86,7 +89,7 @@ cpp_library(
     let mut targets = buck::targets(&ast, "example");
     let target = &mut targets[0];
 
-    dependencies("example", target, &config());
+    dependencies("example", target, &config(), &BTreeSet::new());
 
     assert_eq!(target.deps, ["//example:config", "@fmt"]);
     assert_eq!(target.linker_flags, ["-pthread", "-ldl", "-lrt"]);
@@ -112,7 +115,7 @@ cpp_library(
     let mut targets = buck::targets(&ast, "example");
     let target = &mut targets[0];
 
-    dependencies("example", target, &config());
+    dependencies("example", target, &config(), &BTreeSet::new());
 
     assert_eq!(
         target.deps,
@@ -160,7 +163,7 @@ fb_dirsync_cpp_binary(
     let targets = packages.get_mut("example/testing").unwrap();
 
     for target in targets.iter_mut() {
-        translate::apply_test_main(target, main.as_deref());
+        translate::apply_test_main(target, main.as_deref(), &config());
     }
 
     assert!(targets[0].deps.is_empty());
@@ -181,7 +184,7 @@ fb_dirsync_cpp_unittest(
     let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
     let mut targets = buck::targets(&ast, "example");
 
-    translate::apply_test_main(&mut targets[0], Some("//testing:test_main"));
+    translate::apply_test_main(&mut targets[0], Some("//testing:test_main"), &config());
 
     assert_eq!(targets[0].deps, ["//testing:custom_main"]);
 }
@@ -205,4 +208,165 @@ fb_dirsync_cpp_library(
     packages.insert("second".to_owned(), buck::targets(&ast, "second"));
 
     assert!(translate::test_main(&packages).is_none());
+}
+
+#[test]
+fn repository_dependencies() {
+    let source = r#"
+cpp_library(
+    name = "example",
+    deps = [
+        ":config",
+        "fbsource//xplat/fizz/client:protocol",
+        "fbsource//xplat/folly:benchmark",
+        "fbsource//xplat/folly/io:iobuf",
+        "//folly/lang:bits",
+        "//unknown:target",
+    ],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let mut targets = buck::targets(&ast, "fizz");
+    let target = &mut targets[0];
+
+    let packages = BTreeSet::from(["fizz".to_owned(), "fizz/client".to_owned()]);
+
+    dependencies("fizz", target, &config(), &packages);
+
+    assert_eq!(
+        target.deps,
+        [
+            "//fizz:config",
+            "//fizz/client:protocol",
+            "@folly//folly:benchmark",
+            "@folly//folly/io:iobuf",
+            "@folly//folly/lang:bits",
+            "//unknown:target",
+        ]
+    );
+}
+
+#[test]
+fn prefers_local_packages() {
+    let source = r#"
+cpp_library(
+    name = "example",
+    deps = ["//folly/io:iobuf"],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let mut targets = buck::targets(&ast, "example");
+    let target = &mut targets[0];
+
+    let packages = BTreeSet::from(["folly/io".to_owned()]);
+
+    dependencies("example", target, &config(), &packages);
+
+    assert_eq!(target.deps, ["//folly/io:iobuf"]);
+}
+
+#[test]
+fn discovers_googletest_main() {
+    let source = r#"
+example_cpp_unittest(
+    name = "example_test",
+    srcs = ["ExampleTest.cpp"],
+    deps = [
+        "fbsource//xplat/folly/portability:gmock",
+        "fbsource//xplat/folly/portability:gtest",
+    ],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let mut targets = buck::targets(&ast, "example");
+
+    translate::apply_test_main(&mut targets[0], None, &config());
+
+    assert_eq!(
+        targets[0].deps,
+        [
+            "fbsource//xplat/folly/portability:gmock",
+            "fbsource//xplat/folly/portability:gtest",
+            "@googletest//:gtest_main",
+        ]
+    );
+}
+
+#[test]
+fn prefers_repository_test_main() {
+    let source = r#"
+example_cpp_unittest(
+    name = "example_test",
+    srcs = ["ExampleTest.cpp"],
+    deps = ["//testing:gtest"],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let mut targets = buck::targets(&ast, "example");
+
+    translate::apply_test_main(&mut targets[0], Some("//testing:test_main"), &config());
+
+    assert_eq!(targets[0].deps, ["//testing:gtest", "//testing:test_main"]);
+}
+
+#[test]
+fn respects_disabled_test_main() {
+    let source = r#"
+example_cpp_unittest(
+    name = "example_test",
+    srcs = ["ExampleTest.cpp"],
+    test_main = "",
+    deps = ["//testing:gtest"],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let mut targets = buck::targets(&ast, "example");
+
+    translate::apply_test_main(&mut targets[0], None, &config());
+
+    assert_eq!(targets[0].deps, ["//testing:gtest"]);
+}
+
+#[test]
+fn implicit_googletest_main() {
+    let source = r#"
+example_cpp_unittest(
+    name = "example_test",
+    srcs = ["ExampleTest.cpp"],
+    deps = [":library"],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let mut targets = buck::targets(&ast, "example");
+
+    translate::apply_test_main(&mut targets[0], None, &config());
+
+    assert_eq!(targets[0].deps, [":library", "@googletest//:gtest_main"]);
+}
+
+#[test]
+fn no_test_main_without_googletest() {
+    let source = r#"
+example_cpp_unittest(
+    name = "example_test",
+    srcs = ["ExampleTest.cpp"],
+    deps = [":library"],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let mut targets = buck::targets(&ast, "example");
+
+    let mut config = config();
+    config.dependencies.remove("googletest");
+
+    translate::apply_test_main(&mut targets[0], None, &config);
+
+    assert_eq!(targets[0].deps, [":library"]);
 }

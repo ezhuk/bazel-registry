@@ -36,6 +36,27 @@ cc_test(
     ],
 )
 
+cc_test(
+    name = "atomic_shared_ptr_test",
+    srcs = [
+        "AtomicSharedPtrTest.cpp",
+        "AtomicSharedPtrCounted.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        "//folly/concurrency:atomic_shared_ptr",
+        "//folly/portability:config",
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/synchronization/detail:atomic_utils",
+        "//folly/test/common:test_main",
+        "//folly/test:deterministic_schedule",
+        "//folly:portability",
+        "//folly:traits",
+        "@glog",
+    ],
+)
+
 cc_binary(
     name = "atomic_shared_ptr_performance",
     srcs = ["AtomicSharedPtrPerformance.cpp"],
