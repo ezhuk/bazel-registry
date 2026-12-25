@@ -25,8 +25,7 @@ pub fn run(args: Args) -> Result<()> {
     let headers = cmake::discover(&archive.source, &config)?;
     let mut packages = buck::discover(&archive.source, &config.exclude)?;
 
-    translate::filter(&mut packages);
-
+    let local_packages = packages.keys().cloned().collect::<BTreeSet<_>>();
     let test_main = translate::test_main(&packages);
 
     let mut labels = BTreeSet::new();
@@ -38,8 +37,8 @@ pub fn run(args: Args) -> Result<()> {
 
     for (package, targets) in &mut packages {
         for target in targets {
-            translate::apply_test_main(target, test_main.as_deref());
-            translate::dependencies(package, target, &config);
+            translate::apply_test_main(target, test_main.as_deref(), &config);
+            translate::dependencies(package, target, &config, &local_packages);
 
             let label = format!("//{package}:{}", target.name);
 

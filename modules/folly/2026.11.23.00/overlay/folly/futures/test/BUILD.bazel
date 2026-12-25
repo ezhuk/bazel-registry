@@ -255,6 +255,20 @@ cc_test(
 )
 
 cc_test(
+    name = "then_compile_test",
+    srcs = [
+        "ThenCompileTest.cpp",
+        "ThenCompileTest.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        "//folly/futures:core",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+    ],
+)
+
+cc_test(
     name = "then_test",
     srcs = ["ThenTest.cpp"],
     deps = [

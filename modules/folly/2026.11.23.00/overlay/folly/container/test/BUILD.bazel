@@ -535,6 +535,25 @@ cc_test(
 )
 
 cc_test(
+    name = "fbvector_test",
+    srcs = [
+        "FBVectorTest.cpp",
+        "FBVectorTests.cpp.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        "//folly/container:irange",
+        "//folly/portability:gtest",
+        "//folly/test/common:test_main",
+        "//folly/test:fbvector_test_util",
+        "//folly:fbstring",
+        "//folly:fbvector",
+        "//folly:random",
+        "//folly:traits",
+    ],
+)
+
+cc_test(
     name = "map_util_test",
     srcs = ["MapUtilTest.cpp"],
     deps = [

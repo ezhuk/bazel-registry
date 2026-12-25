@@ -1,0 +1,64 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "mocks",
+    hdrs = ["Mocks.h"],
+    include_prefix = "fizz/crypto/aead/test",
+    deps = [
+        "//fizz/crypto/aead:aead",
+        "@folly//folly/portability:gmock",
+    ],
+)
+
+cc_library(
+    name = "data",
+    hdrs = ["Data.h"],
+    include_prefix = "fizz/crypto/aead/test",
+    deps = ["//fizz/record:record"],
+)
+
+cc_library(
+    name = "test_util",
+    srcs = ["TestUtil.cpp"],
+    hdrs = ["TestUtil.h"],
+    include_prefix = "fizz/crypto/aead/test",
+    deps = [
+        "//fizz/crypto/aead:iobuf",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:memory",
+        "@folly//folly:string",
+    ],
+)
+
+cc_test(
+    name = "util_test",
+    srcs = ["IOBufUtilTest.cpp"],
+    deps = [
+        "//fizz/crypto/aead:iobuf",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gtest",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "crypto_util_test",
+    srcs = ["CryptoUtilTest.cpp"],
+    deps = [
+        "//fizz/crypto/aead:cryptoutil",
+        "@folly//folly/portability:gtest",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_binary(
+    name = "crypto_util_bench",
+    srcs = ["CryptoUtilBench.cpp"],
+    deps = [
+        "//fizz/crypto/aead:cryptoutil",
+        "@folly//folly/init:init",
+        "@folly//folly:benchmark",
+    ],
+)

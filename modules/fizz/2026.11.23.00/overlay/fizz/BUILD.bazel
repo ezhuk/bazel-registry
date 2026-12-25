@@ -1,0 +1,23 @@
+load("@cmake_configure_file//:cmake_configure_file.bzl", "cmake_configure_file")
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cmake_configure_file(
+    name = "fizz-config",
+    src = "fizz-config.h.in",
+    out = "fizz-config.h",
+    defines = [
+        "FIZZ_CERTIFICATE_USE_OPENSSL_CERT",
+        "FIZZ_HAVE_LIBAEGIS",
+        "FIZZ_HAVE_SODIUM",
+        "FIZZ_LOGGING_BACKEND=GLOG",
+    ],
+    undefines = ["FIZZ_HAVE_OQS"],
+)
+
+cc_library(
+    name = "config",
+    hdrs = [":fizz-config"],
+    include_prefix = "fizz",
+)

@@ -532,3 +532,124 @@ cc_test(
 "#
     );
 }
+
+#[test]
+fn renders_binary_with_headers() {
+    let source = r#"
+example_cpp_binary(
+    name = "tool",
+    srcs = ["Main.cpp"],
+    headers = [
+        "Commands.h",
+        "Options.h",
+    ],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+
+    let packages = buck::Packages::from([(
+        "example/tool".to_owned(),
+        buck::targets(&ast, "example/tool"),
+    )]);
+
+    let mut builds = bazel::Packages::new();
+
+    bazel::targets(&mut builds, &packages).unwrap();
+
+    assert_eq!(
+        builds[Path::new("example/tool")].render(),
+        r#"load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_binary(
+    name = "tool",
+    srcs = [
+        "Main.cpp",
+        "Commands.h",
+        "Options.h",
+    ],
+    local_includes = ["../.."],
+)
+"#
+    );
+}
+
+#[test]
+fn renders_glob() {
+    let source = r#"
+example_cpp_unittest(
+    name = "example_test",
+    srcs = glob(["*.cpp"]),
+    deps = [":library"],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+
+    let packages = buck::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
+
+    let mut builds = bazel::Packages::new();
+
+    bazel::targets(&mut builds, &packages).unwrap();
+
+    assert_eq!(
+        builds[Path::new("example")].render(),
+        r#"load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "example_test",
+    srcs = glob(["*.cpp"]),
+    deps = [":library"],
+)
+"#
+    );
+}
+
+#[test]
+fn renders_test_with_headers() {
+    let source = r#"
+example_cpp_unittest(
+    name = "example_test",
+    srcs = ["ExampleTest.cpp"],
+    headers = [
+        "ExampleTest.h",
+        "TestUtil.h",
+    ],
+    deps = [":library"],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+
+    let packages = buck::Packages::from([(
+        "example/detail/test".to_owned(),
+        buck::targets(&ast, "example/detail/test"),
+    )]);
+
+    let mut builds = bazel::Packages::new();
+
+    bazel::targets(&mut builds, &packages).unwrap();
+
+    assert_eq!(
+        builds[Path::new("example/detail/test")].render(),
+        r#"load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "example_test",
+    srcs = [
+        "ExampleTest.cpp",
+        "ExampleTest.h",
+        "TestUtil.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [":library"],
+)
+"#
+    );
+}

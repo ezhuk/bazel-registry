@@ -497,6 +497,31 @@ cc_binary(
     ],
 )
 
+cc_test(
+    name = "request_context_test",
+    srcs = [
+        "RequestContextTest.cpp",
+        "RequestContextHelper.h",
+    ],
+    local_includes = ["../../../.."],
+    deps = [
+        "//folly/container:enumerate",
+        "//folly/io/async:async_base",
+        "//folly/io/async:request_context",
+        "//folly/lang:new",
+        "//folly/portability:gtest",
+        "//folly/synchronization/test:barrier",
+        "//folly/synchronization:call_once",
+        "//folly/synchronization:relaxed_atomic",
+        "//folly/system:thread_name",
+        "//folly/test/common:test_main",
+        "//folly:memory",
+        "//folly:scope_guard",
+        "//folly:singleton",
+        "@fmt",
+    ],
+)
+
 cc_library(
     name = "scoped_bound_port",
     srcs = ["ScopedBoundPort.cpp"],
