@@ -507,7 +507,9 @@ pub fn targets(ast: &AstModule, package: &str) -> Vec<Target> {
                     (&mut target.deps, evaluator.strings(expr))
                 }
 
-                "compiler_flags" => (&mut target.compiler_flags, evaluator.strings(expr)),
+                "compiler_flags" | "preprocessor_flags" => {
+                    (&mut target.compiler_flags, evaluator.strings(expr))
+                }
 
                 "linker_flags" | "exported_linker_flags" => {
                     (&mut target.linker_flags, evaluator.strings(expr))

@@ -114,6 +114,7 @@ cc_library(
         "StreamHandlerFactory.h",
         "xlog.h",
     ],
+    copts = ["-DFOLLY_XLOG_SUPPORT_BUCK2"],
     include_prefix = "folly/logging",
     deps = [
         ":log_handler",

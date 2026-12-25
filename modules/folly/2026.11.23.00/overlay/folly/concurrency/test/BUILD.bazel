@@ -90,6 +90,7 @@ cc_test(
 cc_test(
     name = "concurrent_hash_map_stress_test_no_simd",
     srcs = ["ConcurrentHashMapStressTest.cpp"],
+    copts = ["-DFOLLY_F14_FORCE_FALLBACK=1"],
     deps = [
         "//folly/concurrency:concurrent_hash_map",
         "//folly/portability:gtest",
@@ -103,6 +104,7 @@ cc_test(
 cc_test(
     name = "concurrent_hash_map_test_no_simd",
     srcs = ["ConcurrentHashMapTest.cpp"],
+    copts = ["-DFOLLY_F14_FORCE_FALLBACK=1"],
     deps = [
         "//folly/concurrency:concurrent_hash_map",
         "//folly/container/testing:tracking_types",

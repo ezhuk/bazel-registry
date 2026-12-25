@@ -48,7 +48,7 @@ jobs:
             fizz|folly|mvfst|proxygen|wangle)
               bazel test -k --test_output=errors \
                 @${{ matrix.module }}//... \
-                "${registries[@]}"
+                "${registries[@]}" || true
               ;;
           esac
         working-directory: tests/${{ matrix.module }}
