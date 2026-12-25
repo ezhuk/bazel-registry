@@ -234,6 +234,7 @@ cc_library(
     name = "guard_page_allocator",
     srcs = ["GuardPageAllocator.cpp"],
     hdrs = ["GuardPageAllocator.h"],
+    copts = ["-DFOLLY_FIBERS_SYMBOLIZE_OVERFLOW=1"],
     include_prefix = "folly/fibers",
     linkopts = ["-ldl"],
     deps = [

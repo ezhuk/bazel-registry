@@ -255,6 +255,7 @@ cc_test(
 cc_test(
     name = "f14_map_fallback_test",
     srcs = ["F14MapTest.cpp"],
+    copts = ["-DFOLLY_F14_FORCE_FALLBACK=1"],
     deps = [
         ":iterator_test_util",
         "//folly/container/testing:f14_test_util",
@@ -310,6 +311,7 @@ cc_test(
 cc_test(
     name = "f14_set_fallback_test",
     srcs = ["F14SetTest.cpp"],
+    copts = ["-DFOLLY_F14_FORCE_FALLBACK=1"],
     deps = [
         ":iterator_test_util",
         "//folly/container/testing:f14_test_util",
@@ -377,6 +379,7 @@ cc_test(
 cc_library(
     name = "f14_mixed_optimization_o0",
     srcs = ["F14MixedOptimizationOps.cpp"],
+    copts = ["-DFOLLY_F14_MIXED_OPT_NS=o0"],
     deps = [
         ":f14_mixed_optimization_o2",
         "//folly/container/detail:f14_hash_detail",
@@ -388,6 +391,7 @@ cc_library(
 cc_library(
     name = "f14_mixed_optimization_o2",
     srcs = ["F14MixedOptimizationOps.cpp"],
+    copts = ["-DFOLLY_F14_MIXED_OPT_NS=o2"],
     deps = [
         "//folly/container/detail:f14_hash_detail",
         "//folly/container:f14_hash",

@@ -525,3 +525,24 @@ fb_dirsync_cpp_binary(
     assert_eq!(targets[0].name, "portable");
     assert_eq!(targets[1].name, "linux_binary");
 }
+
+#[test]
+fn collects_preprocessor_flags() {
+    let source = r#"
+fb_dirsync_cpp_library(
+    name = "example",
+    compiler_flags = ["-O2"],
+    preprocessor_flags = ["-DEXAMPLE_NAMESPACE=optimized"],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 1);
+
+    assert_eq!(
+        targets[0].compiler_flags,
+        ["-O2", "-DEXAMPLE_NAMESPACE=optimized"]
+    );
+}

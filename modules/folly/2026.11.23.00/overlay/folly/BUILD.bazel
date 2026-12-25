@@ -10,6 +10,8 @@ cmake_configure_file(
     defines = [
         "FOLLY_HAVE_ACCEPT4",
         "FOLLY_HAVE_CLOCK_GETTIME",
+        "FOLLY_HAVE_DWARF",
+        "FOLLY_HAVE_ELF",
         "FOLLY_HAVE_GETRANDOM",
         "FOLLY_HAVE_IFUNC",
         "FOLLY_HAVE_INT128_T",
@@ -31,24 +33,22 @@ cmake_configure_file(
         "FOLLY_HAVE_PWRITEV",
         "FOLLY_HAVE_UNALIGNED_ACCESS",
         "FOLLY_HAVE_VLA",
+        "FOLLY_HAVE_VSOCK",
         "FOLLY_HAVE_WCHAR_SUPPORT",
         "FOLLY_HAVE_WEAK_SYMBOLS",
+        "FOLLY_USE_SYMBOLIZER",
         "HAVE_VSNPRINTF_ERRORS",
     ],
     undefines = [
         "FOLLY_HAVE_BACKTRACE",
-        "FOLLY_HAVE_DWARF",
-        "FOLLY_HAVE_ELF",
         "FOLLY_HAVE_EXTRANDOM_SFMT19937",
         "FOLLY_HAVE_LIBRT",
         "FOLLY_HAVE_LIBUNWIND",
         "FOLLY_HAVE_SHADOW_LOCAL_WARNINGS",
         "FOLLY_HAVE_SWAPCONTEXT",
-        "FOLLY_HAVE_VSOCK",
         "FOLLY_LIBRARY_SANITIZE_ADDRESS",
         "FOLLY_SUPPORT_SHARED_LIBRARY",
         "FOLLY_USE_JEMALLOC",
-        "FOLLY_USE_SYMBOLIZER",
     ],
 )
 
@@ -1459,6 +1459,7 @@ cc_library(
         "FollyMemset.cpp",
         "memset.S",
     ],
+    copts = ["-mavx2"],
 )
 
 cc_library(
@@ -1474,6 +1475,10 @@ cc_library(
         "FollyMemset.cpp",
         "memset.S",
     ],
+    copts = [
+        "-DFOLLY_MEMSET_IS_MEMSET",
+        "-mavx2",
+    ],
     alwayslink = True,
 )
 
@@ -1483,6 +1488,7 @@ cc_library(
         "FollyMemcpy.cpp",
         "memcpy.S",
     ],
+    copts = ["-mavx2"],
 )
 
 cc_library(
@@ -1500,6 +1506,11 @@ cc_library(
     srcs = [
         "FollyMemcpy.cpp",
         "memcpy.S",
+    ],
+    copts = [
+        "-DFOLLY_MEMCPY_IS_MEMCPY",
+        "-mavx2",
+        "-march=haswell",
     ],
     alwayslink = True,
 )

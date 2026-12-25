@@ -966,6 +966,10 @@ cc_test(
 cc_test(
     name = "portability_disable_avx512_override_test",
     srcs = ["PortabilityDisableAvx512OverrideTest.cpp"],
+    copts = [
+        "-DDISABLE_AVX512",
+        "-DFOLLY_DISABLE_AVX512=0",
+    ],
     deps = [
         "//folly/portability:gtest",
         "//folly/test/common:test_main",
