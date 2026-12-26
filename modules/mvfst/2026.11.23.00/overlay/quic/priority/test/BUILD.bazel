@@ -1,0 +1,36 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "priority_queue_test",
+    srcs = ["PriorityQueueTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/priority:priority_queue",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "round_robin_test",
+    srcs = ["RoundRobinTests.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/priority:round_robin",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "http_priority_queue_test",
+    srcs = ["HTTPPriorityQueueTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/priority:http_priority_queue",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+    ],
+)

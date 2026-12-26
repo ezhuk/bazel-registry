@@ -1,0 +1,58 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "quic_client_transport_test_util",
+    hdrs = ["QuicClientTransportTestUtil.h"],
+    include_prefix = "quic/fizz/client/test",
+    deps = [
+        "//quic/api/test:mocks",
+        "//quic/api:transport",
+        "//quic/client:client",
+        "//quic/codec:pktbuilder",
+        "//quic/codec:types",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/test:test_client_utils",
+        "//quic/common/test:test_utils",
+        "//quic/common/testutil:mock_async_udp_socket",
+        "//quic/fizz/client/handshake:fizz_client_handshake",
+        "//quic/fizz/handshake:fizz_handshake",
+        "//quic/state/test:mocks",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "QuicClientTransportTest",
+    srcs = ["QuicClientTransportTest.cpp"],
+    deps = [
+        ":quic_client_transport_test_util",
+        "//quic/api/test:mocks",
+        "//quic/codec:pktbuilder",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/events:highres_quic_timer",
+        "//quic/common/test:test_main",
+        "//quic/common/udpsocket:folly_async_udp_socket",
+        "//quic/common:mvfst_logging",
+        "//quic/congestion_control:congestion_controller_factory",
+        "//quic/fizz/client/handshake/test:mock_psk_cache",
+        "//quic/fizz/client/handshake:token_cache",
+        "//quic/fizz/handshake:fizz_handshake",
+        "//quic/handshake/test:mocks",
+        "//quic/handshake:transport_parameters",
+        "//quic/happyeyeballs:happyeyeballs",
+        "//quic/logging/test:mocks",
+        "//quic/logging:file_qlogger",
+        "//quic/samples/echo:echo_handler",
+        "//quic/server:server",
+        "//quic:constants",
+        "@fizz//fizz/protocol/clock/test:mock_clock",
+        "@folly//folly/futures:core",
+        "@folly//folly/io/async:scoped_event_base_thread",
+        "@folly//folly/io:socket_option_map",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+    ],
+)

@@ -524,6 +524,138 @@ pub fn targets(commands: &[Command]) -> Result<Vec<Target>> {
     Ok(targets)
 }
 
+fn test_main_source(commands: &[Command]) -> BTreeSet<PathBuf> {
+    let mut sources = BTreeSet::new();
+    let mut test_function = false;
+
+    for command in commands {
+        match command.name.as_str() {
+            "function" | "macro" => {
+                test_function = command
+                    .args
+                    .first()
+                    .is_some_and(|name| name.ends_with("_add_test"));
+            }
+
+            "endfunction" | "endmacro" => {
+                test_function = false;
+            }
+
+            "add_executable" if test_function => {
+                for arg in command.args.iter().skip(1) {
+                    let path = arg
+                        .strip_prefix("${")
+                        .and_then(|value| value.split_once("}/"))
+                        .map_or(arg.as_str(), |(_, path)| path);
+
+                    let path = Path::new(path);
+
+                    if path.file_name().is_some_and(|name| name == "TestMain.cpp")
+                        && path
+                            .components()
+                            .all(|component| matches!(component, Component::Normal(_)))
+                    {
+                        sources.insert(path.to_owned());
+                    }
+                }
+            }
+
+            _ => {}
+        }
+    }
+
+    sources
+}
+
+pub fn discover_test_main(
+    source: &Path,
+    packages: &mut Packages,
+    config: &Config,
+    registry: &Path,
+) -> Result<()> {
+    if packages
+        .values()
+        .flatten()
+        .any(|target| target.rule == Rule::Library && target.name == "test_main")
+    {
+        return Ok(());
+    }
+
+    let files = find_files(source, &config.exclude, |path| {
+        path.extension().is_some_and(|ext| ext == "cmake")
+    })?;
+
+    let mut candidates = BTreeSet::new();
+
+    for file in files {
+        let contents = fs::read_to_string(&file)?;
+
+        if !contents.contains("TestMain.cpp") {
+            continue;
+        }
+
+        for path in test_main_source(&commands(&contents)?) {
+            if source.join(&path).is_file() {
+                candidates.insert(path);
+            }
+        }
+    }
+
+    if candidates.len() != 1 {
+        return Ok(());
+    }
+
+    let path = candidates.first().context("Missing test main source")?;
+
+    let directory = path.parent().context("Invalid test main path")?;
+
+    let package = directory.to_str().context("Invalid test main package")?;
+
+    let Some(targets) = packages.get_mut(package) else {
+        return Ok(());
+    };
+
+    if targets.iter().any(|target| target.name == "test_main") {
+        return Ok(());
+    }
+
+    let filename = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .context("Invalid test main filename")?;
+
+    let mut target = Target::new(Rule::Library, "test_main");
+
+    target.srcs.push(filename.to_owned());
+
+    let mut deps = BTreeSet::new();
+
+    for (module, dependency) in &config.dependencies {
+        let path = registry
+            .join(module)
+            .join(dependency.version())
+            .join("overlay");
+
+        if !path.is_dir() {
+            continue;
+        }
+
+        let index = overlay::index(&path, module)?;
+
+        deps.extend(include::dependencies(
+            &source.join(directory),
+            &target,
+            &[],
+            &index,
+        )?);
+    }
+
+    target.deps.extend(deps);
+    targets.push(target);
+
+    Ok(())
+}
+
 pub fn packages(
     source: &Path,
     exclude: &BTreeSet<PathBuf>,

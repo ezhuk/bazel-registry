@@ -1,0 +1,34 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "StreamStateMachineTest",
+    srcs = ["StreamStateMachineTest.cpp"],
+    deps = [
+        "//quic/api:transport_helpers",
+        "//quic/codec:types",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common:buf_accessor",
+        "//quic/fizz/server/handshake:fizz_server_handshake",
+        "//quic/state/stream:stream",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "StreamStateFunctionsTest",
+    srcs = ["StreamStateFunctionsTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/fizz/server/handshake:fizz_server_handshake",
+        "//quic/flowcontrol:flow_control",
+        "//quic/logging:file_qlogger",
+        "//quic/server/state:server",
+        "//quic/state/stream:stream",
+        "//quic/state:stream_functions",
+    ],
+)

@@ -1,0 +1,26 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "QuicAsyncTransportServerTest",
+    srcs = ["QuicAsyncTransportServerTest.cpp"],
+    deps = [
+        "//quic/api/test:mocks",
+        "//quic/client:client",
+        "//quic/client:client_async_transport",
+        "//quic/common/test:test_client_utils",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/fizz/client/handshake:fizz_client_handshake",
+        "//quic/server/async_tran:server_async_transport",
+        "//quic/server/test:mocks",
+        "//quic/server:server",
+        "@folly//folly/futures:core",
+        "@folly//folly/io/async/test:mocks",
+        "@folly//folly/io/async:async_transport",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/system:hardware_concurrency",
+    ],
+)

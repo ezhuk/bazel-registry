@@ -1,0 +1,34 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "PacingObserverTest",
+    srcs = ["PacingObserverTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/logging/test:mocks",
+        "//quic/tools/tperf:pacing_observer",
+    ],
+)
+
+cc_test(
+    name = "TperfHugePageArenaTest",
+    srcs = ["TperfHugePageArenaTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/tools/tperf:tperf_huge_page_arena",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "TperfWriteStatsTest",
+    srcs = ["TperfWriteStatsTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/tools/tperf:tperf_server",
+        "@folly//folly/portability:gtest",
+    ],
+)

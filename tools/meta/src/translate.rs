@@ -2,6 +2,7 @@ use crate::config::Config;
 use crate::target::{Packages, Rule, Target};
 use std::borrow::Cow;
 use std::collections::BTreeSet;
+use std::path::Path;
 
 pub fn normalize<'a>(package: &str, label: &'a str) -> Cow<'a, str> {
     if label.starts_with(':') {
@@ -89,6 +90,10 @@ pub fn dependencies(
 ) {
     target.deps.retain_mut(|dep| {
         let label = normalize(package, dep);
+
+        if config.exclude.contains(Path::new(label.as_ref())) {
+            return false;
+        }
 
         if let Some(flag) = linkopt(&label) {
             if !target.linker_flags.iter().any(|existing| existing == flag) {

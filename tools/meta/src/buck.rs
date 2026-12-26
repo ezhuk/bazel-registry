@@ -23,12 +23,43 @@ const INCOMPATIBLE: &[&str] = &[
     "fbcode//opensource/macros:broken-in-oss",
 ];
 
+fn module_path(source: &Path, package: &str, module: &str) -> Option<PathBuf> {
+    let (directory, file) = if let Some(file) = module.strip_prefix(':') {
+        (package, file)
+    } else {
+        let label = module
+            .strip_prefix("@fbsource//xplat/")
+            .or_else(|| module.strip_prefix("fbsource//xplat/"))
+            .or_else(|| module.strip_prefix("//"))?;
+
+        label.split_once(':')?
+    };
+
+    if !file.ends_with(".bzl") {
+        return None;
+    }
+
+    let path = Path::new(directory).join(file);
+
+    if path
+        .components()
+        .any(|component| !matches!(component, std::path::Component::Normal(_)))
+    {
+        return None;
+    }
+
+    let path = source.join(path);
+
+    path.is_file().then_some(path)
+}
+
 pub fn discover(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Packages> {
     let files = find_files(source, exclude, |path| {
         path.file_name().is_some_and(|name| name == "BUCK")
     })?;
 
     let mut packages = Packages::new();
+    let mut modules = BTreeMap::new();
 
     for file in files {
         let package = file
@@ -39,7 +70,37 @@ pub fn discover(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Packages> 
             .context("Invalid package name")?;
 
         let ast = parse(&file)?;
-        let targets = targets(&ast, package);
+
+        let imports = ast
+            .loads()
+            .into_iter()
+            .filter_map(|load| {
+                let path = module_path(source, package, load.module_id)?;
+                Some((path, load.symbols))
+            })
+            .collect::<Vec<_>>();
+
+        for (path, _) in &imports {
+            if !modules.contains_key(path) {
+                modules.insert(path.clone(), parse(path)?);
+            }
+        }
+
+        let mut evaluator = Evaluator::new(&ast);
+
+        for (path, symbols) in imports {
+            let module = Evaluator::new(&modules[&path]);
+
+            for (local, original) in symbols {
+                if let Some(value) = module.variable(original)
+                    && matches!(&value.node, Expr::List(_) | Expr::Literal(_))
+                {
+                    evaluator.variables.entry(local).or_insert(value);
+                }
+            }
+        }
+
+        let targets = evaluate_targets(&ast, package, &evaluator);
 
         if !targets.is_empty() {
             packages.insert(package.to_owned(), targets);
@@ -93,15 +154,18 @@ pub fn parse(path: &Path) -> Result<AstModule> {
 
 fn preprocess(source: String) -> String {
     const MARKER: &str = "# @fb-only[end= ]: ";
+    const OSS_ONLY: &str = "# @oss-only: ";
+    const FB_ONLY: &str = "# @fb-only";
 
-    if !source.contains(MARKER) {
+    if !source.contains(MARKER) && !source.contains(OSS_ONLY) {
         return source;
     }
 
     let mut output = String::with_capacity(source.len());
     let mut disabled = false;
+    let mut lines = source.split_inclusive('\n').peekable();
 
-    for line in source.split_inclusive('\n') {
+    while let Some(line) = lines.next() {
         let trimmed = line.trim();
 
         if let Some(content) = trimmed.strip_prefix(MARKER) {
@@ -112,6 +176,16 @@ fn preprocess(source: String) -> String {
             }
         } else if disabled && !trimmed.is_empty() && !trimmed.starts_with('#') {
             output.push('#');
+        } else if !disabled
+            && trimmed.starts_with(OSS_ONLY)
+            && lines
+                .peek()
+                .is_some_and(|next| next.trim_end().ends_with(FB_ONLY))
+        {
+            output.push_str(&line.replacen(OSS_ONLY, "", 1));
+            lines.next();
+            output.push('\n');
+            continue;
         }
 
         output.push_str(line);
@@ -129,6 +203,17 @@ fn statements(ast: &AstModule) -> &[AstStmt] {
 
 fn compatible(constraints: &[&str]) -> bool {
     !constraints.iter().any(|c| INCOMPATIBLE.contains(c))
+}
+
+fn fbcode_only(expr: &AstExpr) -> bool {
+    let (Expr::Tuple(items) | Expr::List(items)) = &expr.node else {
+        return false;
+    };
+
+    !items.is_empty()
+        && items
+            .iter()
+            .all(|item| matches!(&item.node, Expr::Identifier(id) if id.node.ident == "FBCODE"))
 }
 
 pub struct Evaluator<'a> {
@@ -168,7 +253,10 @@ impl<'a> Evaluator<'a> {
 
             Expr::Call(function, args) => match &function.node {
                 Expr::Identifier(ident)
-                    if ident.node.ident == "is_arvr_mode" && args.args.is_empty() =>
+                    if matches!(
+                        ident.node.ident.as_str(),
+                        "is_arvr_mode" | "is_fbcode_compatible"
+                    ) && args.args.is_empty() =>
                 {
                     Some(false)
                 }
@@ -510,7 +598,14 @@ impl<'a> Evaluator<'a> {
 }
 
 pub fn targets(ast: &AstModule, package: &str) -> Vec<Target> {
-    let evaluator = Evaluator::new(ast);
+    evaluate_targets(ast, package, &Evaluator::new(ast))
+}
+
+fn evaluate_targets<'a>(
+    ast: &'a AstModule,
+    package: &str,
+    evaluator: &Evaluator<'a>,
+) -> Vec<Target> {
     let mut targets = Vec::new();
 
     for stmt in statements(ast) {
@@ -587,6 +682,14 @@ pub fn targets(ast: &AstModule, package: &str) -> Vec<Target> {
             eprintln!("Skipping //{package}: {name} without a supported name");
             continue;
         };
+
+        if named_arg(args, "platforms").is_some_and(fbcode_only)
+            && let Some(modifiers) =
+                named_arg(args, "modifiers").and_then(|expr| evaluator.strings(expr))
+            && modifiers.iter().any(|label| label.starts_with("fbcode//"))
+        {
+            continue;
+        }
 
         if let Some(expr) = named_arg(args, "target_compatible_with")
             && let Some(constraints) = evaluator.strings(expr)

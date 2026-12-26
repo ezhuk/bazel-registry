@@ -11,6 +11,10 @@ use std::path::PathBuf;
 struct Source<'a> {
     url: &'a str,
     integrity: &'a str,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    strip_prefix: Option<&'a str>,
+
     overlay: &'a BTreeMap<String, String>,
 }
 
@@ -48,6 +52,7 @@ impl Registry {
         let source = Source {
             url: &archive.url,
             integrity: &archive.integrity,
+            strip_prefix: archive.strip_prefix.as_deref(),
             overlay: &self.overlay,
         };
 

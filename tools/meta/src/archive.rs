@@ -2,6 +2,7 @@ use anyhow::{Context, Result};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
+use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
@@ -9,6 +10,7 @@ use std::path::{Path, PathBuf};
 pub struct Archive {
     pub url: String,
     pub integrity: String,
+    pub strip_prefix: Option<String>,
     pub source: PathBuf,
 }
 
@@ -38,7 +40,7 @@ impl Archive {
             hash: Sha256::new(),
         };
 
-        let source = directory.join("source");
+        let mut source = directory.join("source");
         let mut decoder = GzDecoder::new(&mut reader);
 
         tar::Archive::new(&mut decoder)
@@ -50,9 +52,27 @@ impl Archive {
 
         let integrity = format!("sha256-{}", STANDARD.encode(reader.hash.finalize()));
 
+        let mut entries = fs::read_dir(&source)?;
+        let mut strip_prefix = None;
+
+        if let Some(entry) = entries.next().transpose()?
+            && entries.next().transpose()?.is_none()
+            && entry.file_type()?.is_dir()
+        {
+            strip_prefix = Some(
+                entry
+                    .file_name()
+                    .into_string()
+                    .map_err(|_| anyhow::anyhow!("Invalid archive directory name"))?,
+            );
+
+            source = entry.path();
+        }
+
         Ok(Self {
             url,
             integrity,
+            strip_prefix,
             source,
         })
     }
