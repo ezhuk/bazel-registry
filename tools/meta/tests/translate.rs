@@ -1,4 +1,5 @@
 use meta::config::Config;
+use meta::target::Packages;
 use meta::translate::{dependencies, normalize};
 use meta::{buck, translate};
 use starlark_syntax::syntax::{AstModule, Dialect};
@@ -151,7 +152,7 @@ fb_dirsync_cpp_binary(
 
     let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
 
-    let mut packages = buck::Packages::from([(
+    let mut packages = Packages::from([(
         "example/testing".to_owned(),
         buck::targets(&ast, "example/testing"),
     )]);
@@ -200,7 +201,7 @@ fb_dirsync_cpp_library(
 
     let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
 
-    let mut packages = buck::Packages::new();
+    let mut packages = Packages::new();
 
     assert!(translate::test_main(&packages).is_none());
 

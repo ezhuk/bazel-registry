@@ -102,6 +102,7 @@
     "folly/io/async/ssl/BUILD.bazel": "sha256-4Y/XZ7Mzs4slKNbnwYOE4KtNXdQrgIgfTxEKhdHprhQ=",
     "folly/io/async/ssl/test/BUILD.bazel": "sha256-y046W1CJia+c2NAtHu4NHeQA7SsPvbZClvKTTgZpaME=",
     "folly/io/async/test/BUILD.bazel": "sha256-3YoLcsqdcyjExA0gRWI7c4afww/GG1+FPmo0Go2LOTQ=",
+    "folly/io/async/test/certs/BUILD.bazel": "sha256-L9sLAcHlvSH5sjAGXxXcjy+mfA7R10FnBmccTN7VxoU=",
     "folly/io/coro/BUILD.bazel": "sha256-LE9/sKAS3Yo31mwjBQUXj1CFnxRnRORTcrfzCABoA1M=",
     "folly/io/coro/test/BUILD.bazel": "sha256-9M5KLMtBqmyP1Kt+clSmWldErOFRwzb0aviCaZrYvBM=",
     "folly/io/test/BUILD.bazel": "sha256-D3lhqZRtUr0veZ23zn1lzZ56EnVuOFZlB9PILpvwoSg=",

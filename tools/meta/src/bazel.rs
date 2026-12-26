@@ -1,6 +1,6 @@
-use crate::buck::{self, Rule, Target};
 use crate::cmake::Header;
 use crate::config::{Config, License};
+use crate::target::{self, Rule, Target};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -313,7 +313,7 @@ pub fn file(packages: &mut Packages, package: &Path, file: &str) -> Result<Strin
     Ok(format!("//{}:{relative}", directory.display()))
 }
 
-pub fn targets(builds: &mut Packages, packages: &buck::Packages) -> Result<()> {
+pub fn targets(builds: &mut Packages, packages: &target::Packages) -> Result<()> {
     for directory in packages.keys() {
         builds.entry(PathBuf::from(directory)).or_default();
     }
@@ -334,6 +334,7 @@ fn render_target(builds: &mut Packages, directory: &Path, target: &Target) -> Re
         Rule::Library => "cc_library",
         Rule::Binary => "cc_binary",
         Rule::Test => "cc_test",
+        Rule::Filegroup => "filegroup",
     };
 
     let mut srcs = Vec::new();
@@ -372,13 +373,23 @@ fn render_target(builds: &mut Packages, directory: &Path, target: &Target) -> Re
     } else {
         rule.push_str(&string_list("srcs", srcs.iter().map(String::as_str)));
     }
+    if target.rule == Rule::Filegroup {
+        rule.push(')');
+
+        builds.get_mut(directory).unwrap().rule(rule);
+
+        return Ok(());
+    }
     rule.push_str(&string_list("hdrs", hdrs.iter().map(String::as_str)));
 
     rule.push_str(&compiler_flags(&target.compiler_flags));
+    rule.push_str(&string_list("data", target.data.iter().map(String::as_str)));
 
     if (!hdrs.is_empty() || !textual_hdrs.is_empty()) && !directory.as_os_str().is_empty() {
         writeln!(rule, "    include_prefix = \"{}\",", directory.display()).unwrap();
     }
+
+    rule.push_str(&resource_defines(&target.resource_dirs)?);
 
     if target.rule != Rule::Library && !target.headers.is_empty() {
         let root = if directory.as_os_str().is_empty() {
@@ -452,4 +463,31 @@ fn compiler_flags(flags: &[String]) -> String {
         .collect();
 
     string_list("copts", flags.iter().map(String::as_str))
+}
+
+fn resource_defines(dirs: &BTreeMap<String, String>) -> Result<String> {
+    if dirs.is_empty() {
+        return Ok(String::new());
+    }
+
+    let mut output = String::from("    local_defines = [\n");
+
+    for (name, label) in dirs {
+        let (_, path) = label.split_once("//").context("Invalid resource label")?;
+
+        let (directory, _) = path.split_once(':').context("Invalid resource target")?;
+
+        let define = format!("'{name}=\"../{{}}/{directory}\"'");
+        let define = serde_json::to_string(&define)?;
+        let label = serde_json::to_string(label)?;
+
+        writeln!(
+            output,
+            "        {define}.format(package_relative_label({label}).repo_name),"
+        )?;
+    }
+
+    output.push_str("    ],\n");
+
+    Ok(output)
 }

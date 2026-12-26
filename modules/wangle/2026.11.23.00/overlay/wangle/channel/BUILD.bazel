@@ -1,0 +1,139 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "broadcast/test/BroadcastHandlerTest.cpp",
+        "broadcast/test/BroadcastPoolTest.cpp",
+        "broadcast/test/Mocks.h",
+        "broadcast/test/ObservingHandlerTest.cpp",
+        "test/AsyncSocketHandlerTest.cpp",
+        "test/MockHandler.h",
+        "test/MockPipeline.h",
+        "test/OutputBufferingHandlerTest.cpp",
+        "test/PipelineTest.cpp",
+    ],
+    visibility = ["//wangle:__pkg__"],
+)
+
+cc_library(
+    name = "wangle_channel",
+    srcs = [
+        "FileRegion.cpp",
+        "Pipeline.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//wangle/acceptor:wangle_acceptor_acceptor_core",
+        "//wangle/util:wangle_util_logging",
+        "@fmt",
+        "@folly//folly/executors:io_thread_pool_executor",
+        "@folly//folly/futures:core",
+        "@folly//folly/futures:shared_promise",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly/io/async:async_transport",
+        "@folly//folly/io/async:async_udp_socket",
+        "@folly//folly/io/async:delayed_destruction",
+        "@folly//folly/io/async:event_base_manager",
+        "@folly//folly/io/async:request_context",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/system:hardware_concurrency",
+        "@folly//folly:exception_wrapper",
+        "@folly//folly:memory",
+        "@folly//folly:optional",
+        "@folly//folly:singleton",
+        "@folly//folly:unit",
+    ],
+)
+
+cc_library(
+    name = "wangle_channel_async_socket_handler",
+    deps = [
+        ":headers",
+        ":wangle_channel",
+    ],
+)
+
+cc_library(
+    name = "wangle_channel_event_base_handler",
+    deps = [
+        ":headers",
+        ":wangle_channel",
+    ],
+)
+
+cc_library(
+    name = "wangle_channel_file_region",
+    deps = [
+        ":headers",
+        ":wangle_channel",
+    ],
+)
+
+cc_library(
+    name = "wangle_channel_handler",
+    deps = [
+        ":headers",
+        ":wangle_channel",
+    ],
+)
+
+cc_library(
+    name = "wangle_channel_handler_context",
+    deps = [
+        ":headers",
+        ":wangle_channel",
+    ],
+)
+
+cc_library(
+    name = "wangle_channel_output_buffering_handler",
+    deps = [
+        ":headers",
+        ":wangle_channel",
+    ],
+)
+
+cc_library(
+    name = "wangle_channel_pipeline",
+    deps = [
+        ":headers",
+        ":wangle_channel",
+    ],
+)
+
+cc_library(
+    name = "wangle_channel_static_pipeline",
+    deps = [
+        ":headers",
+        ":wangle_channel",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "AsyncSocketHandler.h",
+        "EventBaseHandler.h",
+        "FileRegion.h",
+        "Handler.h",
+        "HandlerContext.h",
+        "OutputBufferingHandler.h",
+        "Pipeline.h",
+        "StaticPipeline.h",
+        "broadcast/BroadcastHandler.h",
+        "broadcast/BroadcastPool.h",
+        "broadcast/ObservingHandler.h",
+        "broadcast/Subscriber.h",
+    ],
+    include_prefix = "wangle/channel",
+    textual_hdrs = [
+        "HandlerContext-inl.h",
+        "Pipeline-inl.h",
+        "broadcast/BroadcastHandler-inl.h",
+        "broadcast/BroadcastPool-inl.h",
+        "broadcast/ObservingHandler-inl.h",
+    ],
+)

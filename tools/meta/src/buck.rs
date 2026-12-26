@@ -1,4 +1,5 @@
 use crate::fs::find_files;
+use crate::target::{Packages, Rule, Target};
 use anyhow::{Context, Result};
 use starlark_syntax::syntax::ast::{
     Argument, AssignTarget, AstArgument, AstExpr, AstLiteral, AstStmt, BinOp, Expr, Stmt,
@@ -21,8 +22,6 @@ const INCOMPATIBLE: &[&str] = &[
     "ovr_config//runtime:fbcode",
     "fbcode//opensource/macros:broken-in-oss",
 ];
-
-pub type Packages = BTreeMap<String, Vec<Target>>;
 
 pub fn discover(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Packages> {
     let files = find_files(source, exclude, |path| {
@@ -50,15 +49,12 @@ pub fn discover(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Packages> 
     Ok(packages)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Rule {
-    Library,
-    Binary,
-    Test,
-}
-
 impl Rule {
     fn from_name(name: &str) -> Option<Self> {
+        if matches!(name, "filegroup" | "buck_filegroup") {
+            return Some(Self::Filegroup);
+        }
+
         let (prefix, kind) = name.rsplit_once('_')?;
         let language = prefix.rsplit('_').next()?;
 
@@ -69,20 +65,6 @@ impl Rule {
             _ => None,
         }
     }
-}
-
-#[derive(Debug)]
-pub struct Target {
-    pub rule: Rule,
-    pub name: String,
-    pub srcs: Vec<String>,
-    pub srcs_glob: Option<Vec<String>>,
-    pub headers: Vec<String>,
-    pub deps: Vec<String>,
-    pub compiler_flags: Vec<String>,
-    pub linker_flags: Vec<String>,
-    pub link_whole: bool,
-    pub test_main: Option<String>,
 }
 
 fn named_arg<'a>(args: &'a [AstArgument], name: &str) -> Option<&'a AstExpr> {
@@ -551,12 +533,48 @@ pub fn targets(ast: &AstModule, package: &str) -> Vec<Target> {
                 Some(Expr::Identifier(kind)) => kind.node.ident.as_str(),
                 _ => continue,
             },
+
+            "fb_dirsync_rule" => {
+                let Some(expr) = named_arg(args, "fbcode_rule") else {
+                    continue;
+                };
+
+                match &expr.node {
+                    Expr::Identifier(kind)
+                        if matches!(kind.node.ident.as_str(), "buck_filegroup" | "filegroup") =>
+                    {
+                        "filegroup"
+                    }
+
+                    Expr::Dot(object, field)
+                        if matches!(
+                            &object.node,
+                            Expr::Identifier(ident) if ident.node.ident == "fb_native"
+                        ) && field.node == "filegroup" =>
+                    {
+                        "filegroup"
+                    }
+
+                    _ => continue,
+                }
+            }
+
             name => name,
         };
 
         let Some(rule) = Rule::from_name(name) else {
             continue;
         };
+
+        if rule == Rule::Filegroup {
+            let public = named_arg(args, "visibility")
+                .and_then(|expr| evaluator.strings(expr))
+                .is_some_and(|visibility| visibility.contains(&"PUBLIC"));
+
+            if !public || named_arg(args, "srcs").is_none() {
+                continue;
+            }
+        }
 
         if let Some(variants) = named_arg(args, "suffixes_and_constraints")
             && !evaluator.has_default_variant(variants)
@@ -577,19 +595,7 @@ pub fn targets(ast: &AstModule, package: &str) -> Vec<Target> {
             continue;
         }
 
-        let mut target = Target {
-            rule,
-            name: name.to_owned(),
-            srcs: Vec::new(),
-            srcs_glob: None,
-            headers: Vec::new(),
-            deps: Vec::new(),
-            compiler_flags: Vec::new(),
-            linker_flags: Vec::new(),
-            link_whole: false,
-            test_main: None,
-        };
-
+        let mut target = Target::new(rule, name);
         let mut supported = true;
 
         for arg in args {

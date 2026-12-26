@@ -1,0 +1,85 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "wangle_client_ssl",
+    srcs = [
+        "SSLSessionCacheData.cpp",
+        "SSLSessionCacheUtils.cpp",
+        "SSLSessionCallbacks.cpp",
+        "ThreadSafeSSLSessionCache.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//wangle/client/persistence:wangle_client_persistence",
+        "//wangle/ssl:wangle_ssl_ssl_util",
+        "//wangle/util:wangle_util_logging",
+        "@folly//folly/io/async:async_ssl_socket",
+        "@folly//folly/io/async:ssl_context",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/json:dynamic",
+        "@folly//folly/portability:openssl",
+        "@folly//folly/ssl:openssl_ptr_types",
+        "@folly//folly:executor",
+        "@folly//folly:fbstring",
+        "@folly//folly:memory",
+        "@folly//folly:optional",
+        "@folly//folly:shared_mutex",
+        "@openssl//:crypto",
+        "@openssl//:ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_client_ssl_ssl_session_cache_data",
+    deps = [
+        ":headers",
+        ":wangle_client_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_client_ssl_ssl_session_cache_utils",
+    deps = [
+        ":headers",
+        ":wangle_client_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_client_ssl_ssl_session_callbacks",
+    deps = [
+        ":headers",
+        ":wangle_client_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_client_ssl_ssl_session_persistent_cache",
+    deps = [
+        ":headers",
+        ":wangle_client_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_client_ssl_threadsafe_cache",
+    deps = [
+        ":headers",
+        ":wangle_client_ssl",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "SSLSessionCacheData.h",
+        "SSLSessionCacheUtils.h",
+        "SSLSessionCallbacks.h",
+        "SSLSessionPersistentCache.h",
+        "ThreadSafeSSLSessionCache.h",
+    ],
+    include_prefix = "wangle/client/ssl",
+    textual_hdrs = ["SSLSessionPersistentCache-inl.h"],
+)

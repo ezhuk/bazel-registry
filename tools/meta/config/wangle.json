@@ -1,0 +1,35 @@
+{
+  "source": {
+    "url": "https://github.com/meta/wangle/releases/download/v{release}/wangle-v{release}.tar.gz"
+  },
+  "license": {
+    "kinds": [
+      "Apache-2.0"
+    ],
+    "text": "LICENSE"
+  },
+  "dependencies": {
+    "cmake_configure_file": "0.2.0",
+    "fizz": "2026.11.23.00",
+    "fmt": "12.1.0",
+    "folly": "2026.11.23.00",
+    "googletest": {
+      "version": "1.18.0.bcr.1",
+      "targets": {
+        "${LIBGMOCK_LIBRARIES}": "gtest"
+      }
+    },
+    "libevent": {
+      "version": "2.1.12-stable.bcr.0",
+      "targets": {
+        "${LIBEVENT_LIB}": "event_core"
+      }
+    },
+    "openssl": "3.5.5.bcr.4",
+    "rules_cc": "0.2.27",
+    "rules_license": "1.0.0"
+  },
+  "defines": [
+    "WANGLE_LOGGING_BACKEND=GLOG"
+  ]
+}

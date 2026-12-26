@@ -5,25 +5,38 @@ pub mod cli;
 pub mod cmake;
 pub mod config;
 pub mod fs;
+pub mod include;
+pub mod overlay;
 pub mod registry;
+pub mod target;
 pub mod translate;
 
 use crate::registry::Registry;
 use anyhow::Result;
 use archive::Archive;
-use buck::Rule;
 use cli::Args;
 use config::Config;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use target::Rule;
 
 pub fn run(args: Args) -> Result<()> {
     let config = Config::load(&args.module, args.config.as_deref())?;
     let directory = tempfile::tempdir()?;
     let archive = Archive::download(config.source.url(&args.release), directory.path())?;
 
-    let headers = cmake::discover(&archive.source, &config)?;
+    let headers = cmake::headers(&archive.source, &config)?;
     let mut packages = buck::discover(&archive.source, &config.exclude)?;
+
+    if packages.is_empty() {
+        packages = cmake::packages(&archive.source, &config.exclude, &headers)?;
+
+        let registry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../modules");
+
+        cmake::external_dependencies(&mut packages, &config, &registry, &archive.source)?;
+    }
+
+    anyhow::ensure!(!packages.is_empty(), "No supported targets found");
 
     let local_packages = packages.keys().cloned().collect::<BTreeSet<_>>();
     let test_main = translate::test_main(&packages);
@@ -34,6 +47,7 @@ pub fn run(args: Args) -> Result<()> {
     let mut libraries = 0;
     let mut binaries = 0;
     let mut tests = 0;
+    let mut filegroups = 0;
 
     for (package, targets) in &mut packages {
         for target in targets {
@@ -47,9 +61,8 @@ pub fn run(args: Args) -> Result<()> {
             match target.rule {
                 Rule::Library => libraries += 1,
                 Rule::Binary => binaries += 1,
-                Rule::Test => {
-                    tests += 1;
-                }
+                Rule::Test => tests += 1,
+                Rule::Filegroup => filegroups += 1,
             }
 
             for dep in &target.deps {
@@ -99,6 +112,7 @@ pub fn run(args: Args) -> Result<()> {
     println!("Libraries: {libraries}");
     println!("Binaries: {binaries}");
     println!("Tests: {tests}");
+    println!("Filegroups: {filegroups}");
     println!("Unique dependencies: {}", dependencies.len());
     println!("External dependencies: {}", external.len());
     println!("Unsupported dependencies: {}", unsupported.len());

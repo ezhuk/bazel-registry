@@ -1,0 +1,412 @@
+load("@cmake_configure_file//:cmake_configure_file.bzl", "cmake_configure_file")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cmake_configure_file(
+    name = "wangle-config",
+    src = "wangle-config.h.in",
+    out = "wangle-config.h",
+    defines = ["WANGLE_LOGGING_BACKEND=GLOG"],
+)
+
+cc_library(
+    name = "wangle_config",
+    hdrs = [":wangle-config"],
+    include_prefix = "wangle",
+)
+
+cc_test(
+    name = "ConnectionManagerTest",
+    srcs = [
+        "//wangle/acceptor:test/ConnectionManagerTest.cpp",
+        "test/TestMain.cpp",
+    ],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gflags",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/portability:unistd",
+        "@folly//folly/testing:test_util",
+        "@folly//folly:network_address",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "LoadShedConfigurationTest",
+    srcs = [
+        "//wangle/acceptor:test/LoadShedConfigurationTest.cpp",
+        "test/TestMain.cpp",
+    ],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/testing:test_util",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "PeekingAcceptorHandshakeHelperTest",
+    srcs = [
+        "//wangle/acceptor:test/PeekingAcceptorHandshakeHelperTest.cpp",
+        "test/TestMain.cpp",
+        "//wangle/acceptor:test/AcceptorHelperMocks.h",
+    ],
+    local_includes = [".."],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/io/async/test:mocks",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/testing:test_util",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "BootstrapTest",
+    srcs = [
+        "//wangle/bootstrap:test/BootstrapTest.cpp",
+        "test/TestMain.cpp",
+    ],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/io/async:server_socket",
+        "@folly//folly/io:socket_option_map",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/portability:sockets",
+        "@folly//folly/synchronization:latch",
+        "@folly//folly/testing:test_util",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "BroadcastHandlerTest",
+    srcs = [
+        "//wangle/channel:broadcast/test/BroadcastHandlerTest.cpp",
+        "test/TestMain.cpp",
+        "//wangle/channel:broadcast/test/Mocks.h",
+        "//wangle/channel:test/MockHandler.h",
+    ],
+    local_includes = [".."],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/testing:test_util",
+        "@folly//folly:move_wrapper",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "BroadcastPoolTest",
+    srcs = [
+        "//wangle/channel:broadcast/test/BroadcastPoolTest.cpp",
+        "test/TestMain.cpp",
+        "//wangle/channel:broadcast/test/Mocks.h",
+    ],
+    local_includes = [".."],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/testing:test_util",
+        "@folly//folly:move_wrapper",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "ObservingHandlerTest",
+    srcs = [
+        "//wangle/channel:broadcast/test/ObservingHandlerTest.cpp",
+        "test/TestMain.cpp",
+        "//wangle/channel:broadcast/test/Mocks.h",
+        "//wangle/channel:test/MockHandler.h",
+    ],
+    local_includes = [".."],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/testing:test_util",
+        "@folly//folly:move_wrapper",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "AsyncSocketHandlerTest",
+    srcs = [
+        "//wangle/channel:test/AsyncSocketHandlerTest.cpp",
+        "test/TestMain.cpp",
+        "//wangle/channel:test/MockHandler.h",
+        "//wangle/channel:test/MockPipeline.h",
+    ],
+    local_includes = [".."],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/testing:test_util",
+        "@folly//folly:move_wrapper",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "OutputBufferingHandlerTest",
+    srcs = [
+        "//wangle/channel:test/OutputBufferingHandlerTest.cpp",
+        "test/TestMain.cpp",
+        "//wangle/channel:test/MockHandler.h",
+    ],
+    local_includes = [".."],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/testing:test_util",
+        "@folly//folly:move_wrapper",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "PipelineTest",
+    srcs = [
+        "//wangle/channel:test/PipelineTest.cpp",
+        "test/TestMain.cpp",
+        "//wangle/channel:test/MockHandler.h",
+    ],
+    local_includes = [".."],
+    deps = [
+        ":wangle",
+        "@folly//folly/futures:barrier",
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/testing:test_util",
+        "@folly//folly:move_wrapper",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "CodecTest",
+    srcs = [
+        "//wangle/codec:test/CodecTest.cpp",
+        "test/TestMain.cpp",
+        "//wangle/codec:test/CodecTestUtils.h",
+    ],
+    local_includes = [".."],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/testing:test_util",
+        "@folly//folly:function",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "SSLContextManagerTest",
+    srcs = [
+        "//wangle/ssl:test/SSLContextManagerTest.cpp",
+        "test/TestMain.cpp",
+    ],
+    data = ["@folly//folly/io/async/test/certs:certs"],
+    local_defines = [
+        "'FOLLY_CERTS_DIR=\"../{}/folly/io/async/test/certs\"'".format(package_relative_label("@folly//folly/io/async/test/certs:certs").repo_name),
+    ],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/io/async/test:test_ssl_server",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:ssl_context",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/testing:test_util",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "TLSCredProcessorTest",
+    srcs = [
+        "//wangle/ssl:test/TLSCredProcessorTest.cpp",
+        "test/TestMain.cpp",
+        "//wangle/ssl:test/TicketUtil.h",
+    ],
+    local_includes = [".."],
+    deps = [
+        ":wangle",
+        "@folly//folly/container:array",
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/portability:stdlib",
+        "@folly//folly/synchronization:baton",
+        "@folly//folly/testing:test_util",
+        "@folly//folly:file",
+        "@folly//folly:file_util",
+        "@folly//folly:range",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "TLSInMemoryTicketProcessorTest",
+    srcs = [
+        "//wangle/ssl:test/TLSInMemoryTicketProcessorTest.cpp",
+        "test/TestMain.cpp",
+    ],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/synchronization:baton",
+        "@folly//folly/testing:test_util",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_test(
+    name = "FilePollerTest",
+    srcs = [
+        "//wangle/util:test/FilePollerTest.cpp",
+        "test/TestMain.cpp",
+    ],
+    deps = [
+        ":wangle",
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/portability:sys_stat",
+        "@folly//folly/synchronization:baton",
+        "@folly//folly/testing:test_util",
+        "@folly//folly:file",
+        "@folly//folly:file_util",
+        "@folly//folly:singleton",
+        "@googletest//:gtest",
+        "@libevent//:event_core",
+    ],
+)
+
+cc_library(
+    name = "wangle",
+    deps = [
+        ":wangle_config",
+        "//wangle/acceptor:wangle_acceptor",
+        "//wangle/acceptor:wangle_acceptor_accept_observer",
+        "//wangle/acceptor:wangle_acceptor_acceptor_core",
+        "//wangle/acceptor:wangle_acceptor_connection_counter",
+        "//wangle/acceptor:wangle_acceptor_evb_handshake_helper",
+        "//wangle/acceptor:wangle_acceptor_fizz_config",
+        "//wangle/acceptor:wangle_acceptor_fizz_config_util",
+        "//wangle/acceptor:wangle_acceptor_load_shed_configuration",
+        "//wangle/acceptor:wangle_acceptor_managed",
+        "//wangle/acceptor:wangle_acceptor_network_address",
+        "//wangle/acceptor:wangle_acceptor_secure_transport_type",
+        "//wangle/acceptor:wangle_acceptor_server_socket_config",
+        "//wangle/acceptor:wangle_acceptor_shared_ssl_context_manager",
+        "//wangle/acceptor:wangle_acceptor_socket_options",
+        "//wangle/acceptor:wangle_acceptor_socket_peeker",
+        "//wangle/acceptor:wangle_acceptor_transport_info",
+        "//wangle/acceptor:wangle_acceptor_util",
+        "//wangle/bootstrap:wangle_bootstrap",
+        "//wangle/bootstrap:wangle_bootstrap_accept_routing_handler",
+        "//wangle/bootstrap:wangle_bootstrap_base_client_bootstrap",
+        "//wangle/bootstrap:wangle_bootstrap_client_bootstrap",
+        "//wangle/bootstrap:wangle_bootstrap_routing_data_handler",
+        "//wangle/bootstrap:wangle_bootstrap_server_bootstrap",
+        "//wangle/bootstrap:wangle_bootstrap_server_socket_factory",
+        "//wangle/channel:wangle_channel",
+        "//wangle/channel:wangle_channel_async_socket_handler",
+        "//wangle/channel:wangle_channel_event_base_handler",
+        "//wangle/channel:wangle_channel_file_region",
+        "//wangle/channel:wangle_channel_handler",
+        "//wangle/channel:wangle_channel_handler_context",
+        "//wangle/channel:wangle_channel_output_buffering_handler",
+        "//wangle/channel:wangle_channel_pipeline",
+        "//wangle/channel:wangle_channel_static_pipeline",
+        "//wangle/client/persistence:wangle_client_persistence",
+        "//wangle/client/persistence:wangle_client_persistence_file",
+        "//wangle/client/persistence:wangle_client_persistence_lru_in_memory_cache",
+        "//wangle/client/persistence:wangle_client_persistence_lru_persistent_cache",
+        "//wangle/client/persistence:wangle_client_persistence_persistent_cache",
+        "//wangle/client/persistence:wangle_client_persistence_persistent_cache_common",
+        "//wangle/client/ssl:wangle_client_ssl",
+        "//wangle/client/ssl:wangle_client_ssl_ssl_session_cache_data",
+        "//wangle/client/ssl:wangle_client_ssl_ssl_session_cache_utils",
+        "//wangle/client/ssl:wangle_client_ssl_ssl_session_callbacks",
+        "//wangle/client/ssl:wangle_client_ssl_ssl_session_persistent_cache",
+        "//wangle/client/ssl:wangle_client_ssl_threadsafe_cache",
+        "//wangle/codec:wangle_codec",
+        "//wangle/codec:wangle_codec_byte_to_message_decoder",
+        "//wangle/codec:wangle_codec_codecs",
+        "//wangle/codec:wangle_codec_fixed_length_frame_decoder",
+        "//wangle/codec:wangle_codec_length_field_based_frame_decoder",
+        "//wangle/codec:wangle_codec_length_field_prepender",
+        "//wangle/codec:wangle_codec_line_based_frame_decoder",
+        "//wangle/codec:wangle_codec_message_to_byte_encoder",
+        "//wangle/codec:wangle_codec_string_codec",
+        "//wangle/service:wangle_service",
+        "//wangle/service:wangle_service_client_dispatcher",
+        "//wangle/service:wangle_service_close_on_release_filter",
+        "//wangle/service:wangle_service_executor_filter",
+        "//wangle/service:wangle_service_expiring_filter",
+        "//wangle/service:wangle_service_server_dispatcher",
+        "//wangle/ssl:wangle_ssl",
+        "//wangle/ssl:wangle_ssl_client_hello_ext_stats",
+        "//wangle/ssl:wangle_ssl_fizz_fallback_state",
+        "//wangle/ssl:wangle_ssl_password_in_file_factory",
+        "//wangle/ssl:wangle_ssl_server_ssl_context",
+        "//wangle/ssl:wangle_ssl_sni_config",
+        "//wangle/ssl:wangle_ssl_ssl_cache_options",
+        "//wangle/ssl:wangle_ssl_ssl_cache_provider",
+        "//wangle/ssl:wangle_ssl_ssl_config",
+        "//wangle/ssl:wangle_ssl_ssl_context_config",
+        "//wangle/ssl:wangle_ssl_ssl_context_manager",
+        "//wangle/ssl:wangle_ssl_ssl_session_cache_manager",
+        "//wangle/ssl:wangle_ssl_ssl_stats",
+        "//wangle/ssl:wangle_ssl_ssl_util",
+        "//wangle/ssl:wangle_ssl_tls_cred_processor",
+        "//wangle/ssl:wangle_ssl_tls_in_memory_ticket_processor",
+        "//wangle/ssl:wangle_ssl_tls_ticket_key_manager",
+        "//wangle/ssl:wangle_ssl_tls_ticket_key_seeds",
+        "//wangle/util:wangle_util",
+        "//wangle/util:wangle_util_file_poller",
+        "//wangle/util:wangle_util_logging",
+        "//wangle/util:wangle_util_multi_file_poller",
+    ],
+)

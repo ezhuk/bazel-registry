@@ -1,0 +1,85 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "wangle_client_persistence",
+    srcs = [
+        "FilePersistenceLayer.cpp",
+        "PersistentCacheCommon.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//wangle/util:wangle_util_logging",
+        "@folly//folly/container:evicting_cache_map",
+        "@folly//folly/json:dynamic",
+        "@folly//folly/portability:sys_time",
+        "@folly//folly/portability:unistd",
+        "@folly//folly/synchronization:lock",
+        "@folly//folly/synchronization:saturating_semaphore",
+        "@folly//folly/system:thread_name",
+        "@folly//folly:executor",
+        "@folly//folly:file_util",
+        "@folly//folly:likely",
+        "@folly//folly:memory",
+        "@folly//folly:optional",
+        "@folly//folly:scope_guard",
+    ],
+)
+
+cc_library(
+    name = "wangle_client_persistence_file",
+    deps = [
+        ":headers",
+        ":wangle_client_persistence",
+    ],
+)
+
+cc_library(
+    name = "wangle_client_persistence_lru_in_memory_cache",
+    deps = [
+        ":headers",
+        ":wangle_client_persistence",
+    ],
+)
+
+cc_library(
+    name = "wangle_client_persistence_lru_persistent_cache",
+    deps = [
+        ":headers",
+        ":wangle_client_persistence",
+    ],
+)
+
+cc_library(
+    name = "wangle_client_persistence_persistent_cache",
+    deps = [
+        ":headers",
+        ":wangle_client_persistence",
+    ],
+)
+
+cc_library(
+    name = "wangle_client_persistence_persistent_cache_common",
+    deps = [
+        ":headers",
+        ":wangle_client_persistence",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "FilePersistenceLayer.h",
+        "FilePersistentCache.h",
+        "LRUInMemoryCache.h",
+        "LRUPersistentCache.h",
+        "PersistentCache.h",
+        "PersistentCacheCommon.h",
+    ],
+    include_prefix = "wangle/client/persistence",
+    textual_hdrs = [
+        "LRUInMemoryCache-inl.h",
+        "LRUPersistentCache-inl.h",
+    ],
+)
