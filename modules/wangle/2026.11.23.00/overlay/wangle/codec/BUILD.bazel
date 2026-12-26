@@ -1,0 +1,104 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "test/CodecTest.cpp",
+        "test/CodecTestUtils.h",
+    ],
+    visibility = ["//wangle:__pkg__"],
+)
+
+cc_library(
+    name = "wangle_codec",
+    srcs = [
+        "LengthFieldBasedFrameDecoder.cpp",
+        "LengthFieldPrepender.cpp",
+        "LineBasedFrameDecoder.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//wangle/channel:wangle_channel",
+        "//wangle/util:wangle_util_logging",
+        "@folly//folly/io:iobuf",
+    ],
+)
+
+cc_library(
+    name = "wangle_codec_codecs",
+    deps = [
+        ":headers",
+        ":wangle_codec",
+    ],
+)
+
+cc_library(
+    name = "wangle_codec_byte_to_message_decoder",
+    deps = [
+        ":headers",
+        ":wangle_codec",
+    ],
+)
+
+cc_library(
+    name = "wangle_codec_fixed_length_frame_decoder",
+    deps = [
+        ":headers",
+        ":wangle_codec",
+    ],
+)
+
+cc_library(
+    name = "wangle_codec_length_field_based_frame_decoder",
+    deps = [
+        ":headers",
+        ":wangle_codec",
+    ],
+)
+
+cc_library(
+    name = "wangle_codec_length_field_prepender",
+    deps = [
+        ":headers",
+        ":wangle_codec",
+    ],
+)
+
+cc_library(
+    name = "wangle_codec_line_based_frame_decoder",
+    deps = [
+        ":headers",
+        ":wangle_codec",
+    ],
+)
+
+cc_library(
+    name = "wangle_codec_message_to_byte_encoder",
+    deps = [
+        ":headers",
+        ":wangle_codec",
+    ],
+)
+
+cc_library(
+    name = "wangle_codec_string_codec",
+    deps = [
+        ":headers",
+        ":wangle_codec",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "ByteToMessageDecoder.h",
+        "FixedLengthFrameDecoder.h",
+        "LengthFieldBasedFrameDecoder.h",
+        "LengthFieldPrepender.h",
+        "LineBasedFrameDecoder.h",
+        "MessageToByteEncoder.h",
+        "StringCodec.h",
+    ],
+    include_prefix = "wangle/codec",
+)

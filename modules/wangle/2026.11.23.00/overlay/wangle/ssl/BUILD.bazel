@@ -1,0 +1,237 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "test/SSLContextManagerTest.cpp",
+        "test/TLSCredProcessorTest.cpp",
+        "test/TLSInMemoryTicketProcessorTest.cpp",
+        "test/TicketUtil.h",
+    ],
+    visibility = ["//wangle:__pkg__"],
+)
+
+cc_library(
+    name = "wangle_ssl_ssl_util",
+    srcs = ["SSLUtil.cpp"],
+    deps = [
+        ":headers",
+        "//wangle/util:wangle_util_logging",
+        "@folly//folly/io/async:async_ssl_socket",
+        "@folly//folly/portability:openssl",
+        "@folly//folly/ssl:openssl_ptr_types",
+        "@folly//folly/ssl:password_collector",
+        "@folly//folly:conv",
+        "@folly//folly:file_util",
+        "@folly//folly:memory",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_ssl_config",
+    deps = [
+        ":headers",
+        ":wangle_ssl_ssl_context_config",
+        "//wangle/acceptor:wangle_acceptor_acceptor_core",
+        "@folly//folly/futures:core",
+        "@folly//folly/io/async:async_ssl_socket",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl",
+    srcs = [
+        "FizzFallbackState.cpp",
+        "PasswordInFileFactory.cpp",
+        "SSLContextManager.cpp",
+        "SSLSessionCacheManager.cpp",
+        "ServerSSLContext.cpp",
+        "TLSCredProcessor.cpp",
+        "TLSInMemoryTicketProcessor.cpp",
+        "TLSTicketKeyManager.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":wangle_ssl_ssl_config",
+        ":wangle_ssl_ssl_context_config",
+        ":wangle_ssl_ssl_util",
+        "//wangle/acceptor:wangle_acceptor_acceptor_core",
+        "//wangle/util:wangle_util",
+        "//wangle/util:wangle_util_logging",
+        "@fizz//fizz/backend:openssl",
+        "@fizz//fizz/record:record",
+        "@fizz//fizz/server:cert_manager",
+        "@folly//folly/container:evicting_cache_map",
+        "@folly//folly/executors:function_scheduler",
+        "@folly//folly/fibers:core_manager",
+        "@folly//folly/hash:hash",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_ssl_socket",
+        "@folly//folly/io/async:password_in_file",
+        "@folly//folly/io/async:ssl_context",
+        "@folly//folly/json:dynamic",
+        "@folly//folly/portability:gflags",
+        "@folly//folly/portability:openssl",
+        "@folly//folly/ssl:openssl_cert_utils",
+        "@folly//folly/ssl:openssl_ticket_handler",
+        "@folly//folly:conv",
+        "@folly//folly:file_util",
+        "@folly//folly:glog",
+        "@folly//folly:memory",
+        "@folly//folly:optional",
+        "@folly//folly:random",
+        "@folly//folly:scope_guard",
+        "@folly//folly:shared_mutex",
+        "@folly//folly:string",
+        "@folly//folly:synchronized",
+        "@openssl//:crypto",
+        "@openssl//:ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_client_hello_ext_stats",
+    deps = [
+        ":headers",
+        ":wangle_ssl_ssl_config",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_sni_config",
+    deps = [
+        ":headers",
+        ":wangle_ssl_ssl_config",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_ssl_cache_options",
+    deps = [
+        ":headers",
+        ":wangle_ssl_ssl_config",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_ssl_cache_provider",
+    deps = [
+        ":headers",
+        ":wangle_ssl_ssl_config",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_ssl_context_config",
+    deps = [
+        ":headers",
+        "@folly//folly/io/async:ssl_context",
+        "@folly//folly/io/async:ssl_options",
+        "@folly//folly:optional",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_ssl_stats",
+    deps = [
+        ":headers",
+        ":wangle_ssl_ssl_config",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_tls_ticket_key_seeds",
+    deps = [
+        ":headers",
+        ":wangle_ssl_ssl_config",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_fizz_fallback_state",
+    deps = [
+        ":headers",
+        ":wangle_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_password_in_file_factory",
+    deps = [
+        ":headers",
+        ":wangle_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_server_ssl_context",
+    deps = [
+        ":headers",
+        ":wangle_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_ssl_context_manager",
+    deps = [
+        ":headers",
+        ":wangle_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_ssl_session_cache_manager",
+    deps = [
+        ":headers",
+        ":wangle_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_tls_cred_processor",
+    deps = [
+        ":headers",
+        ":wangle_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_tls_in_memory_ticket_processor",
+    deps = [
+        ":headers",
+        ":wangle_ssl",
+    ],
+)
+
+cc_library(
+    name = "wangle_ssl_tls_ticket_key_manager",
+    deps = [
+        ":headers",
+        ":wangle_ssl",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "ClientHelloExtStats.h",
+        "FizzFallbackState.h",
+        "PasswordInFileFactory.h",
+        "SNIConfig.h",
+        "SSLCacheOptions.h",
+        "SSLCacheProvider.h",
+        "SSLContextConfig.h",
+        "SSLContextManager.h",
+        "SSLSessionCacheManager.h",
+        "SSLStats.h",
+        "SSLUtil.h",
+        "ServerSSLContext.h",
+        "TLSCredProcessor.h",
+        "TLSInMemoryTicketProcessor.h",
+        "TLSTicketKeyManager.h",
+        "TLSTicketKeySeeds.h",
+    ],
+    include_prefix = "wangle/ssl",
+)

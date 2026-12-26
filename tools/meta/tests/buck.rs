@@ -1,4 +1,5 @@
-use meta::buck::{self, Evaluator, Rule};
+use meta::buck::{self, Evaluator};
+use meta::target::Rule;
 use starlark_syntax::syntax::{AstModule, Dialect};
 use std::collections::BTreeSet;
 use std::fs;
@@ -709,4 +710,72 @@ example_multi_cpp_unittest(
     assert_eq!(target.srcs_glob, Some(vec!["*.cpp".to_owned()]));
     assert!(target.srcs.is_empty());
     assert_eq!(target.deps, [":library"]);
+}
+
+#[test]
+fn discovers_filegroups() {
+    let ast = ast(r#"
+fb_dirsync_rule(
+    name = "certs",
+    srcs = glob(["*.pem"]),
+    fbcode_rule = buck_filegroup,
+    visibility = ["PUBLIC"],
+)
+
+fb_dirsync_rule(
+    name = "scripts",
+    srcs = ["example.lds"],
+    fbcode_rule = fb_native.filegroup,
+    visibility = ["PUBLIC"],
+)
+
+filegroup(
+    name = "resources",
+    srcs = ["example.txt"],
+    visibility = ["PUBLIC"],
+)
+"#);
+
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 3);
+
+    assert_eq!(targets[0].rule, Rule::Filegroup);
+    assert_eq!(targets[0].name, "certs");
+    assert_eq!(targets[0].srcs_glob, Some(vec!["*.pem".to_owned()]));
+
+    assert_eq!(targets[1].rule, Rule::Filegroup);
+    assert_eq!(targets[1].name, "scripts");
+    assert_eq!(targets[1].srcs, ["example.lds"]);
+
+    assert_eq!(targets[2].rule, Rule::Filegroup);
+    assert_eq!(targets[2].name, "resources");
+    assert_eq!(targets[2].srcs, ["example.txt"]);
+}
+
+#[test]
+fn skips_private_filegroups() {
+    let ast = ast(r#"
+fb_dirsync_rule(
+    name = "internal",
+    srcs = ["internal.txt"],
+    fbcode_rule = buck_filegroup,
+)
+
+filegroup(
+    name = "restricted",
+    srcs = ["restricted.txt"],
+    visibility = ["//example:__pkg__"],
+)
+
+fb_dirsync_rule(
+    name = "unsupported",
+    srcs = ["Example.cpp"],
+    fbcode_rule = cpp_binary,
+)
+"#);
+
+    let targets = buck::targets(&ast, "example");
+
+    assert!(targets.is_empty());
 }

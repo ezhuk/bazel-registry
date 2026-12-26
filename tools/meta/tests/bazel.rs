@@ -3,6 +3,7 @@ use meta::bazel::Package;
 use meta::buck;
 use meta::cmake::Header;
 use meta::config::Config;
+use meta::target;
 use starlark_syntax::syntax::{AstModule, Dialect};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -324,7 +325,7 @@ fb_dirsync_cpp_library(
 
     let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
 
-    let packages = buck::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
+    let packages = target::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
 
     let mut builds = bazel::Packages::new();
 
@@ -378,7 +379,7 @@ fb_dirsync_cpp_library(
     let source = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
     let detail = AstModule::parse("BUCK", detail.to_owned(), &Dialect::Standard).unwrap();
 
-    let packages = buck::Packages::from([
+    let packages = target::Packages::from([
         ("example".to_owned(), buck::targets(&source, "example")),
         (
             "example/detail".to_owned(),
@@ -421,7 +422,7 @@ fb_dirsync_cpp_library(
 
     let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
 
-    let packages = buck::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
+    let packages = target::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
 
     let mut builds = bazel::Packages::new();
 
@@ -468,7 +469,7 @@ fb_dirsync_cpp_library(
 
     let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
 
-    let packages = buck::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
+    let packages = target::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
 
     let mut builds = bazel::Packages::new();
 
@@ -503,7 +504,7 @@ fb_dirsync_cpp_unittest(
 
     let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
 
-    let packages = buck::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
+    let packages = target::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
 
     let mut builds = bazel::Packages::new();
 
@@ -548,7 +549,7 @@ example_cpp_binary(
 
     let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
 
-    let packages = buck::Packages::from([(
+    let packages = target::Packages::from([(
         "example/tool".to_owned(),
         buck::targets(&ast, "example/tool"),
     )]);
@@ -588,7 +589,7 @@ example_cpp_unittest(
 
     let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
 
-    let packages = buck::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
+    let packages = target::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
 
     let mut builds = bazel::Packages::new();
 
@@ -625,7 +626,7 @@ example_cpp_unittest(
 
     let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
 
-    let packages = buck::Packages::from([(
+    let packages = target::Packages::from([(
         "example/detail/test".to_owned(),
         buck::targets(&ast, "example/detail/test"),
     )]);
@@ -652,4 +653,92 @@ cc_test(
 )
 "#
     );
+}
+
+#[test]
+fn renders_filegroup() {
+    let source = r#"
+fb_dirsync_rule(
+    name = "certs",
+    srcs = glob(["*.pem"]),
+    fbcode_rule = buck_filegroup,
+    visibility = ["PUBLIC"],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+
+    let packages = target::Packages::from([("example".to_owned(), buck::targets(&ast, "example"))]);
+
+    let mut builds = bazel::Packages::new();
+
+    bazel::targets(&mut builds, &packages).unwrap();
+
+    assert_eq!(
+        builds[Path::new("example")].render(),
+        r#"package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "certs",
+    srcs = glob(["*.pem"]),
+)
+"#
+    );
+}
+
+#[test]
+fn renders_test_data() {
+    let mut test = target::Target::new(target::Rule::Test, "example_test");
+
+    test.srcs.push("ExampleTest.cpp".to_owned());
+    test.data
+        .push("@example//example/test:resources".to_owned());
+
+    let packages = target::Packages::from([("client".to_owned(), vec![test])]);
+
+    let mut builds = bazel::Packages::new();
+
+    bazel::targets(&mut builds, &packages).unwrap();
+
+    assert_eq!(
+        builds[Path::new("client")].render(),
+        r#"load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "example_test",
+    srcs = ["ExampleTest.cpp"],
+    data = ["@example//example/test:resources"],
+)
+"#
+    );
+}
+
+#[test]
+fn renders_resource_defines() {
+    let mut test = target::Target::new(target::Rule::Test, "example_test");
+
+    test.srcs.push("ExampleTest.cpp".to_owned());
+
+    let label = "@example//example/test/certs:certs";
+
+    test.data.push(label.to_owned());
+
+    test.resource_dirs
+        .insert("EXAMPLE_CERTS_DIR".to_owned(), label.to_owned());
+
+    let packages = target::Packages::from([("client".to_owned(), vec![test])]);
+
+    let mut builds = bazel::Packages::new();
+
+    bazel::targets(&mut builds, &packages).unwrap();
+
+    let contents = builds[Path::new("client")].render();
+
+    assert!(contents.contains(r#"data = ["@example//example/test/certs:certs"]"#));
+
+    assert!(contents.contains(
+        r#""'EXAMPLE_CERTS_DIR=\"../{}/example/test/certs\"'".format(package_relative_label("@example//example/test/certs:certs").repo_name)"#
+    ));
 }

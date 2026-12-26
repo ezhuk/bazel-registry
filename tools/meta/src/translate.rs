@@ -1,5 +1,5 @@
-use crate::buck::{Packages, Rule, Target};
 use crate::config::Config;
+use crate::target::{Packages, Rule, Target};
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
@@ -73,7 +73,7 @@ fn repository(label: &str, config: &Config, packages: &BTreeSet<String>) -> Opti
         .then(|| format!("@{module}{label}"))
 }
 
-fn bazel_label(module: &str, target: &str) -> String {
+pub(crate) fn bazel_label(module: &str, target: &str) -> String {
     if module == target {
         format!("@{module}")
     } else {
