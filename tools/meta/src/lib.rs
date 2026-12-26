@@ -28,12 +28,14 @@ pub fn run(args: Args) -> Result<()> {
     let headers = cmake::headers(&archive.source, &config)?;
     let mut packages = buck::discover(&archive.source, &config.exclude)?;
 
+    let registry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../modules");
+
     if packages.is_empty() {
         packages = cmake::packages(&archive.source, &config.exclude, &headers)?;
 
-        let registry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../modules");
-
         cmake::external_dependencies(&mut packages, &config, &registry, &archive.source)?;
+    } else {
+        cmake::discover_test_main(&archive.source, &mut packages, &config, &registry)?;
     }
 
     anyhow::ensure!(!packages.is_empty(), "No supported targets found");

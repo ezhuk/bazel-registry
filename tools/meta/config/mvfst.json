@@ -1,0 +1,41 @@
+{
+  "source": {
+    "url": "https://github.com/meta/mvfst/archive/refs/tags/v{release}.tar.gz"
+  },
+  "license": {
+    "kinds": [
+      "MIT"
+    ],
+    "text": "LICENSE"
+  },
+  "dependencies": {
+    "boost.iterator": "1.90.0.bcr.1",
+    "cmake_configure_file": "0.2.0",
+    "fizz": "2026.11.23.00",
+    "fmt": "12.1.0",
+    "folly": "2026.11.23.00",
+    "glog": "0.7.1.bcr.2",
+    "googletest": {
+      "version": "1.18.0.bcr.1",
+      "targets": {
+        "gmock": "gtest"
+      }
+    },
+    "libev": "4.33",
+    "libsodium": {
+      "version": "1.0.22",
+      "targets": {
+        "sodium": "libsodium"
+      }
+    },
+    "openssl": "3.5.5.bcr.4",
+    "rules_cc": "0.2.27",
+    "rules_license": "1.0.0"
+  },
+  "defines": [
+    "MVFST_LOGGING_BACKEND=GLOG"
+  ],
+  "exclude": [
+    "//common/network:mvfst_hooks"
+  ]
+}

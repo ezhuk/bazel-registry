@@ -1,0 +1,12 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "PacketUtilsTest",
+    srcs = ["PacketUtilsTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/xsk:xsk_lib",
+    ],
+)

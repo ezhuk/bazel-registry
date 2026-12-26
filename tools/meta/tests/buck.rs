@@ -779,3 +779,216 @@ fb_dirsync_rule(
 
     assert!(targets.is_empty());
 }
+
+#[test]
+fn skips_fbcode_only_modifiers() {
+    let source = r#"
+cpp_binary(
+    name = "internal",
+    platforms = (FBCODE,),
+    modifiers = ["fbcode//example:feature"],
+)
+
+cpp_binary(
+    name = "internal_list",
+    platforms = [FBCODE],
+    modifiers = ["fbcode//example:feature"],
+)
+
+cpp_library(
+    name = "portable",
+    platforms = (CXX, ANDROID, APPLE, FBCODE, WINDOWS),
+    modifiers = ["fbcode//example:feature"],
+)
+
+cpp_unittest(
+    name = "host_test",
+    platforms = (FBCODE,),
+)
+
+cpp_binary(
+    name = "default",
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 3);
+    assert_eq!(targets[0].name, "portable");
+    assert_eq!(targets[1].name, "host_test");
+    assert_eq!(targets[2].name, "default");
+}
+
+#[test]
+fn oss_only_alternative() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("BUCK");
+
+    fs::write(
+        &path,
+        r#"
+cpp_library(
+    name = "config",
+    headers = select({
+        # @oss-only: "DEFAULT": {"config.h": "//:config.h"},
+        "DEFAULT": {"config.h": "facebook/config-xplat.h"},  # @fb-only
+        "ovr_config//runtime:fbcode": {"config.h": "facebook/config.h"},  # @fb-only
+    }),
+)
+"#,
+    )
+    .unwrap();
+
+    let ast = buck::parse(&path).unwrap();
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 1);
+    assert_eq!(targets[0].name, "config");
+    assert_eq!(targets[0].headers, ["//:config.h"]);
+}
+
+#[test]
+fn preserves_unpaired_oss_only() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("BUCK");
+
+    fs::write(
+        &path,
+        r#"
+cpp_library(
+    name = "config",
+    headers = select({
+        # @oss-only: "DEFAULT": {"config.h": "//:config.h"},
+        "DEFAULT": select({
+            "DEFAULT": {"config.h": "config.h"},  # @fb-only
+        }),
+    }),
+)
+"#,
+    )
+    .unwrap();
+
+    let ast = buck::parse(&path).unwrap();
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 1);
+    assert_eq!(targets[0].headers, ["config.h"]);
+}
+
+#[test]
+fn fbcode_compatible() {
+    let ast = ast(r#"
+cpp_library(
+    name = "example",
+    deps = [":common"] + (
+        [":internal"] if is_fbcode_compatible() else []
+    ),
+)
+
+cpp_library(
+    name = "other",
+    deps = [":internal"] if is_fbcode_compatible() else [":public"],
+)
+"#);
+
+    let targets = buck::targets(&ast, "example");
+
+    assert_eq!(targets.len(), 2);
+    assert_eq!(targets[0].deps, [":common"]);
+    assert_eq!(targets[1].deps, [":public"]);
+}
+
+#[test]
+fn imports_constants() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+
+    fs::create_dir_all(root.join("example/tools")).unwrap();
+
+    fs::write(
+        root.join("example/defs.bzl"),
+        r#"
+CXXFLAGS = [
+    "-frtti",
+    "-fexceptions",
+]
+"#,
+    )
+    .unwrap();
+
+    fs::write(
+        root.join("example/tools/BUCK"),
+        r#"
+load("@fbsource//xplat/example:defs.bzl", "CXXFLAGS")
+
+cpp_library(
+    name = "example",
+    compiler_flags = CXXFLAGS,
+)
+"#,
+    )
+    .unwrap();
+
+    let packages = buck::discover(root, &BTreeSet::new()).unwrap();
+
+    let target = &packages["example/tools"][0];
+
+    assert_eq!(target.name, "example");
+    assert_eq!(target.compiler_flags, ["-frtti", "-fexceptions"]);
+}
+
+#[test]
+fn imports_aliased_constants() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+
+    fs::create_dir_all(root.join("example")).unwrap();
+
+    fs::write(root.join("example/defs.bzl"), r#"CXXFLAGS = ["-frtti"]"#).unwrap();
+
+    fs::write(
+        root.join("example/BUCK"),
+        r#"
+load(":defs.bzl", FLAGS = "CXXFLAGS")
+
+cpp_library(
+    name = "example",
+    compiler_flags = FLAGS + ["-fexceptions"],
+)
+"#,
+    )
+    .unwrap();
+
+    let packages = buck::discover(root, &BTreeSet::new()).unwrap();
+
+    assert_eq!(
+        packages["example"][0].compiler_flags,
+        ["-frtti", "-fexceptions"]
+    );
+}
+
+#[test]
+fn ignores_unavailable_modules() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+
+    fs::create_dir_all(root.join("example")).unwrap();
+
+    fs::write(
+        root.join("example/BUCK"),
+        r#"
+load("@fbsource//tools/build_defs:rules.bzl", "example_cpp_library")
+
+example_cpp_library(
+    name = "example",
+    srcs = ["Example.cpp"],
+)
+"#,
+    )
+    .unwrap();
+
+    let packages = buck::discover(root, &BTreeSet::new()).unwrap();
+
+    assert_eq!(packages["example"][0].name, "example");
+}

@@ -1,6 +1,6 @@
 use meta::cmake;
 use meta::config::Config;
-use meta::target::Rule;
+use meta::target::{Packages, Rule, Target};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -1036,5 +1036,122 @@ cc_library(
         target
             .deps
             .contains(&"@example//example:testing".to_owned())
+    );
+}
+
+#[test]
+fn discovers_shared_test_main() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let source = root.join("source");
+
+    fs::create_dir_all(source.join("cmake")).unwrap();
+    fs::create_dir_all(source.join("example/test")).unwrap();
+
+    fs::write(
+        source.join("cmake/ExampleTest.cmake"),
+        r#"
+function(example_add_test)
+    add_executable(${TEST_TARGET}
+        "${TEST_SOURCES}"
+        "${EXAMPLE_ROOT}/example/test/TestMain.cpp"
+    )
+endfunction()
+"#,
+    )
+    .unwrap();
+
+    fs::write(
+        source.join("example/test/TestMain.cpp"),
+        "#include <example/init/Init.h>",
+    )
+    .unwrap();
+
+    let overlay = root.join("example/1.0.0/overlay/example/init");
+
+    fs::create_dir_all(&overlay).unwrap();
+
+    fs::write(
+        overlay.join("BUILD.bazel"),
+        r#"
+cc_library(
+    name = "init",
+    hdrs = ["Init.h"],
+    include_prefix = "example/init",
+)
+"#,
+    )
+    .unwrap();
+
+    let mut config = config();
+
+    config.dependencies.insert(
+        "example".to_owned(),
+        meta::config::Dependency::Version("1.0.0".to_owned()),
+    );
+
+    let mut packages = Packages::new();
+
+    packages.insert(
+        "example/test".to_owned(),
+        vec![Target::new(Rule::Test, "example_test")],
+    );
+
+    cmake::discover_test_main(&source, &mut packages, &config, root).unwrap();
+
+    let targets = &packages["example/test"];
+
+    assert_eq!(targets.len(), 2);
+    assert_eq!(targets[1].name, "test_main");
+    assert_eq!(targets[1].rule, Rule::Library);
+    assert_eq!(targets[1].srcs, ["TestMain.cpp"]);
+    assert_eq!(targets[1].deps, ["@example//example/init:init"]);
+
+    assert_eq!(
+        meta::translate::test_main(&packages).as_deref(),
+        Some("//example/test:test_main")
+    );
+}
+
+#[test]
+fn preserves_existing_test_main() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+
+    fs::create_dir_all(root.join("example/test")).unwrap();
+
+    fs::write(
+        root.join("Test.cmake"),
+        r#"
+function(example_add_test)
+    add_executable(${TARGET}
+        "${ROOT}/example/test/TestMain.cpp"
+    )
+endfunction()
+"#,
+    )
+    .unwrap();
+
+    fs::write(root.join("example/test/TestMain.cpp"), "").unwrap();
+
+    let mut packages = Packages::new();
+
+    packages.insert(
+        "example/common".to_owned(),
+        vec![Target::new(Rule::Library, "test_main")],
+    );
+
+    packages.insert(
+        "example/test".to_owned(),
+        vec![Target::new(Rule::Test, "example_test")],
+    );
+
+    cmake::discover_test_main(root, &mut packages, &config(), root).unwrap();
+
+    assert_eq!(packages["example/test"].len(), 1);
+
+    assert_eq!(
+        meta::translate::test_main(&packages).as_deref(),
+        Some("//example/common:test_main")
     );
 }

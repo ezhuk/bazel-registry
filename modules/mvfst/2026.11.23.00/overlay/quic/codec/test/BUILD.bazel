@@ -1,0 +1,208 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "mocks",
+    hdrs = ["Mocks.h"],
+    include_prefix = "quic/codec/test",
+    deps = [
+        "//quic/codec:pktbuilder",
+        "//quic/common/test:test_utils",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "QuicHeaderCodec",
+    srcs = ["QuicHeaderCodecTest.cpp"],
+    deps = [
+        "//quic/codec:header_codec",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common:optional",
+        "//quic:exception",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "QuicReadCodecTests",
+    srcs = ["QuicReadCodecTest.cpp"],
+    deps = [
+        "//quic/codec:codec",
+        "//quic/codec:pktbuilder",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common:string_utils",
+        "//quic/fizz/handshake:fizz_handshake",
+        "//quic:exception",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "QuicWriteCodecTests",
+    srcs = ["QuicWriteCodecTest.cpp"],
+    copts = ["-ftemplate-backtrace-limit=0"],
+    deps = [
+        ":mocks",
+        "//quic/codec:codec",
+        "//quic/codec:decode",
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common:buf_util",
+        "//quic/common:circular_deque",
+        "//quic/state:ack_handler",
+        "//quic/state:state_functions",
+        "//quic/state:transport_settings",
+        "//quic:constants",
+        "//quic:exception",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:random",
+    ],
+)
+
+cc_test(
+    name = "TypesTests",
+    srcs = ["TypesTest.cpp"],
+    deps = [
+        "//quic/codec:decode",
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "@folly//folly/container:array",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "PacketNumberTest",
+    srcs = ["PacketNumberTest.cpp"],
+    deps = [
+        "//quic/codec:packet_number",
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "DecodeTests",
+    srcs = ["DecodeTest.cpp"],
+    deps = [
+        "//quic/codec:codec",
+        "//quic/codec:decode",
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "@folly//folly/container:array",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:random",
+    ],
+)
+
+cc_test(
+    name = "DefaultConnectionIdAlgoTest",
+    srcs = ["DefaultConnectionIdAlgoTest.cpp"],
+    deps = [
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:random",
+    ],
+)
+
+cc_test(
+    name = "QuicConnectionIdTest",
+    srcs = ["QuicConnectionIdTest.cpp"],
+    deps = [
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "//quic/common:contiguous_cursor",
+        "//quic/common:string_utils",
+        "@folly//folly/hash:fnv_hash",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "QuicPacketBuilderTest",
+    srcs = ["QuicPacketBuilderTest.cpp"],
+    deps = [
+        ":mocks",
+        "//quic/codec:codec",
+        "//quic/codec:pktbuilder",
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/fizz/handshake:fizz_handshake",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:random",
+    ],
+)
+
+cc_test(
+    name = "QuicPacketRebuilderTest",
+    srcs = ["QuicPacketRebuilderTest.cpp"],
+    deps = [
+        ":mocks",
+        "//quic/codec:codec",
+        "//quic/codec:decode",
+        "//quic/codec:pktbuilder",
+        "//quic/codec:pktrebuilder",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/fizz/server/handshake:fizz_server_handshake",
+        "//quic/server/state:server",
+        "//quic/state/stream:stream",
+        "//quic/state:quic_state_machine",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "QuicIntegerTest",
+    srcs = ["QuicIntegerTest.cpp"],
+    deps = [
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "//quic/common:contiguous_cursor",
+        "//quic/common:mvfst_logging",
+        "//quic/common:string_utils",
+        "//quic:exception",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "EcnTruncationTest",
+    srcs = ["EcnTruncationTest.cpp"],
+    deps = [
+        "//quic/codec:decode",
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common:buf_util",
+        "//quic/congestion_control:ecn_l4s_tracker",
+        "//quic/state:ack_event",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "server_connection_id_params_test",
+    srcs = ["ServerConnectionIdParamsTest.cpp"],
+    deps = [
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "@folly//folly/portability:gtest",
+    ],
+)

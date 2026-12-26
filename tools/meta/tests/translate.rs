@@ -371,3 +371,35 @@ example_cpp_unittest(
 
     assert_eq!(targets[0].deps, [":library"]);
 }
+
+#[test]
+fn excludes_dependencies() {
+    let source = r#"
+cpp_library(
+    name = "example",
+    deps = [
+        ":utility",
+        "//common/network:hooks",
+        "//common/network:other",
+        "fbsource//xplat/folly:string",
+    ],
+)
+"#;
+
+    let ast = AstModule::parse("BUCK", source.to_owned(), &Dialect::Standard).unwrap();
+    let mut targets = buck::targets(&ast, "example");
+
+    let mut config = config();
+    config.exclude.insert("//common/network:hooks".into());
+
+    dependencies("example", &mut targets[0], &config, &BTreeSet::new());
+
+    assert_eq!(
+        targets[0].deps,
+        [
+            "//example:utility",
+            "//common/network:other",
+            "@folly//folly:string",
+        ]
+    );
+}
