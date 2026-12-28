@@ -1,0 +1,145 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "samples/echo/EchoHandler.cpp",
+    ],
+    visibility = ["//proxygen/httpserver/samples/echo/test:__pkg__"],
+)
+
+cc_library(
+    name = "proxygen_httpserver_httpserver_headers",
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/session:proxygen_http_session_http_transaction",
+        "//proxygen/lib/utils:proxygen_utils_compression_filter_utils",
+        "//proxygen/lib/utils:proxygen_utils_stream_decompressor",
+        "@folly//folly/io/async:server_socket",
+        "@folly//folly:expected",
+        "@folly//folly:function",
+        "@folly//folly:network_address",
+        "@folly//folly:scope_guard",
+    ],
+)
+
+cc_library(
+    name = "proxygen_httpserver_decompression_filter",
+    srcs = ["filters/DecompressionFilter.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_httpserver_httpserver_headers",
+        "//proxygen/lib/utils:proxygen_utils_stream_decompressor",
+        "//proxygen/lib/utils:proxygen_utils_zstd_stream_decompressor",
+    ],
+)
+
+cc_library(
+    name = "proxygen_httpserver",
+    srcs = [
+        "HTTPServer.cpp",
+        "HTTPServerAcceptor.cpp",
+        "RequestHandlerAdaptor.cpp",
+        "SignalHandler.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_httpserver_httpserver_headers",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_factory",
+        "//proxygen/lib/http/codec:proxygen_http_codec_http1x_codec",
+        "//proxygen/lib/http/session:proxygen_http_session_http_transaction",
+        "//proxygen/lib/http/session:proxygen_http_session_server",
+        "//proxygen/lib/http/session:proxygen_http_session_session",
+        "//proxygen/lib/services:proxygen_services_acceptor_configuration",
+        "@folly//folly/executors/thread_factory:named_thread_factory",
+        "@folly//folly/executors:io_thread_pool_executor",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_signal_handler",
+        "@folly//folly/io/async:event_base_manager",
+        "@folly//folly/io:socket_option_map",
+        "@folly//folly/system:hardware_concurrency",
+        "@folly//folly:exception_string",
+        "@folly//folly:range",
+        "@wangle//wangle/bootstrap:wangle_bootstrap_server_bootstrap",
+        "@wangle//wangle/ssl:wangle_ssl_ssl_context_config",
+        "@wangle//wangle/ssl:wangle_ssl_ssl_context_manager",
+    ],
+)
+
+cc_library(
+    name = "proxygen_httpserver_scoped_httpserver",
+    deps = [
+        ":headers",
+        ":proxygen_httpserver",
+        ":proxygen_httpserver_httpserver_headers",
+        "@folly//folly/io/async:ssl_context",
+        "@folly//folly/system:thread_name",
+    ],
+)
+
+cc_library(
+    name = "proxygen_httpserver_mocks",
+    deps = [
+        ":headers",
+        ":proxygen_httpserver_httpserver_headers",
+        "@folly//folly/portability:gmock",
+    ],
+)
+
+cc_library(
+    name = "proxygenhttpserver",
+    deps = [
+        ":headers",
+        ":proxygen_httpserver",
+    ],
+)
+
+cc_library(
+    name = "proxygenhqserver",
+    deps = [
+        ":headers",
+        "//proxygen/httpserver/samples/hq:proxygen_hq_logger_helper",
+        "//proxygen/httpserver/samples/hq:proxygen_hq_server",
+    ],
+)
+
+cc_library(
+    name = "proxygenhqloggerhelper",
+    deps = [
+        ":headers",
+        "//proxygen/httpserver/samples/hq:proxygen_hq_logger_helper",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "Filters.h",
+        "HTTPServer.h",
+        "HTTPServerAcceptor.h",
+        "HTTPServerOptions.h",
+        "HTTPTransactionHandlerAdaptor.h",
+        "Mocks.h",
+        "RequestHandler.h",
+        "RequestHandlerAdaptor.h",
+        "RequestHandlerFactory.h",
+        "ResponseBuilder.h",
+        "ResponseHandler.h",
+        "ScopedHTTPServer.h",
+        "SignalHandler.h",
+        "filters/CompressionFilter.h",
+        "filters/DecompressionFilter.h",
+        "filters/DirectResponseHandler.h",
+        "filters/RejectConnectFilter.h",
+        "samples/echo/EchoHandler.h",
+        "samples/echo/EchoStats.h",
+        "samples/proxy/ProxyHandler.h",
+        "samples/proxy/ProxyStats.h",
+        "samples/proxy/SessionWrapper.h",
+        "samples/static/StaticHandler.h",
+        "samples/websocket/WebSocketHandler.h",
+    ],
+    include_prefix = "proxygen/httpserver",
+)

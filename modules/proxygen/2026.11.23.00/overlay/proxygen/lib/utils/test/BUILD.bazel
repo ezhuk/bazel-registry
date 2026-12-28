@@ -1,0 +1,62 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "AsyncTimeoutSetTest",
+    srcs = ["AsyncTimeoutSetTest.cpp"],
+    deps = [
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/io/async/test:mocks",
+        "@folly//folly/io/async/test:util",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "TraceEventTest",
+    srcs = ["TraceEventTest.cpp"],
+    deps = [
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "UtilTests",
+    srcs = [
+        "CompressionFilterUtilsTest.cpp",
+        "ConditionalGateTest.cpp",
+        "CryptUtilTest.cpp",
+        "DecompressionLimitsTest.cpp",
+        "GenericFilterTest.cpp",
+        "HTTPTimeTest.cpp",
+        "LoggingTests.cpp",
+        "ParseURLTest.cpp",
+        "PerfectIndexMapTest.cpp",
+        "RendezvousHashTest.cpp",
+        "TimeTest.cpp",
+        "UtilTest.cpp",
+        "WeakRefCountedPtrTest.cpp",
+        "ZlibTests.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = ["MockTime.h"],
+    include_prefix = "proxygen/lib/utils/test",
+)

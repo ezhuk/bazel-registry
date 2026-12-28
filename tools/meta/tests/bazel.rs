@@ -742,3 +742,179 @@ fn renders_resource_defines() {
         r#""'EXAMPLE_CERTS_DIR=\"../{}/example/test/certs\"'".format(package_relative_label("@example//example/test/certs:certs").repo_name)"#
     ));
 }
+
+#[test]
+fn renders_header_script() {
+    use meta::generate::Generator;
+    use meta::target::{Rule, Target};
+    use std::path::Path;
+
+    let generator = Generator {
+        directory: "example/lib".into(),
+        outputs: vec!["example/lib/stats/Wrapper.h".into()],
+        dependencies: vec!["example/lib/stats/Base.h".into()],
+        command: vec![
+            "${CMAKE_CURRENT_SOURCE_DIR}/stats/gen_Wrapper.sh".into(),
+            "${EXAMPLE_FBCODE_ROOT}".into(),
+        ],
+        working_directory: None,
+    };
+
+    let mut headers = Target::new(Rule::Library, "headers");
+    headers.headers.push("stats/Base.h".into());
+
+    let mut packages = meta::target::Packages::new();
+    packages.insert("example/lib".into(), vec![headers]);
+
+    let mut builds = meta::bazel::Packages::new();
+
+    meta::bazel::header_script(&mut builds, &mut packages, &generator).unwrap();
+    meta::bazel::targets(&mut builds, &packages).unwrap();
+
+    let output = builds[Path::new("example/lib")].render();
+
+    assert!(output.contains("genrule("));
+    assert!(output.contains(r#"name = "gen_Wrapper""#));
+    assert!(output.contains(r#"srcs = ["stats/Base.h"]"#));
+    assert!(output.contains(r#"outs = ["stats/Wrapper.h"]"#));
+    assert!(output.contains(r#"tools = ["stats/gen_Wrapper.sh"]"#));
+    assert!(output.contains("$(RULEDIR)/../.."));
+    assert!(output.contains(r#"":gen_Wrapper""#));
+}
+
+#[test]
+fn resolves_repository_source_ownership() {
+    use std::path::Path;
+
+    let mut packages = meta::bazel::Packages::new();
+
+    packages.entry("example/lib".into()).or_default();
+
+    packages
+        .entry("example/external/parser".into())
+        .or_default();
+
+    let label = meta::bazel::file(
+        &mut packages,
+        Path::new("example/lib"),
+        "${EXAMPLE_FBCODE_ROOT}/example/external/parser/parser.cpp",
+    )
+    .unwrap();
+
+    assert_eq!(label, "//example/external/parser:parser.cpp");
+
+    let output = packages[Path::new("example/external/parser")].render();
+
+    assert!(output.contains("exports_files("));
+    assert!(output.contains("\"parser.cpp\""));
+    assert!(output.contains("\"//example/lib:__pkg__\""));
+}
+
+#[test]
+fn renders_configured_source() {
+    use meta::generate::ConfiguredSource;
+    use meta::target::{Rule, Target};
+    use std::collections::BTreeMap;
+    use std::path::Path;
+
+    let source = ConfiguredSource {
+        template: "example/client/Embedded.cpp.in".into(),
+        output: "example/client/Embedded.cpp".into(),
+        substitutions: BTreeMap::from([("CONTENT".into(), "example/data/input.txt".into())]),
+        target: "example_client".into(),
+    };
+
+    let mut packages = meta::target::Packages::new();
+
+    packages.insert(
+        "example/client".into(),
+        vec![Target::new(Rule::Library, "example_client")],
+    );
+
+    let mut builds = meta::bazel::Packages::new();
+
+    builds.entry("example/client".into()).or_default();
+    builds.entry("example/data".into()).or_default();
+
+    meta::bazel::configured_source(&mut builds, &mut packages, &source).unwrap();
+
+    meta::bazel::targets(&mut builds, &packages).unwrap();
+
+    let client = builds[Path::new("example/client")].render();
+    let data = builds[Path::new("example/data")].render();
+
+    assert!(client.contains("genrule("));
+    assert!(client.contains(r#"name = "gen_Embedded""#));
+    assert!(client.contains(r#""Embedded.cpp.in""#));
+    assert!(client.contains(r#""//example/data:input.txt""#));
+    assert!(client.contains(r#"outs = ["Embedded.cpp"]"#));
+    assert!(client.contains("$(execpath Embedded.cpp.in)"));
+    assert!(client.contains("$(execpath //example/data:input.txt)"));
+    assert!(client.contains(r#"srcs = [":gen_Embedded"]"#));
+
+    assert!(data.contains("exports_files("));
+    assert!(data.contains(r#""input.txt""#));
+    assert!(data.contains(r#""//example/client:__pkg__""#));
+}
+
+#[test]
+fn resolves_parent_relative_source() {
+    use std::path::Path;
+
+    let mut packages = meta::bazel::Packages::new();
+
+    packages.entry("example/server".into()).or_default();
+    packages.entry("example/server/test".into()).or_default();
+
+    let label = meta::bazel::file(
+        &mut packages,
+        Path::new("example/server/test"),
+        "../Server.cpp",
+    )
+    .unwrap();
+
+    assert_eq!(label, "//example/server:Server.cpp");
+
+    let output = packages[Path::new("example/server")].render();
+
+    assert!(output.contains("exports_files("));
+    assert!(output.contains(r#""Server.cpp""#));
+    assert!(output.contains(r#""//example/server/test:__pkg__""#));
+}
+
+#[test]
+fn resolves_parent_relative_source_in_ancestor_package() {
+    use std::path::Path;
+
+    let mut packages = meta::bazel::Packages::new();
+
+    packages.entry("example".into()).or_default();
+    packages
+        .entry("example/samples/echo/test".into())
+        .or_default();
+
+    let label = meta::bazel::file(
+        &mut packages,
+        Path::new("example/samples/echo/test"),
+        "../EchoServer.cpp",
+    )
+    .unwrap();
+
+    assert_eq!(label, "//example:samples/echo/EchoServer.cpp");
+
+    let output = packages[Path::new("example")].render();
+
+    assert!(output.contains(r#""samples/echo/EchoServer.cpp""#));
+    assert!(output.contains(r#""//example/samples/echo/test:__pkg__""#));
+}
+
+#[test]
+fn rejects_source_outside_repository() {
+    use std::path::Path;
+
+    let mut packages = meta::bazel::Packages::new();
+
+    packages.entry("example".into()).or_default();
+
+    assert!(meta::bazel::file(&mut packages, Path::new("example"), "../../Outside.cpp",).is_err());
+}

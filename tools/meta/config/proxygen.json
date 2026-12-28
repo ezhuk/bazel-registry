@@ -1,0 +1,71 @@
+{
+  "source": {
+    "url": "https://github.com/meta/proxygen/releases/download/v{release}/proxygen-v{release}.tar.gz"
+  },
+  "license": {
+    "kinds": [
+      "BSD-3-Clause"
+    ],
+    "text": "LICENSE"
+  },
+  "dependencies": {
+    "boost.numeric_conversion": {
+      "version": "1.90.0.bcr.1",
+      "targets": {
+        "boost/cast.hpp": "boost.numeric_conversion"
+      }
+    },
+    "c-ares": {
+      "version": "1.34.9.bcr.1",
+      "targets": {
+        "cares": "ares"
+      }
+    },
+    "fizz": "2026.11.23.00",
+    "fmt": "12.1.0",
+    "folly": "2026.11.23.00",
+    "gflags": {
+      "version": "2.3.1.bcr.1",
+      "targets": {
+        "${GFLAG_DEPENDENCIES}": "gflags"
+      }
+    },
+    "glog": {
+      "version": "0.7.1",
+      "targets": {
+        "${GLOG_LIBRARY}": "glog"
+      }
+    },
+    "googletest": {
+      "version": "1.18.0.bcr.1",
+      "targets": {
+        "${LIBGMOCK_LIBRARIES}": "gtest",
+        "${LIBGTEST_LIBRARIES}": "gtest",
+        "gmock": "gtest"
+      }
+    },
+    "gperf": "3.1.bcr.2",
+    "mvfst": "2026.11.23.00",
+    "openssl": "3.5.5.bcr.4",
+    "rules_cc": "0.2.27",
+    "rules_license": "1.0.0",
+    "rules_python": "2.5.0-rc0",
+    "wangle": "2026.11.23.00",
+    "zlib": {
+      "version": "1.3.2.bcr.3",
+      "targets": {
+        "ZLIB": "zlib"
+      }
+    },
+    "zstd": {
+      "version": "1.5.7.bcr.3",
+      "targets": {
+        "${ZSTD_LIBRARIES}": "zstd"
+      }
+    }
+  },
+    "exclude": [
+    "proxygen/lib/stats/test/BaseStatsTest.cpp",
+    "proxygen/lib/stats/test/ResourceStatsTest.cpp"
+  ]
+}

@@ -1,0 +1,36 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_codec_webtransport_webtransport_framer",
+    srcs = ["WebTransportFramer.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec:proxygen_http_codec_capsule_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_varint_utils",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:utility",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_webtransport_webtransport_capsule_codec",
+    srcs = ["WebTransportCapsuleCodec.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_webtransport_webtransport_framer",
+        "//proxygen/lib/http/codec:proxygen_http_codec_capsule_codec",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "WebTransportCapsuleCodec.h",
+        "WebTransportFramer.h",
+    ],
+    include_prefix = "proxygen/lib/http/codec/webtransport",
+)

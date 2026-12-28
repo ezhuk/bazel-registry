@@ -1,0 +1,32 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "TransportTests",
+    srcs = ["H3DatagramAsyncSocketTest.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec/test:codectestutils",
+        "//proxygen/lib/http/session/test:sessiontestutils",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/io/async/test:mocks",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+        "@mvfst//:mvfst_state_machine",
+        "@mvfst//quic/api/test:api_mocks",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/common/udpsocket:folly_async_udp_socket",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "H3DatagramAsyncSocketTest.h",
+        "MockAsyncTransportCertificate.h",
+    ],
+    include_prefix = "proxygen/lib/transport/test",
+)

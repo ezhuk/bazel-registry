@@ -1,0 +1,42 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_codec_compress_experimental_simulator_utils",
+    srcs = ["CompressionUtils.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_header_codec",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_hpack",
+        "//proxygen/lib/http:proxygen_http_header_constants",
+        "//proxygen/lib/http:proxygen_http_message",
+        "@folly//folly/container:reserve",
+        "@folly//folly:expected",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_compress_experimental_simulator_hpack_queue",
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_hpack",
+        "@folly//folly/io/async:destructor_check",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "CompressionScheme.h",
+        "CompressionSimulator.h",
+        "CompressionTypes.h",
+        "CompressionUtils.h",
+        "HPACKQueue.h",
+        "HPACKScheme.h",
+        "QMINScheme.h",
+        "QPACKScheme.h",
+        "SimStreamingCallback.h",
+    ],
+    include_prefix = "proxygen/lib/http/codec/compress/experimental/simulator",
+)

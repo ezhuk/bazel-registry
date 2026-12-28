@@ -1,0 +1,44 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+genrule(
+    name = "HTTPServerTests_fixtures",
+    testonly = True,
+    srcs = ["certs/ca_cert.pem","certs/ca_key.pem","certs/client_ca_cert.pem","certs/client_ca_key.pem","certs/client_cert.pem","certs/client_key.pem","certs/test_cert1.pem","certs/test_cert2.pem","certs/test_key1.pem","certs/test_key2.pem"],
+    outs = ["HTTPServerTests.resources.json","HTTPServerTests.fixtures/certs/ca_cert.pem","HTTPServerTests.fixtures/certs/ca_key.pem","HTTPServerTests.fixtures/certs/client_ca_cert.pem","HTTPServerTests.fixtures/certs/client_ca_key.pem","HTTPServerTests.fixtures/certs/client_cert.pem","HTTPServerTests.fixtures/certs/client_key.pem","HTTPServerTests.fixtures/certs/test_cert1.pem","HTTPServerTests.fixtures/certs/test_cert2.pem","HTTPServerTests.fixtures/certs/test_key1.pem","HTTPServerTests.fixtures/certs/test_key2.pem"],
+    cmd = "mkdir -p \"$(RULEDIR)/HTTPServerTests.fixtures/certs\" && cp \"$(location certs/ca_cert.pem)\" \"$(RULEDIR)/HTTPServerTests.fixtures/certs/ca_cert.pem\" && mkdir -p \"$(RULEDIR)/HTTPServerTests.fixtures/certs\" && cp \"$(location certs/ca_key.pem)\" \"$(RULEDIR)/HTTPServerTests.fixtures/certs/ca_key.pem\" && mkdir -p \"$(RULEDIR)/HTTPServerTests.fixtures/certs\" && cp \"$(location certs/client_ca_cert.pem)\" \"$(RULEDIR)/HTTPServerTests.fixtures/certs/client_ca_cert.pem\" && mkdir -p \"$(RULEDIR)/HTTPServerTests.fixtures/certs\" && cp \"$(location certs/client_ca_key.pem)\" \"$(RULEDIR)/HTTPServerTests.fixtures/certs/client_ca_key.pem\" && mkdir -p \"$(RULEDIR)/HTTPServerTests.fixtures/certs\" && cp \"$(location certs/client_cert.pem)\" \"$(RULEDIR)/HTTPServerTests.fixtures/certs/client_cert.pem\" && mkdir -p \"$(RULEDIR)/HTTPServerTests.fixtures/certs\" && cp \"$(location certs/client_key.pem)\" \"$(RULEDIR)/HTTPServerTests.fixtures/certs/client_key.pem\" && mkdir -p \"$(RULEDIR)/HTTPServerTests.fixtures/certs\" && cp \"$(location certs/test_cert1.pem)\" \"$(RULEDIR)/HTTPServerTests.fixtures/certs/test_cert1.pem\" && mkdir -p \"$(RULEDIR)/HTTPServerTests.fixtures/certs\" && cp \"$(location certs/test_cert2.pem)\" \"$(RULEDIR)/HTTPServerTests.fixtures/certs/test_cert2.pem\" && mkdir -p \"$(RULEDIR)/HTTPServerTests.fixtures/certs\" && cp \"$(location certs/test_key1.pem)\" \"$(RULEDIR)/HTTPServerTests.fixtures/certs/test_key1.pem\" && mkdir -p \"$(RULEDIR)/HTTPServerTests.fixtures/certs\" && cp \"$(location certs/test_key2.pem)\" \"$(RULEDIR)/HTTPServerTests.fixtures/certs/test_key2.pem\" && printf '%s' '{\"proxygen/httpserver/tests/certs/ca_cert.pem\":\"HTTPServerTests.fixtures/certs/ca_cert.pem\",\"proxygen/httpserver/tests/certs/ca_key.pem\":\"HTTPServerTests.fixtures/certs/ca_key.pem\",\"proxygen/httpserver/tests/certs/client_ca_cert.pem\":\"HTTPServerTests.fixtures/certs/client_ca_cert.pem\",\"proxygen/httpserver/tests/certs/client_ca_key.pem\":\"HTTPServerTests.fixtures/certs/client_ca_key.pem\",\"proxygen/httpserver/tests/certs/client_cert.pem\":\"HTTPServerTests.fixtures/certs/client_cert.pem\",\"proxygen/httpserver/tests/certs/client_key.pem\":\"HTTPServerTests.fixtures/certs/client_key.pem\",\"proxygen/httpserver/tests/certs/test_cert1.pem\":\"HTTPServerTests.fixtures/certs/test_cert1.pem\",\"proxygen/httpserver/tests/certs/test_cert2.pem\":\"HTTPServerTests.fixtures/certs/test_cert2.pem\",\"proxygen/httpserver/tests/certs/test_key1.pem\":\"HTTPServerTests.fixtures/certs/test_key1.pem\",\"proxygen/httpserver/tests/certs/test_key2.pem\":\"HTTPServerTests.fixtures/certs/test_key2.pem\"}' > \"$(RULEDIR)/HTTPServerTests.resources.json\"",
+)
+
+cc_test(
+    name = "HTTPServerTests",
+    srcs = [
+        "HTTPServerTest.cpp",
+        "HTTPServerTestUtils.cpp",
+        "RequestHandlerAdaptorTest.cpp",
+    ],
+    data = [":HTTPServerTests_fixtures"],
+    deps = [
+        ":headers",
+        "//proxygen/httpclient/samples/curl:proxygencurl",
+        "//proxygen/httpserver:proxygenhttpserver",
+        "//proxygen/lib/http/codec/test:codectestutils",
+        "//proxygen/lib/http/session/test:headers",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib/transport/test:headers",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/io/async/test:mocks",
+        "@folly//folly/io:fs_util",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/testing:test_util",
+        "@glog",
+        "@googletest//:gtest",
+        "@wangle//wangle/client/ssl:wangle_client_ssl",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = ["HTTPServerTestUtils.h"],
+    include_prefix = "proxygen/httpserver/tests",
+)

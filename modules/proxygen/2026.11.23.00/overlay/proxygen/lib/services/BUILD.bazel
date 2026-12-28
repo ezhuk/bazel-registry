@@ -1,0 +1,81 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_services_http_acceptor",
+    deps = [
+        ":headers",
+        ":proxygen_services_acceptor_configuration",
+        "//proxygen/lib/utils:proxygen_utils_shared_wheel_timer",
+        "//proxygen/lib/utils:proxygen_utils_timeoutset",
+        "@folly//folly/io/async:server_socket",
+        "@wangle//wangle/acceptor:wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "proxygen_services_acceptor_configuration",
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly:string",
+        "@wangle//wangle/acceptor:wangle_acceptor",
+        "@zlib",
+    ],
+)
+
+cc_library(
+    name = "proxygen_services_service_configuration",
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_services",
+    srcs = [
+        "RequestWorkerThread.cpp",
+        "RequestWorkerThreadNoExecutor.cpp",
+        "Service.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_services_worker",
+        "//proxygen/lib/utils:proxygen_utils_acceptor_address",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:event_base_manager",
+        "@folly//folly/io/async:server_socket",
+        "@glog",
+        "@wangle//wangle/acceptor:wangle_acceptor",
+        "@wangle//wangle/acceptor:wangle_acceptor_connection_counter",
+    ],
+)
+
+cc_library(
+    name = "proxygen_services_worker",
+    srcs = ["WorkerThread.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:event_base_manager",
+        "@folly//folly/io/async:io_uring_backend",
+        "@folly//folly:portability",
+        "@folly//folly:string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "AcceptorConfiguration.h",
+        "HTTPAcceptor.h",
+        "RequestWorkerThread.h",
+        "RequestWorkerThreadNoExecutor.h",
+        "Service.h",
+        "ServiceConfiguration.h",
+        "ServiceWorker.h",
+        "WorkerThread.h",
+    ],
+    include_prefix = "proxygen/lib/services",
+)

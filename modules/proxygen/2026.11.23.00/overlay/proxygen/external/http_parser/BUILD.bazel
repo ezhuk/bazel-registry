@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "http_parser_cpp.cpp",
+    ],
+    visibility = [
+        "//proxygen/external:__pkg__",
+        "//proxygen/lib:__pkg__",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = ["http_parser.h"],
+    include_prefix = "proxygen/external/http_parser",
+)

@@ -1,0 +1,122 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_dns_dns_base",
+    srcs = [
+        "DNSResolver.cpp",
+        "NaiveResolutionCallback.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//proxygen/lib/utils:proxygen_utils_trace",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:delayed_destruction",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:conv",
+        "@folly//folly:exception_wrapper",
+        "@folly//folly:network_address",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_dns_sync_resolver",
+    srcs = ["SyncDNSResolver.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_dns_dns_base",
+        ":proxygen_dns_dns_module",
+        ":proxygen_dns_rfc6724",
+    ],
+)
+
+cc_library(
+    name = "proxygen_dns_rfc6724",
+    srcs = ["Rfc6724.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/portability:unistd",
+        "@folly//folly/portability:windows",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "proxygen_dns",
+    srcs = ["CachingDNSResolver.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_dns_dns_base",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "@folly//folly/container:evicting_cache_map",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly:random",
+    ],
+)
+
+cc_library(
+    name = "proxygen_dns_cares_dns",
+    srcs = ["CAresResolver.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_dns_dns_base",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "@c-ares//:ares",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/portability:sockets",
+        "@folly//folly/portability:windows",
+        "@folly//folly:conv",
+        "@folly//folly:expected",
+        "@folly//folly:network_address",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_dns_future_dns",
+    srcs = ["FutureDNSResolver.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_dns_dns_base",
+        "@folly//folly/futures:core",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "proxygen_dns_dns_module",
+    srcs = ["DNSModule.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_dns",
+        ":proxygen_dns_cares_dns",
+        "@folly//folly/portability:gflags",
+        "@folly//folly:memory",
+        "@folly//folly:network_address",
+        "@folly//folly:singleton",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "AsyncDNSStatsCollector.h",
+        "CAresResolver.h",
+        "CachingDNSResolver.h",
+        "DNSModule.h",
+        "DNSResolver.h",
+        "FutureDNSResolver.h",
+        "NaiveResolutionCallback.h",
+        "Rfc6724.h",
+        "SyncDNSResolver.h",
+        "test/Dummies.h",
+        "test/MockDNSModule.h",
+        "test/MockDNSResolver.h",
+        "test/Mocks.h",
+        "test/SyncDNSResolverTest.h",
+    ],
+    include_prefix = "proxygen/lib/dns",
+)

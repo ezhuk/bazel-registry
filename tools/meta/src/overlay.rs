@@ -13,6 +13,8 @@ pub struct Index {
     pub targets: Labels,
     pub headers: Labels,
     pub filegroups: Labels,
+    pub dependencies: Labels,
+    pub implementations: Labels,
 }
 
 fn string(expr: &AstExpr) -> Option<&str> {
@@ -32,6 +34,45 @@ fn attribute<'a>(args: &'a [AstArgument], name: &str) -> Option<&'a AstExpr> {
             None
         }
     })
+}
+
+pub fn index_library(targets: &mut Labels, module: &str, package: &str, name: &str, label: &str) {
+    let key = if package.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{}_{name}", package.replace('/', "_"))
+    };
+
+    targets.entry(key).or_default().insert(label.to_owned());
+
+    if name.starts_with(&format!("{module}_")) {
+        targets
+            .entry(name.to_owned())
+            .or_default()
+            .insert(label.to_owned());
+    }
+
+    if !package.is_empty() {
+        let mut components = package.split('/');
+
+        if components.next() != Some(module) {
+            let path = components.collect::<Vec<_>>().join("_");
+
+            let key = if path.is_empty() {
+                format!("{module}_{name}")
+            } else {
+                format!("{module}_{path}_{name}")
+            };
+
+            targets.entry(key).or_default().insert(label.to_owned());
+
+            if name.contains('_') && name == path {
+                let key = format!("{module}_{name}");
+
+                targets.entry(key).or_default().insert(label.to_owned());
+            }
+        }
+    }
 }
 
 pub fn index(overlay: &Path, module: &str) -> Result<Index> {
@@ -100,13 +141,47 @@ pub fn index(overlay: &Path, module: &str) -> Result<Index> {
                 continue;
             }
 
-            let key = if package.is_empty() {
-                name.to_owned()
-            } else {
-                format!("{}_{name}", package.replace('/', "_"))
-            };
+            index_library(&mut index.targets, module, package, name, &label);
 
-            index.targets.entry(key).or_default().insert(label.clone());
+            if let Some(expr) = attribute(args, "srcs")
+                && let Expr::List(srcs) = &expr.node
+            {
+                for src in srcs.iter().filter_map(string) {
+                    if src.starts_with([':', '/', '@', '$']) {
+                        continue;
+                    }
+                    let path = Path::new(package).join(src);
+                    if matches!(
+                        path.extension().and_then(|ext| ext.to_str()),
+                        Some("cpp" | "cc" | "cxx")
+                    ) && let Some(stem) = path.with_extension("").to_str()
+                    {
+                        index
+                            .implementations
+                            .entry(stem.to_owned())
+                            .or_default()
+                            .insert(label.clone());
+                    }
+                }
+            }
+
+            if let Some(expr) = attribute(args, "deps")
+                && let Expr::List(deps) = &expr.node
+            {
+                let dependencies = index.dependencies.entry(label.clone()).or_default();
+
+                for dependency in deps.iter().filter_map(string) {
+                    let resolved = if dependency.starts_with(':') {
+                        format!("@{module}//{package}{dependency}")
+                    } else if dependency.starts_with("//") {
+                        format!("@{module}{dependency}")
+                    } else {
+                        dependency.to_owned()
+                    };
+
+                    dependencies.insert(resolved);
+                }
+            }
 
             let prefix = attribute(args, "include_prefix")
                 .and_then(string)

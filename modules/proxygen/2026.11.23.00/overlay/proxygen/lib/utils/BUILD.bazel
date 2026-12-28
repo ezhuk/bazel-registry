@@ -1,0 +1,437 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_python//python:defs.bzl", "py_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "gen_perfect_hash_table.sh",
+        "perfect_hash_table_template.cpp.gperf",
+        "perfect_hash_table_template.h",
+    ],
+    visibility = ["//proxygen/lib/http:__pkg__"],
+)
+
+py_binary(
+    name = "gen_trace_event_constants",
+    srcs = ["gen_trace_event_constants.py"],
+)
+
+genrule(
+    name = "gen_trace_event_constants_cpp",
+    srcs = [
+        "samples/TraceEventType.txt",
+        "samples/TraceFieldType.txt",
+    ],
+    outs = [
+        "TraceEventType.h",
+        "TraceEventType.cpp",
+        "TraceFieldType.h",
+        "TraceFieldType.cpp",
+    ],
+    cmd = "\"$(execpath :gen_trace_event_constants)\" --output_type=cpp --input_files=\"$(execpath samples/TraceEventType.txt),$(execpath samples/TraceFieldType.txt)\" --output_scope=proxygen --header_path=proxygen/lib/utils --install_dir=\"$(RULEDIR)\" --fbcode_dir=.",
+    tools = [":gen_trace_event_constants"],
+)
+
+cc_library(
+    name = "proxygen_utils_headers",
+    deps = [
+        ":headers",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:sys_resource",
+        "@folly//folly/portability:time",
+        "@folly//folly:conv",
+        "@folly//folly:function",
+        "@folly//folly:memory",
+        "@folly//folly:optional",
+        "@folly//folly:random",
+        "@folly//folly:range",
+        "@folly//folly:string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_cob_helper",
+    deps = [
+        ":headers",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_crypt",
+    srcs = ["CryptUtil.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/portability:openssl",
+        "@folly//folly:range",
+        "@openssl//:crypto",
+        "@openssl//:ssl",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_exception",
+    srcs = ["Exception.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http:proxygen_error",
+        "@folly//folly:conv",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_filter_chain",
+    deps = [
+        ":headers",
+        "@folly//folly:function",
+        "@folly//folly:memory",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_logging",
+    srcs = ["Logging.cpp"],
+    deps = [
+        ":headers",
+        "@fmt",
+        "@folly//folly/debugging/symbolizer:symbolizer",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:optional",
+        "@folly//folly:singleton",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_export",
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_utils_util_inl",
+    deps = [
+        ":headers",
+        "@folly//folly/portability:windows",
+        "@folly//folly:range",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_sockopts",
+    deps = [
+        ":headers",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:sys_resource",
+        "@folly//folly/portability:time",
+        "@folly//folly:conv",
+        "@folly//folly:function",
+        "@folly//folly:memory",
+        "@folly//folly:optional",
+        "@folly//folly:random",
+        "@folly//folly:range",
+        "@folly//folly:string",
+        "@glog",
+        "@wangle//wangle/acceptor:wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_state_machine",
+    deps = [
+        ":headers",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_test_utils",
+    deps = [
+        ":headers",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:sys_resource",
+        "@folly//folly:random",
+        "@folly//folly:range",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_time",
+    srcs = ["HTTPTime.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/portability:time",
+        "@folly//folly:optional",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_parse_url",
+    srcs = ["ParseURL.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_utils_export",
+        ":proxygen_utils_util_inl",
+        "//proxygen/lib:proxygen_external_http_parser",
+        "@folly//folly/portability:sockets",
+        "@folly//folly/portability:windows",
+        "@folly//folly:string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_timeoutset",
+    srcs = ["AsyncTimeoutSet.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_utils_time_util",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:delayed_destruction",
+        "@folly//folly/io/async:request_context",
+        "@folly//folly:scope_guard",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_time_util",
+    deps = [
+        ":headers",
+        "@folly//folly/portability:time",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_trace",
+    srcs = [
+        "TraceEvent.cpp",
+        "TraceEventContext.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_utils_exception",
+        ":proxygen_utils_export",
+        ":proxygen_utils_time_util",
+        "//proxygen/lib:proxygen_utils_trace_event_types",
+        "@folly//folly/json:dynamic",
+        "@folly//folly/lang:exception",
+        "@folly//folly:conv",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_compression_filter_utils",
+    deps = [
+        ":headers",
+        ":proxygen_utils_stream_compressor",
+        ":proxygen_utils_zlib_stream_compressor",
+        ":proxygen_utils_zstd_stream_compressor",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "//proxygen/lib/http:proxygen_http_message",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_stream_compressor",
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_utils_stream_decompressor",
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_utils_decompression_limits",
+    deps = [
+        ":headers",
+        "@folly//folly:constexpr_math",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_zlib_stream",
+    deps = [
+        ":headers",
+        ":proxygen_utils_zlib_stream_compressor",
+        ":proxygen_utils_zlib_stream_decompressor",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_zlib_stream_decompressor",
+    srcs = ["ZlibStreamDecompressor.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_utils_decompression_limits",
+        ":proxygen_utils_stream_decompressor",
+        "@folly//folly/io:iobuf",
+        "@zlib",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_zlib_stream_compressor",
+    srcs = ["ZlibStreamCompressor.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_utils_stream_compressor",
+        ":proxygen_utils_zlib_stream_decompressor",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gflags",
+        "@zlib",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_zstd_stream_compressor",
+    srcs = ["ZstdStreamCompressor.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_utils_stream_compressor",
+        "@folly//folly/compression:compression",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_zstd_stream_decompressor",
+    srcs = ["ZstdStreamDecompressor.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_utils_decompression_limits",
+        ":proxygen_utils_stream_decompressor",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:memory",
+        "@zstd",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_rendezvous_hash",
+    srcs = ["RendezvousHash.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/hash:hash",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_shared_wheel_timer",
+    srcs = ["WheelTimerInstance.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:event_base_manager",
+        "@folly//folly:singleton",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_null_trace_event_observer",
+    deps = [
+        ":headers",
+        ":proxygen_utils_trace",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_acceptor_address",
+    deps = [
+        ":headers",
+        "@folly//folly/hash:hash",
+        "@folly//folly:network_address",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_perfect_index_map",
+    deps = [
+        ":headers",
+        ":proxygen_utils_util_inl",
+        "@folly//folly:fbvector",
+        "@folly//folly:optional",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_conditional_gate",
+    deps = [
+        ":headers",
+        "@folly//folly:function",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_weak_ref_counted_ptr",
+    deps = [
+        ":headers",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_utils_safe_path",
+    srcs = ["SafePathUtils.cpp"],
+    deps = [
+        ":headers",
+        "@fmt",
+        "@folly//folly/portability:stdlib",
+        "@folly//folly:exception_wrapper",
+        "@folly//folly:expected",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "AcceptorAddress.h",
+        "AsyncTimeoutSet.h",
+        "CobHelper.h",
+        "CompressionFilterUtils.h",
+        "ConditionalGate.h",
+        "ConsistentHash.h",
+        "CryptUtil.h",
+        "DecompressionLimits.h",
+        "Exception.h",
+        "Export.h",
+        "FilterChain.h",
+        "HTTPTime.h",
+        "Logging.h",
+        "NullTraceEventObserver.h",
+        "ParseURL.h",
+        "PerfectIndexMap.h",
+        "RendezvousHash.h",
+        "SafePathUtils.h",
+        "StateMachine.h",
+        "StreamCompressor.h",
+        "StreamDecompressor.h",
+        "TestUtils.h",
+        "Time.h",
+        "TraceEvent.h",
+        "TraceEventContext.h",
+        "TraceEventObserver.h",
+        "TraceEventType.h",
+        "TraceFieldType.h",
+        "URL.h",
+        "UnionBasedStatic.h",
+        "UtilInl.h",
+        "WeakRefCountedPtr.h",
+        "WheelTimerInstance.h",
+        "ZlibStreamCompressor.h",
+        "ZlibStreamDecompressor.h",
+        "ZstdStreamCompressor.h",
+        "ZstdStreamDecompressor.h",
+        "perfect_hash_table_template.h",
+    ],
+    include_prefix = "proxygen/lib/utils",
+)

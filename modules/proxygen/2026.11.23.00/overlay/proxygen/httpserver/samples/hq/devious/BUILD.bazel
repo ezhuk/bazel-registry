@@ -1,0 +1,32 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_hq_devious_baton",
+    srcs = [
+        "DeviousBaton.cpp",
+        "DeviousBatonWtHandler.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//:proxygen_webtransport",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_httpwebtransport",
+        "//proxygen/lib/http:proxygen_http_message",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/futures:core",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io:iobuf",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "DeviousBaton.h",
+        "DeviousBatonWtHandler.h",
+    ],
+    include_prefix = "proxygen/httpserver/samples/hq/devious",
+)

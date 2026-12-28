@@ -1,0 +1,45 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_connpool_session_holder",
+    srcs = ["SessionHolder.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/session:proxygen_http_session_session",
+        "//proxygen/lib/http:proxygen_error",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly:intrusive_list",
+        "@folly//folly:network_address",
+        "@folly//folly:random",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_connpool",
+    srcs = [
+        "ServerIdleSessionController.cpp",
+        "SessionPool.cpp",
+        "ThreadIdleSessionController.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_connpool_session_holder",
+        "@folly//folly/futures:core",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:event_base_manager",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "Endpoint.h",
+        "ServerIdleSessionController.h",
+        "SessionHolder.h",
+        "SessionPool.h",
+        "ThreadIdleSessionController.h",
+    ],
+    include_prefix = "proxygen/lib/http/connpool",
+)

@@ -1,0 +1,22 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "DeviousBatonTests",
+    srcs = ["DeviousBatonTests.cpp"],
+    deps = [
+        "//proxygen/httpserver/samples/hq/devious:proxygen_hq_devious_baton",
+        "//proxygen/lib/http/codec/compress:headers",
+        "//proxygen/lib/http/codec:headers",
+        "//proxygen/lib/http/webtransport/test:headers",
+        "//proxygen/lib/test:testmain",
+        "@folly//folly/portability:gmock",
+        "@folly//folly:move_wrapper",
+        "@glog",
+        "@googletest//:gtest",
+        "@mvfst//quic/api:quic_callbacks",
+        "@mvfst//quic/api:transport_info",
+        "@mvfst//quic/priority:priority_queue",
+    ],
+)

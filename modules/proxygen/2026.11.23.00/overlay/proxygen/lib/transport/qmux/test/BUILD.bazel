@@ -1,0 +1,68 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "QmuxFramerTest",
+    srcs = ["QmuxFramerTest.cpp"],
+    deps = [
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib/transport/qmux:proxygen_transport_qmux_qmux_framer",
+        "@glog",
+        "@googletest//:gtest",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_test(
+    name = "QmuxCodecTest",
+    srcs = ["QmuxCodecTest.cpp"],
+    deps = [
+        "//proxygen/lib/http/codec/webtransport:proxygen_http_codec_webtransport_webtransport_framer",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_stream_manager",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_util",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib/transport/qmux:proxygen_transport_qmux_qmux_codec",
+        "@glog",
+        "@googletest//:gtest",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/priority:http_priority_queue",
+    ],
+)
+
+cc_test(
+    name = "QmuxSessionTest",
+    srcs = ["QmuxSessionTest.cpp"],
+    deps = [
+        "//proxygen/lib/http/codec/webtransport:proxygen_http_codec_webtransport_webtransport_framer",
+        "//proxygen/lib/http/coro/transport/test:TestCoroTransport",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_stream_manager",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_util",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib/transport/qmux:proxygen_transport_qmux_folly_qmux_transport",
+        "//proxygen/lib/transport/qmux:proxygen_transport_qmux_qmux_codec",
+        "//proxygen/lib/transport/qmux:proxygen_transport_qmux_qmux_framer",
+        "//proxygen/lib/transport/qmux:proxygen_transport_qmux_qmux_session",
+        "//proxygen/lib/transport/test:headers",
+        "@glog",
+        "@googletest//:gtest",
+        "@mvfst//quic/common/events:quic_folly_executor_impl",
+    ],
+)
+
+cc_test(
+    name = "QmuxConnectorTest",
+    srcs = ["QmuxConnectorTest.cpp"],
+    deps = [
+        "//proxygen/lib/http/coro/transport/test:TestCoroTransport",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib/transport/qmux:proxygen_transport_qmux_folly_qmux_transport",
+        "//proxygen/lib/transport/qmux:proxygen_transport_qmux_qmux_connector",
+        "//proxygen/lib/transport/qmux:proxygen_transport_qmux_qmux_framer",
+        "//proxygen/lib/transport/test:headers",
+        "@glog",
+        "@googletest//:gtest",
+        "@mvfst//quic/common/events:quic_folly_executor_impl",
+    ],
+)

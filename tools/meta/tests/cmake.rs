@@ -528,6 +528,8 @@ fn resolves_third_party_dependencies() {
                     ${OPENSSL_LIBRARIES}
                     Example::Core
                     Unknown::library
+                    cares
+                    ${GFLAG_DEPENDENCIES}
             )
         "#,
     )
@@ -550,6 +552,18 @@ fn resolves_third_party_dependencies() {
                     "targets": {
                         "Core": "core"
                     }
+                },
+                "c-ares": {
+                    "version": "1.0.0",
+                    "targets": {
+                        "cares": "ares"
+                    }
+                },
+                "gflags": {
+                    "version": "1.0.0",
+                    "targets": {
+                        "${GFLAG_DEPENDENCIES}": "gflags"
+                    }
                 }
             }
         }"#,
@@ -568,6 +582,8 @@ fn resolves_third_party_dependencies() {
             "@openssl//:crypto",
             "@example//:core",
             "Unknown::library",
+            "@c-ares//:ares",
+            "@gflags",
         ]
     );
 }
@@ -1154,4 +1170,856 @@ endfunction()
         meta::translate::test_main(&packages).as_deref(),
         Some("//example/common:test_main")
     );
+}
+
+#[test]
+fn excludes_libraries_from_monolith() {
+    let dir = tempdir().unwrap();
+    let source = dir.path();
+
+    fs::create_dir_all(source.join("example/tools")).unwrap();
+
+    fs::write(
+        source.join("example/CMakeLists.txt"),
+        r#"
+            project(example)
+
+            example_add_library(example_core
+                SRCS
+                    Core.cpp
+            )
+
+            example_create_monolithic_library()
+        "#,
+    )
+    .unwrap();
+
+    fs::write(
+        source.join("example/tools/CMakeLists.txt"),
+        r#"
+            example_add_library(example_tool
+                EXCLUDE_FROM_MONOLITH
+                SRCS
+                    Tool.cpp
+                EXPORTED_DEPS
+                    example
+            )
+        "#,
+    )
+    .unwrap();
+
+    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+
+    let aggregate = packages["example"]
+        .iter()
+        .find(|target| target.name == "example")
+        .unwrap();
+
+    assert_eq!(aggregate.deps, ["//example:example_core"]);
+
+    let tool = &packages["example/tools"][0];
+
+    assert_eq!(tool.name, "example_tool");
+    assert_eq!(tool.srcs, ["Tool.cpp"]);
+    assert_eq!(tool.deps, ["//example:example"]);
+}
+
+#[test]
+fn discovers_compatibility_aliases() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    fs::create_dir_all(source.join("cmake")).unwrap();
+
+    fs::write(
+        source.join("cmake/ExampleCompatAliases.cmake"),
+        r#"
+            macro(example_compat_alias _name)
+                add_library(${_name} INTERFACE)
+                target_link_libraries(${_name} INTERFACE ${ARGN})
+            endmacro()
+
+            example_compat_alias(example_client
+                example_client_client
+                example_logging
+            )
+
+            example_compat_alias(example_server
+                example_server_server
+            )
+        "#,
+    )
+    .unwrap();
+
+    let targets = cmake::compatibility_aliases(source, &BTreeSet::new()).unwrap();
+
+    assert_eq!(targets.len(), 2);
+
+    assert_eq!(targets[0].rule, Rule::Library);
+    assert_eq!(targets[0].name, "example_client");
+    assert_eq!(
+        targets[0].deps,
+        ["example_client_client", "example_logging"]
+    );
+
+    assert_eq!(targets[1].rule, Rule::Library);
+    assert_eq!(targets[1].name, "example_server");
+    assert_eq!(targets[1].deps, ["example_server_server"]);
+
+    assert!(targets[0].srcs.is_empty());
+    assert!(targets[0].headers.is_empty());
+}
+
+#[test]
+fn rejects_invalid_compatibility_aliases() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    let path = source.join("ExampleCompatAliases.cmake");
+
+    for contents in [
+        "example_compat_alias()",
+        "example_compat_alias(example_client)",
+    ] {
+        fs::write(&path, contents).unwrap();
+
+        assert!(cmake::compatibility_aliases(source, &BTreeSet::new()).is_err());
+    }
+}
+
+#[test]
+fn resolves_compatibility_aliases() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    fs::write(
+        source.join("ExampleCompatAliases.cmake"),
+        r#"
+            example_compat_alias(example_client
+                example_client_client
+                example_logging_logger
+            )
+        "#,
+    )
+    .unwrap();
+
+    let mut packages = Packages::new();
+
+    packages.insert(
+        "transport/client".to_owned(),
+        vec![Target::new(Rule::Library, "client")],
+    );
+
+    packages.insert(
+        "transport/logging".to_owned(),
+        vec![Target::new(Rule::Library, "logger")],
+    );
+
+    cmake::apply_compatibility_aliases(source, "example", &mut packages, &BTreeSet::new()).unwrap();
+
+    let alias = &packages[""][0];
+
+    assert_eq!(alias.name, "example_client");
+    assert_eq!(alias.rule, Rule::Library);
+
+    assert_eq!(
+        alias.deps,
+        ["//transport/client:client", "//transport/logging:logger",]
+    );
+}
+
+#[test]
+fn resolves_local_compatibility_dependencies() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    fs::write(
+        source.join("ExampleCompatAliases.cmake"),
+        r#"
+            example_compat_alias(example_transport
+                example_http_transport
+            )
+        "#,
+    )
+    .unwrap();
+
+    let mut packages = Packages::new();
+
+    packages.insert(
+        "example/http".to_owned(),
+        vec![Target::new(Rule::Library, "example_http_transport")],
+    );
+
+    let mut client = Target::new(Rule::Library, "example_client");
+    client.deps.push("example_transport".to_owned());
+
+    packages.insert("example/client".to_owned(), vec![client]);
+
+    cmake::apply_compatibility_aliases(source, "example", &mut packages, &BTreeSet::new()).unwrap();
+
+    assert_eq!(
+        packages[""][0].deps,
+        ["//example/http:example_http_transport"]
+    );
+
+    assert_eq!(packages["example/client"][0].deps, ["//:example_transport"]);
+}
+
+#[test]
+fn skips_incomplete_compatibility_aliases() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    fs::write(
+        source.join("ExampleCompatAliases.cmake"),
+        r#"
+            example_compat_alias(example_client
+                example_core
+                example_missing
+            )
+        "#,
+    )
+    .unwrap();
+
+    let mut packages = Packages::new();
+
+    packages.insert(
+        "example".to_owned(),
+        vec![Target::new(Rule::Library, "core")],
+    );
+
+    cmake::apply_compatibility_aliases(source, "example", &mut packages, &BTreeSet::new()).unwrap();
+
+    assert!(!packages.contains_key(""));
+}
+
+#[test]
+fn discovers_nested_monolithic_library() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    fs::create_dir_all(source.join("example/lib/io")).unwrap();
+
+    fs::write(
+        source.join("CMakeLists.txt"),
+        r#"
+            project(example)
+            add_subdirectory(example)
+        "#,
+    )
+    .unwrap();
+
+    fs::write(
+        source.join("example/lib/CMakeLists.txt"),
+        r#"
+            example_create_monolithic_library()
+
+            target_link_libraries(example
+                PUBLIC
+                    Other::transport
+                    Other::client
+            )
+
+            target_link_libraries(example
+                INTERFACE
+                    Other::definitions
+            )
+
+            target_link_libraries(unrelated
+                PRIVATE
+                    Other::unrelated
+            )
+        "#,
+    )
+    .unwrap();
+
+    fs::write(
+        source.join("example/lib/io/CMakeLists.txt"),
+        r#"
+            example_add_library(example_io
+                SRCS
+                    Socket.cpp
+            )
+        "#,
+    )
+    .unwrap();
+
+    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+
+    let target = packages["example/lib"]
+        .iter()
+        .find(|target| target.name == "example")
+        .unwrap();
+
+    assert_eq!(target.rule, Rule::Library);
+
+    assert_eq!(
+        target.deps,
+        [
+            "//example/lib/io:example_io",
+            "Other::transport",
+            "Other::client",
+            "Other::definitions",
+        ]
+    );
+}
+
+#[test]
+fn discovers_interface_libraries() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    fs::create_dir_all(source.join("example")).unwrap();
+
+    fs::write(
+        source.join("example/CMakeLists.txt"),
+        r#"
+            example_add_library(example_server)
+            example_add_library(example_logging)
+
+            add_library(examplehttpserver INTERFACE)
+
+            target_link_libraries(examplehttpserver INTERFACE
+                example_server
+                example_logging
+            )
+
+            add_library(example::examplehttpserver
+                ALIAS examplehttpserver
+            )
+
+            example_create_monolithic_library()
+        "#,
+    )
+    .unwrap();
+
+    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+
+    let targets = &packages["example"];
+
+    let interface = targets
+        .iter()
+        .find(|target| target.name == "examplehttpserver")
+        .unwrap();
+
+    assert_eq!(interface.rule, Rule::Library);
+    assert!(interface.srcs.is_empty());
+    assert!(interface.headers.is_empty());
+
+    assert_eq!(
+        interface.deps,
+        ["//example:example_server", "//example:example_logging",]
+    );
+
+    let aggregate = targets
+        .iter()
+        .find(|target| target.name == "example")
+        .unwrap();
+
+    assert_eq!(
+        aggregate.deps,
+        ["//example:example_server", "//example:example_logging",]
+    );
+
+    assert_eq!(targets.len(), 4);
+}
+
+#[test]
+fn skips_empty_interface_libraries() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    fs::write(
+        source.join("CMakeLists.txt"),
+        r#"
+            add_library(example_config INTERFACE)
+
+            target_include_directories(example_config INTERFACE
+                ${CMAKE_CURRENT_BINARY_DIR}
+            )
+
+            add_library(example::config ALIAS example_config)
+        "#,
+    )
+    .unwrap();
+
+    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+
+    assert!(packages.is_empty());
+}
+
+#[test]
+fn resolves_deferred_dependencies() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    fs::create_dir_all(source.join("example/lib")).unwrap();
+
+    fs::write(
+        source.join("example/CMakeLists.txt"),
+        r#"
+            example_resolve_deferred_dependencies()
+        "#,
+    )
+    .unwrap();
+
+    fs::write(
+        source.join("example/lib/CMakeLists.txt"),
+        r#"
+            example_add_library(example_core)
+
+            example_add_library(example_client
+                DEPS
+                    example_core
+                    example_missing
+                    example-generated
+                    Other::library
+                EXPORTED_DEPS
+                    example_unavailable
+            )
+        "#,
+    )
+    .unwrap();
+
+    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+
+    let client = packages["example/lib"]
+        .iter()
+        .find(|target| target.name == "example_client")
+        .unwrap();
+
+    assert_eq!(
+        client.deps,
+        [
+            "//example/lib:example_core",
+            "example-generated",
+            "Other::library",
+        ]
+    );
+}
+
+#[test]
+fn preserves_non_deferred_dependencies() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    fs::write(
+        source.join("CMakeLists.txt"),
+        r#"
+            example_add_library(example_client
+                DEPS
+                    example_missing
+            )
+        "#,
+    )
+    .unwrap();
+
+    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+
+    assert_eq!(packages[""][0].deps, ["example_missing"]);
+}
+
+#[test]
+fn preserves_deferred_compatibility_aliases() {
+    let directory = tempdir().unwrap();
+    let source = directory.path();
+
+    fs::write(
+        source.join("CMakeLists.txt"),
+        r#"
+            example_add_library(example_core)
+
+            example_add_library(example_client
+                DEPS
+                    example_transport
+            )
+
+            example_resolve_deferred_dependencies()
+        "#,
+    )
+    .unwrap();
+
+    fs::write(
+        source.join("ExampleCompatAliases.cmake"),
+        r#"
+            example_compat_alias(example_transport
+                example_core
+            )
+        "#,
+    )
+    .unwrap();
+
+    let mut packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+
+    cmake::apply_compatibility_aliases(source, "example", &mut packages, &BTreeSet::new()).unwrap();
+
+    assert_eq!(packages[""][1].deps, ["//:example_transport"]);
+}
+
+#[test]
+fn collects_private_compile_definitions() {
+    let commands = cmake::commands(
+        r#"
+        example_add_library(example_parser
+            SRCS parser.cpp
+        )
+
+        target_compile_definitions(
+            example_parser_obj
+            PRIVATE
+                STRICT_URL=1
+                ENABLE_FEATURE
+                -DEXISTING=1
+        )
+        "#,
+    )
+    .unwrap();
+
+    let targets = cmake::targets(&commands).unwrap();
+
+    assert_eq!(
+        targets[0].compiler_flags,
+        ["-DSTRICT_URL=1", "-DENABLE_FEATURE", "-DEXISTING=1"]
+    );
+}
+
+#[test]
+fn collects_direct_compile_definitions() {
+    let commands = cmake::commands(
+        r#"
+        example_add_library(example_parser
+            SRCS parser.cpp
+        )
+
+        target_compile_definitions(
+            example_parser
+            PRIVATE STRICT_URL=1
+        )
+
+        target_compile_definitions(
+            example_parser
+            PRIVATE STRICT_URL=1
+        )
+        "#,
+    )
+    .unwrap();
+
+    let targets = cmake::targets(&commands).unwrap();
+
+    assert_eq!(targets[0].compiler_flags, ["-DSTRICT_URL=1"]);
+}
+
+#[test]
+fn skips_non_private_compile_definitions() {
+    let commands = cmake::commands(
+        r#"
+        example_add_library(example_parser
+            SRCS parser.cpp
+        )
+
+        target_compile_definitions(
+            example_parser
+            PUBLIC PUBLIC_FEATURE
+            PRIVATE PRIVATE_FEATURE
+            INTERFACE INTERFACE_FEATURE
+        )
+        "#,
+    )
+    .unwrap();
+
+    let targets = cmake::targets(&commands).unwrap();
+
+    assert_eq!(targets[0].compiler_flags, ["-DPRIVATE_FEATURE"]);
+}
+
+#[test]
+fn discovers_repository_source_packages() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+
+    fs::create_dir_all(root.join("example/lib")).unwrap();
+    fs::create_dir_all(root.join("example/external/parser")).unwrap();
+
+    fs::write(
+        root.join("example/lib/CMakeLists.txt"),
+        r#"
+            example_add_library(example_parser
+                SRCS
+                    ${EXAMPLE_FBCODE_ROOT}/example/external/parser/parser.cpp
+            )
+        "#,
+    )
+    .unwrap();
+
+    fs::write(root.join("example/external/parser/parser.cpp"), "").unwrap();
+
+    fs::write(root.join("example/external/parser/parser.h"), "").unwrap();
+
+    let packages = cmake::packages(root, &config().exclude, &[]).unwrap();
+
+    let parser = &packages["example/lib"][0];
+
+    assert_eq!(parser.deps, ["//example/external/parser:headers"]);
+
+    let headers = &packages["example/external/parser"][0];
+
+    assert_eq!(headers.name, "headers");
+    assert_eq!(headers.headers, ["parser.h"]);
+}
+
+#[test]
+fn rejects_missing_repository_source() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+
+    fs::create_dir_all(root.join("example/lib")).unwrap();
+
+    fs::write(
+        root.join("example/lib/CMakeLists.txt"),
+        r#"
+            example_add_library(example_parser
+                SRCS
+                    ${EXAMPLE_FBCODE_ROOT}/example/external/parser/parser.cpp
+            )
+        "#,
+    )
+    .unwrap();
+
+    assert!(cmake::packages(root, &config().exclude, &[]).is_err());
+}
+
+#[test]
+fn discovers_named_tests() {
+    let commands = cmake::commands(
+        r#"
+        example_add_test(TARGET CodecTests
+            SOURCES
+                CodecTest.cpp
+                ParserTest.cpp
+            DEPENDS
+                example_codec
+                testmain
+        )
+        "#,
+    )
+    .unwrap();
+
+    let targets = cmake::tests(&commands).unwrap();
+
+    assert_eq!(targets.len(), 1);
+
+    let target = &targets[0];
+
+    assert_eq!(target.rule, meta::target::Rule::Test);
+    assert_eq!(target.name, "CodecTests");
+    assert_eq!(target.srcs, ["CodecTest.cpp", "ParserTest.cpp"]);
+    assert_eq!(
+        target.deps,
+        [
+            "example_codec",
+            "testmain",
+            "${LIBGMOCK_LIBRARIES}",
+            "${GLOG_LIBRARY}",
+        ]
+    );
+    assert_eq!(target.test_main.as_deref(), Some(""));
+}
+
+#[test]
+fn discovers_named_test_with_default_source() {
+    let commands = cmake::commands(
+        r#"
+        example_add_test(TARGET AcceptorTest DEPENDS example testmain)
+        "#,
+    )
+    .unwrap();
+
+    let targets = cmake::tests(&commands).unwrap();
+
+    assert_eq!(targets.len(), 1);
+    assert_eq!(targets[0].name, "AcceptorTest");
+    assert_eq!(targets[0].srcs, ["AcceptorTest.cpp"]);
+    assert_eq!(
+        targets[0].deps,
+        [
+            "example",
+            "testmain",
+            "${LIBGMOCK_LIBRARIES}",
+            "${GLOG_LIBRARY}",
+        ]
+    );
+}
+
+#[test]
+fn discovers_named_test_without_main_dependency() {
+    let commands = cmake::commands(
+        r#"
+        example_add_test(TARGET ExampleTest
+            SOURCES ExampleTest.cpp
+            DEPENDS example
+        )
+        "#,
+    )
+    .unwrap();
+
+    let targets = cmake::tests(&commands).unwrap();
+
+    assert_eq!(targets[0].test_main, None);
+}
+
+#[test]
+fn rejects_missing_named_test_target() {
+    let commands = cmake::commands(
+        r#"
+        example_add_test(TARGET)
+        "#,
+    )
+    .unwrap();
+
+    assert!(cmake::tests(&commands).is_err());
+}
+
+#[test]
+fn discovers_ordinary_test_libraries() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+
+    fs::create_dir_all(root.join("example/test")).unwrap();
+
+    fs::write(
+        root.join("example/test/CMakeLists.txt"),
+        r#"
+        add_library(testmain TestMain.cpp)
+        target_link_libraries(testmain PUBLIC Folly::folly)
+
+        add_library(testutils STATIC TestUtils.cpp)
+        target_link_libraries(testutils PUBLIC testmain)
+
+        example_add_test(TARGET ExampleTest
+            SOURCES ExampleTest.cpp
+            DEPENDS testutils testmain
+        )
+        "#,
+    )
+    .unwrap();
+
+    for file in ["TestMain.cpp", "TestUtils.cpp", "ExampleTest.cpp"] {
+        fs::write(root.join("example/test").join(file), "").unwrap();
+    }
+
+    let packages = cmake::packages(root, &config().exclude, &[]).unwrap();
+    let targets = &packages["example/test"];
+
+    let main = targets
+        .iter()
+        .find(|target| target.name == "testmain")
+        .unwrap();
+
+    assert_eq!(main.srcs, ["TestMain.cpp"]);
+    assert_eq!(main.deps, ["Folly::folly"]);
+
+    let utils = targets
+        .iter()
+        .find(|target| target.name == "testutils")
+        .unwrap();
+
+    assert_eq!(utils.srcs, ["TestUtils.cpp"]);
+    assert_eq!(utils.deps, ["//example/test:testmain"]);
+
+    let test = targets
+        .iter()
+        .find(|target| target.name == "ExampleTest")
+        .unwrap();
+
+    assert!(test.deps.iter().any(|dep| dep == "//example/test:testmain"));
+
+    assert!(
+        test.deps
+            .iter()
+            .any(|dep| dep == "//example/test:testutils")
+    );
+
+    assert_eq!(test.test_main.as_deref(), Some(""));
+}
+
+#[test]
+fn resolves_test_library_alias() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+
+    fs::create_dir_all(root.join("example/server/test")).unwrap();
+
+    fs::write(
+        root.join("example/server/CMakeLists.txt"),
+        r#"
+        example_add_library(example_http_server
+            SRCS Server.cpp
+        )
+        "#,
+    )
+    .unwrap();
+
+    fs::write(
+        root.join("example/server/test/CMakeLists.txt"),
+        r#"
+        example_add_test(TARGET ServerTest
+            DEPENDS exampleserver
+        )
+        "#,
+    )
+    .unwrap();
+
+    fs::write(root.join("example/server/Server.cpp"), "").unwrap();
+    fs::write(root.join("example/server/test/ServerTest.cpp"), "").unwrap();
+
+    let packages = cmake::packages(root, &config().exclude, &[]).unwrap();
+
+    let test = &packages["example/server/test"][0];
+
+    assert!(
+        test.deps
+            .iter()
+            .any(|dep| dep == "//example/server:example_http_server")
+    );
+}
+
+#[test]
+fn preserves_ambiguous_test_library_alias() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+
+    fs::create_dir_all(root.join("example/server/test")).unwrap();
+
+    fs::write(
+        root.join("example/server/CMakeLists.txt"),
+        r#"
+        example_add_library(example_server_a
+            SRCS Server.cpp
+        )
+
+        example_add_library(example_server_b
+            SRCS Server.cpp
+        )
+        "#,
+    )
+    .unwrap();
+
+    fs::write(
+        root.join("example/server/test/CMakeLists.txt"),
+        r#"
+        example_add_test(TARGET ServerTest
+            DEPENDS exampleserver
+        )
+        "#,
+    )
+    .unwrap();
+
+    fs::write(root.join("example/server/Server.cpp"), "").unwrap();
+    fs::write(root.join("example/server/test/ServerTest.cpp"), "").unwrap();
+
+    let packages = cmake::packages(root, &config().exclude, &[]).unwrap();
+
+    let test = &packages["example/server/test"][0];
+
+    assert!(test.deps.iter().any(|dep| dep == "exampleserver"));
 }

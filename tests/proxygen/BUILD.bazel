@@ -3,28 +3,5 @@ load("@rules_cc//cc:defs.bzl", "cc_binary")
 cc_binary(
     name = "test",
     srcs = ["main.cpp"],
-    deps = ["@proxygen//proxygen:httpserver"],
-)
-
-test_suite(
-    name = "tests",
-    tests = [
-        "@proxygen//proxygen/httpserver/filters/tests:HTTPServerFilterTests",
-        "@proxygen//proxygen/lib/http/codec/compress/test:HPACKTests",
-        "@proxygen//proxygen/lib/http/codec/test:BinaryCodecTests",
-        "@proxygen//proxygen/lib/http/codec/test:CodecTests",
-        "@proxygen//proxygen/lib/http/codec/test:HQFramerTests",
-        "@proxygen//proxygen/lib/http/codec/webtransport/test:WebTransportTests",
-        "@proxygen//proxygen/lib/http/coro/util/test:DetachableExecutorTest",
-        "@proxygen//proxygen/lib/http/coro/util/test:TimedBatonTest",
-        "@proxygen//proxygen/lib/http/experimental/test:RFC1867Test",
-        "@proxygen//proxygen/lib/http/webtransport/test:FlowControllerTest",
-        "@proxygen//proxygen/lib/http/webtransport/test:WtStreamManagerTest",
-        "@proxygen//proxygen/lib/http/webtransport/test:WtUtilsTest",
-        "@proxygen//proxygen/lib/sampling/test:SamplingTest",
-        "@proxygen//proxygen/lib/services/test:AcceptorTest",
-        "@proxygen//proxygen/lib/utils/test:AsyncTimeoutSetTest",
-        "@proxygen//proxygen/lib/utils/test:TraceEventTest",
-        "@proxygen//proxygen/lib/utils/test:UtilTests",
-    ],
+    deps = ["@proxygen//proxygen/httpserver:proxygenhttpserver"],
 )
