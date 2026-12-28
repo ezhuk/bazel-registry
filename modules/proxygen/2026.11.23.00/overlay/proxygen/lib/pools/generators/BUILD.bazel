@@ -1,0 +1,54 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_pools_generators_member_group_config",
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_pools_generators_server_config",
+    deps = [
+        ":headers",
+        ":proxygen_pools_generators_member_group_config",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "proxygen_pools_generators_server_list_generator",
+    srcs = ["ServerListGenerator.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_pools_generators_member_group_config",
+        ":proxygen_pools_generators_server_config",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly:network_address",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_pools_generators_file_server_list_generator",
+    srcs = ["FileServerListGenerator.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_pools_generators_server_list_generator",
+        "//proxygen/lib/utils:proxygen_utils_exception",
+        "@folly//folly/json:dynamic",
+        "@folly//folly:file_util",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "FileServerListGenerator.h",
+        "MemberGroupConfig.h",
+        "ServerConfig.h",
+        "ServerListGenerator.h",
+    ],
+    include_prefix = "proxygen/lib/pools/generators",
+)

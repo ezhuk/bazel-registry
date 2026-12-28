@@ -1,0 +1,100 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_transport_qmux_qmux_framer",
+    srcs = ["QmuxFramer.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec/webtransport:proxygen_http_codec_webtransport_webtransport_framer",
+        "//proxygen/lib/http/codec:proxygen_http_codec_capsule_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_varint_utils",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:expected",
+        "@folly//folly:optional",
+        "@folly//folly:utility",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_library(
+    name = "proxygen_transport_qmux_qmux_codec",
+    srcs = ["QmuxCodec.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_transport_qmux_qmux_framer",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_util",
+        "@folly//folly/io:iobuf",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_library(
+    name = "proxygen_transport_qmux_qmux_transport",
+    srcs = ["QmuxTransport.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/coro:task",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "proxygen_transport_qmux_folly_qmux_transport",
+    srcs = ["FollyQmuxTransport.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_transport_qmux_qmux_transport",
+        "@folly//folly/io/coro:socket",
+    ],
+)
+
+cc_library(
+    name = "proxygen_transport_qmux_qmux_session",
+    srcs = ["QmuxSession.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_transport_qmux_qmux_codec",
+        ":proxygen_transport_qmux_qmux_framer",
+        ":proxygen_transport_qmux_qmux_transport",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_CoroWtSession",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_stream_manager",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_util",
+        "@folly//folly/logging:logging",
+        "@mvfst//quic/common/events:quic_executor",
+    ],
+)
+
+cc_library(
+    name = "proxygen_transport_qmux_qmux_connector",
+    srcs = ["QmuxConnector.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_transport_qmux_qmux_framer",
+        ":proxygen_transport_qmux_qmux_session",
+        ":proxygen_transport_qmux_qmux_transport",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_stream_manager",
+        "@fmt",
+        "@folly//folly/coro:task",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/logging:logging",
+        "@mvfst//quic/common/events:quic_executor",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "FollyQmuxTransport.h",
+        "QmuxCodec.h",
+        "QmuxConnector.h",
+        "QmuxFramer.h",
+        "QmuxSession.h",
+        "QmuxTransport.h",
+    ],
+    include_prefix = "proxygen/lib/transport/qmux",
+)

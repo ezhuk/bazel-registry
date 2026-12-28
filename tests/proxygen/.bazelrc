@@ -1,1 +1,3 @@
-build --cxxopt=-std=c++23
+build --cxxopt=-std=gnu++23
+build --per_file_copt=folly/compression/Compression[.]cpp@-Iexternal/snappy+
+build --per_file_copt=proxygen/lib/services/WorkerThread[.]cpp@-include,gflags/gflags.h

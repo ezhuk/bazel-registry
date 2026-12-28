@@ -1,0 +1,42 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "trustbundle/MozillaRoots.pem",
+    ],
+    visibility = ["//proxygen/lib/http/coro/client:__pkg__"],
+)
+
+cc_library(
+    name = "proxygen_ssl",
+    deps = [
+        ":headers",
+        "@folly//folly/portability:openssl",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_ssl_fizz_handshake_error_type",
+    srcs = ["FizzHandshakeErrorType.cpp"],
+    deps = [
+        ":headers",
+        "@fizz//fizz/protocol:types",
+        "@fizz//fizz/record:alerts",
+        "@fizz//fizz/util:exceptions",
+        "@folly//folly:exception_wrapper",
+        "@wangle//wangle/acceptor:wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "FizzHandshakeErrorType.h",
+        "ProxygenSSL.h",
+        "ThreadLocalSSLStats.h",
+    ],
+    include_prefix = "proxygen/lib/ssl",
+)

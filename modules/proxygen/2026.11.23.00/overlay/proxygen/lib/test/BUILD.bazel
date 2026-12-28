@@ -1,0 +1,32 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "testtransport",
+    srcs = ["TestAsyncTransport.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib:proxygen",
+    ],
+)
+
+cc_library(
+    name = "testmain",
+    srcs = ["TestMain.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_transport",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gflags",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = ["TestAsyncTransport.h"],
+    include_prefix = "proxygen/lib/test",
+)

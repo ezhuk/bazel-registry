@@ -1,0 +1,16 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "HTTPServerFilterTests",
+    srcs = ["CompressionFilterTest.cpp"],
+    deps = [
+        "//proxygen/httpserver:proxygenhttpserver",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)

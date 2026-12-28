@@ -1,10 +1,11 @@
 use crate::cmake::Header;
 use crate::config::{Config, License};
+use crate::generate::{ConfiguredSource, Generator};
 use crate::target::{self, Rule, Target};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 pub type Packages = BTreeMap<PathBuf, Package>;
 
@@ -15,6 +16,7 @@ pub struct Package {
     generated: BTreeMap<String, String>,
     license: Option<String>,
     rules: Vec<String>,
+    pub(crate) test_env: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 impl Package {
@@ -264,6 +266,441 @@ pub fn configure(packages: &mut Packages, header: &Header) -> Result<()> {
     Ok(())
 }
 
+pub fn header_script(
+    builds: &mut Packages,
+    packages: &mut target::Packages,
+    generator: &Generator,
+) -> Result<()> {
+    let Some(script) = generator.header_script() else {
+        return Ok(());
+    };
+
+    let directory = &generator.directory;
+    let output = &generator.outputs[0];
+
+    let package = directory.to_str().context("Invalid generator directory")?;
+
+    let relative = output
+        .strip_prefix(directory)?
+        .to_str()
+        .context("Invalid generated header path")?;
+
+    let script = script
+        .strip_prefix(directory)?
+        .to_str()
+        .context("Invalid generator script path")?;
+
+    let name = output
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .context("Invalid generator name")?;
+
+    let name = format!("gen_{name}");
+
+    let targets = packages
+        .get_mut(package)
+        .with_context(|| format!("Missing generator package //{package}"))?;
+
+    anyhow::ensure!(
+        !targets.iter().any(|target| target.name == name),
+        "Conflicting generator //{package}:{name}"
+    );
+
+    let headers = targets
+        .iter_mut()
+        .find(|target| target.rule == Rule::Library && target.name == "headers")
+        .with_context(|| format!("Missing //{package}:headers"))?;
+
+    if !headers.headers.iter().any(|header| header == relative) {
+        headers.headers.push(relative.to_owned());
+        headers.headers.sort();
+    }
+
+    let mut srcs = Vec::new();
+
+    for dependency in &generator.dependencies {
+        let dependency = dependency
+            .strip_prefix(directory)?
+            .to_str()
+            .context("Invalid generator dependency")?;
+
+        if dependency != script {
+            srcs.push(dependency);
+        }
+    }
+
+    let build = builds.entry(directory.clone()).or_default();
+
+    anyhow::ensure!(
+        !build.generated.contains_key(relative),
+        "Duplicate generated header: {relative}"
+    );
+
+    build
+        .generated
+        .insert(relative.to_owned(), format!(":{name}"));
+
+    let root = std::iter::repeat_n("..", directory.components().count())
+        .collect::<Vec<_>>()
+        .join("/");
+
+    let root = if root.is_empty() {
+        "$(RULEDIR)".to_owned()
+    } else {
+        format!("$(RULEDIR)/{root}")
+    };
+
+    let cmd = format!(r#"bash "$(execpath {script})" "{root}""#);
+
+    let mut rule = format!("genrule(\n    name = \"{name}\",\n");
+
+    rule.push_str(&string_list("srcs", srcs));
+    rule.push_str(&string_list("outs", [relative]));
+
+    writeln!(rule, "    cmd = {},", serde_json::to_string(&cmd)?)?;
+
+    rule.push_str(&string_list("tools", [script]));
+    rule.push(')');
+
+    build.rule(rule);
+
+    Ok(())
+}
+
+pub fn perfect_hash_script(
+    builds: &mut Packages,
+    packages: &target::Packages,
+    generator: &Generator,
+) -> Result<()> {
+    let Some(script) = generator.perfect_hash_script() else {
+        return Ok(());
+    };
+
+    let output = &generator.outputs[0];
+
+    let directory = output
+        .parent()
+        .context("Invalid perfect hash output directory")?;
+
+    let package = directory.to_str().context("Invalid perfect hash package")?;
+
+    anyhow::ensure!(
+        packages.contains_key(package),
+        "Missing perfect hash package //{package}"
+    );
+
+    let stem = output
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .context("Invalid perfect hash name")?;
+
+    let name = format!("gen_{stem}");
+
+    anyhow::ensure!(
+        !packages[package].iter().any(|target| target.name == name),
+        "Conflicting generator //{package}:{name}"
+    );
+
+    let script_name = script
+        .file_name()
+        .and_then(|name| name.to_str())
+        .context("Invalid perfect hash script")?;
+
+    let input = format!("{stem}.txt");
+
+    let mut srcs = Vec::new();
+
+    for dependency in &generator.dependencies {
+        if dependency == &script {
+            continue;
+        }
+
+        let owner = owner(builds, dependency)
+            .with_context(|| format!("Missing package for {}", dependency.display()))?
+            .to_owned();
+
+        let relative = dependency
+            .strip_prefix(&owner)?
+            .to_str()
+            .context("Invalid perfect hash dependency")?;
+
+        if owner == directory {
+            srcs.push(relative.to_owned());
+        } else {
+            builds
+                .get_mut(&owner)
+                .unwrap()
+                .export_to(relative, directory);
+
+            srcs.push(format!("//{}:{relative}", owner.display()));
+        }
+    }
+
+    let outs = generator
+        .outputs
+        .iter()
+        .map(|output| {
+            output
+                .strip_prefix(directory)?
+                .to_str()
+                .context("Invalid perfect hash output")
+        })
+        .collect::<Result<Vec<_>>>()?;
+
+    let cmd = format!(
+        r#"script="$(execpath {script_name})" && bash "$$script" "$(execpath {input})" "$${{script%/{package}/{script_name}}}" "$(RULEDIR)" "$(execpath @gperf//:gperf)""#
+    );
+
+    let mut rule = format!("genrule(\n    name = \"{name}\",\n");
+
+    rule.push_str(&string_list("srcs", srcs.iter().map(String::as_str)));
+
+    rule.push_str(&string_list("outs", outs));
+    writeln!(rule, "    cmd = {},", serde_json::to_string(&cmd)?)?;
+
+    rule.push_str(&string_list("tools", [script_name, "@gperf//:gperf"]));
+
+    rule.push(')');
+
+    builds.get_mut(directory).unwrap().rule(rule);
+
+    Ok(())
+}
+
+pub fn trace_constants(builds: &mut Packages, generator: &Generator) -> Result<()> {
+    let Some(trace) = generator.trace_constants() else {
+        return Ok(());
+    };
+
+    let package = builds.get_mut(&trace.directory).with_context(|| {
+        format!(
+            "Missing trace constants package //{}",
+            trace.directory.display()
+        )
+    })?;
+
+    let tool = Path::new(&trace.script)
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .context("Invalid trace constants script")?;
+
+    package.load("@rules_python//python:defs.bzl", "py_binary");
+
+    package.rule(format!(
+        r#"py_binary(
+    name = "{tool}",
+    srcs = ["{}"],
+)"#,
+        trace.script
+    ));
+
+    let inputs = trace
+        .inputs
+        .iter()
+        .map(|input| format!("$(execpath {input})"))
+        .collect::<Vec<_>>()
+        .join(",");
+
+    let outputs = generator
+        .outputs
+        .iter()
+        .map(|output| {
+            output
+                .strip_prefix(&trace.directory)?
+                .to_str()
+                .context("Invalid trace constants output")
+        })
+        .collect::<Result<Vec<_>>>()?;
+
+    let cmd = format!(
+        "\"$(execpath :{tool})\" \
+         --output_type=cpp \
+         --input_files=\"{inputs}\" \
+         --output_scope={} \
+         --header_path={} \
+         --install_dir=\"$(RULEDIR)\" \
+         --fbcode_dir=.",
+        trace.scope, trace.header_path
+    );
+
+    let mut rule = format!("genrule(\n    name = \"{tool}_cpp\",\n");
+
+    rule.push_str(&string_list(
+        "srcs",
+        trace.inputs.iter().map(String::as_str),
+    ));
+
+    rule.push_str(&string_list("outs", outputs));
+
+    writeln!(rule, "    cmd = {},", serde_json::to_string(&cmd)?)?;
+    writeln!(rule, "    tools = [\":{tool}\"],")?;
+
+    rule.push(')');
+
+    package.rule(rule);
+
+    Ok(())
+}
+
+pub fn configured_source(
+    builds: &mut Packages,
+    packages: &mut target::Packages,
+    source: &ConfiguredSource,
+) -> Result<()> {
+    let directory = source
+        .output
+        .parent()
+        .context("Invalid configured source directory")?;
+
+    let package = directory
+        .to_str()
+        .context("Invalid configured source package")?;
+
+    let output = source
+        .output
+        .file_name()
+        .and_then(|name| name.to_str())
+        .context("Invalid configured source filename")?;
+
+    let stem = source
+        .output
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .context("Invalid configured source stem")?;
+
+    let name = format!("gen_{stem}");
+
+    let template = source
+        .template
+        .strip_prefix(directory)?
+        .to_str()
+        .context("Invalid configured source template")?;
+
+    let targets = packages
+        .get_mut(package)
+        .with_context(|| format!("Missing package //{package}"))?;
+
+    anyhow::ensure!(
+        !targets.iter().any(|target| target.name == name),
+        "Conflicting generator //{package}:{name}"
+    );
+
+    let target = targets
+        .iter_mut()
+        .find(|target| target.name == source.target)
+        .with_context(|| format!("Missing configured source target: {}", source.target))?;
+
+    let mut srcs = vec![template.to_owned()];
+
+    let mut args = vec![format!("\"$(execpath {template})\"")];
+
+    for (variable, path) in &source.substitutions {
+        anyhow::ensure!(
+            !variable.is_empty()
+                && variable
+                    .bytes()
+                    .all(|byte| { byte.is_ascii_alphanumeric() || byte == b'_' }),
+            "Invalid substitution variable: {variable}"
+        );
+
+        let owner = owner(builds, path)
+            .with_context(|| format!("Missing package for {}", path.display()))?
+            .to_owned();
+
+        let relative = path
+            .strip_prefix(&owner)?
+            .to_str()
+            .context("Invalid substitution input")?;
+
+        let label = if owner == directory {
+            relative.to_owned()
+        } else {
+            builds
+                .get_mut(&owner)
+                .unwrap()
+                .export_to(relative, directory);
+
+            format!("//{}:{relative}", owner.display())
+        };
+
+        args.push(variable.clone());
+        args.push(format!("\"$(execpath {label})\""));
+
+        if !srcs.contains(&label) {
+            srcs.push(label);
+        }
+    }
+
+    let script = concat!(
+        "use strict; ",
+        "use warnings FATAL => \"all\"; ",
+        "my $$text = <>; ",
+        "my %values; ",
+        "while (@ARGV) { ",
+        "my $$key = shift; ",
+        "$$values{$$key} = <> // \"\"; ",
+        "} ",
+        r#"$$text =~ s{\@([A-Za-z0-9_]+)\@}{$$values{$$1} // die "Unknown variable: $$1"}ge; "#,
+        "print $$text;"
+    );
+
+    let cmd = format!("perl -0777 -e '{script}' {} > \"$@\"", args.join(" "));
+
+    let mut rule = format!("genrule(\n    name = \"{name}\",\n");
+
+    rule.push_str(&string_list("srcs", srcs.iter().map(String::as_str)));
+
+    rule.push_str(&string_list("outs", [output]));
+
+    writeln!(rule, "    cmd = {},", serde_json::to_string(&cmd)?)?;
+
+    rule.push(')');
+
+    let build = builds
+        .get_mut(directory)
+        .context("Missing configured source build")?;
+
+    anyhow::ensure!(
+        !build.generated.contains_key(output),
+        "Duplicate generated source: {output}"
+    );
+
+    build
+        .generated
+        .insert(output.to_owned(), format!(":{name}"));
+
+    build.rule(rule);
+
+    if !target.srcs.iter().any(|src| src == output) {
+        target.srcs.push(output.to_owned());
+    }
+
+    Ok(())
+}
+
+fn normalize_path(path: &Path) -> Result<PathBuf> {
+    let mut normalized = PathBuf::new();
+
+    for component in path.components() {
+        match component {
+            Component::Normal(name) => normalized.push(name),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                anyhow::ensure!(
+                    normalized.pop(),
+                    "Path escapes repository: {}",
+                    path.display()
+                );
+            }
+            Component::RootDir | Component::Prefix(_) => {
+                anyhow::bail!("Expected repository-relative path: {}", path.display());
+            }
+        }
+    }
+
+    Ok(normalized)
+}
+
 pub fn owner<'a>(packages: &'a Packages, path: &Path) -> Option<&'a Path> {
     path.parent()?.ancestors().find_map(|directory| {
         packages
@@ -289,13 +726,21 @@ pub fn file(packages: &mut Packages, package: &Path, file: &str) -> Result<Strin
         return Ok(file.to_owned());
     }
 
-    let path = package.join(file);
+    let path = crate::cmake::repository_source(file)
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| package.join(file));
+
+    let path = normalize_path(&path)?;
 
     let directory = owner(packages, &path)
         .with_context(|| format!("Missing package for {}", path.display()))?;
 
     if directory == package {
-        return Ok(file.to_owned());
+        return Ok(path
+            .strip_prefix(package)?
+            .to_str()
+            .context("Invalid source filename")?
+            .to_owned());
     }
 
     let directory = directory.to_owned();
@@ -387,6 +832,12 @@ fn render_target(builds: &mut Packages, directory: &Path, target: &Target) -> Re
 
     if (!hdrs.is_empty() || !textual_hdrs.is_empty()) && !directory.as_os_str().is_empty() {
         writeln!(rule, "    include_prefix = \"{}\",", directory.display()).unwrap();
+    }
+
+    if target.rule == Rule::Test
+        && let Some(env) = builds[directory].test_env.get(&target.name)
+    {
+        writeln!(rule, "    env = {},", serde_json::to_string(env)?)?;
     }
 
     rule.push_str(&resource_defines(&target.resource_dirs)?);

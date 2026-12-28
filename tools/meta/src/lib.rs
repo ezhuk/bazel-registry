@@ -5,10 +5,12 @@ pub mod cli;
 pub mod cmake;
 pub mod config;
 pub mod fs;
+pub mod generate;
 pub mod include;
 pub mod overlay;
 pub mod registry;
 pub mod target;
+mod test_inputs;
 pub mod translate;
 
 use crate::registry::Registry;
@@ -26,19 +28,47 @@ pub fn run(args: Args) -> Result<()> {
     let archive = Archive::download(config.source.url(&args.release), directory.path())?;
 
     let headers = cmake::headers(&archive.source, &config)?;
+    let generators = generate::discover(&archive.source, &config.exclude)?;
+
     let mut packages = buck::discover(&archive.source, &config.exclude)?;
 
     let registry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../modules");
 
-    if packages.is_empty() {
+    let use_cmake = packages.is_empty();
+    if use_cmake {
         packages = cmake::packages(&archive.source, &config.exclude, &headers)?;
 
+        test_inputs::remove_sample_mains(&archive.source, &mut packages)?;
         cmake::external_dependencies(&mut packages, &config, &registry, &archive.source)?;
+
+        include::external_dependencies(&archive.source, &mut packages, &config, &registry)?;
     } else {
         cmake::discover_test_main(&archive.source, &mut packages, &config, &registry)?;
     }
 
     anyhow::ensure!(!packages.is_empty(), "No supported targets found");
+
+    cmake::apply_compatibility_aliases(
+        &archive.source,
+        &args.module,
+        &mut packages,
+        &config.exclude,
+    )?;
+
+    include::generator_dependencies(
+        &archive.source,
+        &mut packages,
+        &generators,
+        &config,
+        &registry,
+    )?;
+
+    let generated_outputs = generators.supported_outputs();
+
+    include::generated_implementations(&archive.source, &mut packages, &generated_outputs)?;
+    generate::resolve_sources(&mut packages, &generated_outputs)?;
+
+    let resolved_targets = generators.resolved_targets();
 
     let local_packages = packages.keys().cloned().collect::<BTreeSet<_>>();
     let test_main = translate::test_main(&packages);
@@ -53,6 +83,10 @@ pub fn run(args: Args) -> Result<()> {
 
     for (package, targets) in &mut packages {
         for target in targets {
+            target
+                .deps
+                .retain(|dependency| !resolved_targets.contains(dependency));
+
             translate::apply_test_main(target, test_main.as_deref(), &config);
             translate::dependencies(package, target, &config, &local_packages);
 
@@ -77,15 +111,33 @@ pub fn run(args: Args) -> Result<()> {
     }
 
     let mut builds = bazel::Packages::new();
+
     builds
         .entry(PathBuf::new())
         .or_default()
         .license(&config.license);
 
+    for directory in packages.keys() {
+        builds.entry(PathBuf::from(directory)).or_default();
+    }
+
     for header in &headers {
         bazel::configure(&mut builds, header)?;
     }
 
+    for generator in &generators.commands {
+        bazel::header_script(&mut builds, &mut packages, generator)?;
+        bazel::perfect_hash_script(&mut builds, &packages, generator)?;
+        bazel::trace_constants(&mut builds, generator)?;
+    }
+
+    for source in &generators.configured {
+        bazel::configured_source(&mut builds, &mut packages, source)?;
+    }
+
+    if use_cmake {
+        test_inputs::resources(&archive.source, &mut packages, &mut builds)?;
+    }
     bazel::targets(&mut builds, &packages)?;
 
     let external: Vec<_> = dependencies
@@ -115,6 +167,12 @@ pub fn run(args: Args) -> Result<()> {
     println!("Binaries: {binaries}");
     println!("Tests: {tests}");
     println!("Filegroups: {filegroups}");
+    if !generators.commands.is_empty() || !generators.targets.is_empty() {
+        println!("Custom commands: {}", generators.commands.len());
+        println!("Custom targets: {}", generators.targets.len());
+        println!("Generated files: {}", generators.outputs.len());
+        println!("Configured sources: {}", generators.configured.len());
+    }
     println!("Unique dependencies: {}", dependencies.len());
     println!("External dependencies: {}", external.len());
     println!("Unsupported dependencies: {}", unsupported.len());
@@ -137,6 +195,60 @@ pub fn run(args: Args) -> Result<()> {
 
         for label in &external {
             println!("    {label}");
+        }
+
+        if !generators.commands.is_empty() {
+            println!("\nCustom commands:");
+
+            for generator in &generators.commands {
+                println!("    Directory: {}", generator.directory.display());
+
+                println!("    Command: {}", generator.command.join(" "));
+
+                if let Some(directory) = &generator.working_directory {
+                    println!("    Working directory: {}", directory.display());
+                }
+
+                println!("    Outputs:");
+
+                for output in &generator.outputs {
+                    println!("        {}", output.display());
+                }
+
+                if !generator.dependencies.is_empty() {
+                    println!("    Dependencies:");
+
+                    for dependency in &generator.dependencies {
+                        println!("        {}", dependency.display());
+                    }
+                }
+            }
+        }
+
+        if !generators.targets.is_empty() {
+            println!("\nCustom targets:");
+
+            for target in &generators.targets {
+                println!("    {}", target.name);
+
+                for dependency in &target.dependencies {
+                    println!("        {dependency}");
+                }
+            }
+        }
+
+        if !generators.configured.is_empty() {
+            println!("\nConfigured sources:");
+
+            for source in &generators.configured {
+                println!("    Target: {}", source.target);
+                println!("    Template: {}", source.template.display());
+                println!("    Output: {}", source.output.display());
+
+                for (name, path) in &source.substitutions {
+                    println!("    {name}: {}", path.display());
+                }
+            }
         }
 
         for (title, dependencies) in [

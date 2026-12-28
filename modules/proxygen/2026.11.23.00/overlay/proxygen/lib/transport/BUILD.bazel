@@ -1,0 +1,111 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_transport_persistent_fizz_psk_cache",
+    srcs = ["PersistentFizzPskCache.cpp"],
+    deps = [
+        ":headers",
+        "@fizz//fizz/backend:openssl",
+        "@fizz//fizz/client:fizz_client_context",
+        "@fizz//fizz/client:psk_cache",
+        "@fizz//fizz/client:psk_serialization_utils",
+        "@wangle//wangle/client/persistence:wangle_client_persistence_file",
+    ],
+)
+
+cc_library(
+    name = "proxygen_transport_persistent_quic_psk_cache",
+    srcs = ["PersistentQuicPskCache.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_transport_persistent_fizz_psk_cache",
+        "@fizz//fizz/backend:openssl",
+        "@fizz//fizz/client:fizz_client_context",
+        "@fizz//fizz/client:psk_cache",
+        "@fizz//fizz/client:psk_serialization_utils",
+        "@fizz//fizz/record:record",
+        "@folly//folly/json:dynamic",
+        "@folly//folly:conv",
+        "@folly//folly:optional",
+        "@mvfst//quic/client:cached_server_tp_serialization",
+        "@mvfst//quic/fizz/client/handshake:psk_cache",
+        "@wangle//wangle/client/persistence:wangle_client_persistence_file",
+    ],
+)
+
+cc_library(
+    name = "proxygen_transport_h3_datagram_async_socket",
+    srcs = ["H3DatagramAsyncSocket.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_transport_connect_udp_utils",
+        "//proxygen/httpserver/samples/hq:proxygen_hq_server",
+        "//proxygen/lib/http/session:proxygen_http_session_hq_upstream_session",
+        "//proxygen/lib/http/session:proxygen_http_session_http_transaction",
+        "@fizz//fizz/backend:openssl",
+        "@fizz//fizz/client:fizz_client_context",
+        "@fizz//fizz/client:psk_cache",
+        "@fizz//fizz/client:psk_serialization_utils",
+        "@fizz//fizz/util:status",
+        "@folly//folly/io/async:async_socket_exception",
+        "@folly//folly/io/async:async_udp_socket",
+        "@folly//folly:file_util",
+        "@mvfst//:mvfst_client",
+        "@mvfst//quic/api:transport",
+        "@mvfst//quic/common/events:folly_eventbase",
+        "@mvfst//quic/common/udpsocket:folly_async_udp_socket",
+        "@mvfst//quic/common/udpsocket:quic_async_udp_socket",
+        "@mvfst//quic/fizz/client/handshake:fizz_client_handshake",
+        "@wangle//wangle/acceptor:wangle_acceptor_transport_info",
+    ],
+)
+
+cc_library(
+    name = "proxygen_transport_connect_udp_utils",
+    srcs = ["ConnectUDPUtils.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:optional",
+        "@folly//folly:string",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_library(
+    name = "proxygen_transport_persistent_quic_token_cache",
+    srcs = ["PersistentQuicTokenCache.cpp"],
+    deps = [
+        ":headers",
+        "@mvfst//quic/fizz/client/handshake:token_cache",
+        "@wangle//wangle/client/persistence:wangle_client_persistence_file",
+    ],
+)
+
+cc_library(
+    name = "proxygen_transport_async_udp_socket_factory",
+    srcs = ["AsyncUDPSocketFactory.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/utils:proxygen_utils_exception",
+        "@folly//folly/io/async:async_udp_socket",
+        "@folly//folly:expected",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "AsyncUDPSocketFactory.h",
+        "ConnectUDPUtils.h",
+        "H3DatagramAsyncSocket.h",
+        "PersistentFizzPskCache.h",
+        "PersistentQuicPskCache.h",
+        "PersistentQuicTokenCache.h",
+    ],
+    include_prefix = "proxygen/lib/transport",
+)

@@ -1,0 +1,94 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "codectestutils",
+    srcs = ["TestUtils.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "CodecTests",
+    srcs = [
+        "CrossCodecTest.cpp",
+        "CodecUtilTests.cpp",
+        "DefaultHTTPCodecFactoryTest.cpp",
+        "FilterTests.cpp",
+        "HTTP1xCodecTest.cpp",
+        "HTTP2CodecTest.cpp",
+        "HTTP2FramerTest.cpp",
+    ],
+    deps = [
+        ":codectestutils",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "HQFramerTests",
+    srcs = ["HQFramerTest.cpp"],
+    deps = [
+        ":codectestutils",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_test(
+    name = "HQCodecTests",
+    srcs = [
+        "HQCodecTest.cpp",
+        "HQMultiCodecTest.cpp",
+    ],
+    deps = [
+        ":codectestutils",
+        "//proxygen/lib/http/codec/compress/test:headers",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+        "@mvfst//:mvfst_state_machine",
+        "@mvfst//quic/codec:types",
+    ],
+)
+
+cc_test(
+    name = "BinaryCodecTests",
+    srcs = ["HTTPBinaryCodecTest.cpp"],
+    deps = [
+        ":codectestutils",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "HQFramerTest.h",
+        "HTTP2FramerTest.h",
+        "HTTPParallelCodecTest.h",
+        "MockHTTPCodec.h",
+        "TestUtils.h",
+    ],
+    include_prefix = "proxygen/lib/http/codec/test",
+)

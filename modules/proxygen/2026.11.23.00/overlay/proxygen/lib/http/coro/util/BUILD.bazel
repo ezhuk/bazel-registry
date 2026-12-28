@@ -1,0 +1,125 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_coro_util_timed_baton",
+    deps = [
+        ":headers",
+        "@folly//folly/coro:baton",
+        "@folly//folly/coro:task",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:destructor_check",
+        "@folly//folly/logging:logging",
+        "@folly//folly:cancellation_token",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_util_cancellable_baton",
+    srcs = ["CancellableBaton.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_util_timed_baton",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_util_awaitable_keepalive",
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_util_cancellable_baton",
+        "@folly//folly/coro:baton",
+        "@folly//folly/coro:task",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_util_window_contiainer",
+    deps = [
+        ":headers",
+        "//proxygen/lib/http:proxygen_http_window",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_util_DetachableExecutor",
+    srcs = ["DetachableExecutor.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/logging:logging",
+        "@folly//folly:intrusive_list",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_util_Transport",
+    srcs = ["Transport.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/coro:socket",
+        "@folly//folly/io/coro:transport_callbacks",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_util_executor_source_filter",
+    srcs = ["ExecutorSourceFilter.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_util_CoroWtSession",
+    srcs = ["CoroWtSession.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_util_cancellable_baton",
+        "//proxygen/lib/http/codec/webtransport:proxygen_http_codec_webtransport_webtransport_capsule_codec",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "//proxygen/lib/http/coro:proxygen_http_coro_coro_stream_source",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_stream_manager",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_util",
+        "@folly//folly/io/coro:socket",
+        "@folly//folly/logging:logging",
+        "@mvfst//quic/priority:http_priority_queue",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_util_H3CoroWtSession",
+    srcs = ["H3CoroWtSession.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_util_CoroWtSession",
+        "//proxygen/lib/http/codec/webtransport:proxygen_http_codec_webtransport_webtransport_capsule_codec",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_quic_wt_session",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "AwaitableKeepAlive.h",
+        "CancellableBaton.h",
+        "CoroWtSession.h",
+        "DetachableExecutor.h",
+        "ExecutorSourceFilter.h",
+        "H3CoroWtSession.h",
+        "Refcount.h",
+        "TimedBaton.h",
+        "Transport.h",
+        "WindowContainer.h",
+        "test/TestHelpers.h",
+    ],
+    include_prefix = "proxygen/lib/http/coro/util",
+)

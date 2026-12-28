@@ -1,0 +1,53 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_sampling_sampled",
+    deps = [
+        ":headers",
+        ":proxygen_sampling",
+    ],
+)
+
+cc_library(
+    name = "proxygen_sampling_multi_sampled",
+    deps = [
+        ":headers",
+        ":proxygen_sampling",
+        "@folly//folly/container:f14_hash",
+    ],
+)
+
+cc_library(
+    name = "proxygen_sampling",
+    srcs = ["Sampling.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/hash:hash",
+        "@folly//folly:function",
+        "@folly//folly:random",
+        "@folly//folly:range",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_sampling_sampling_functions",
+    deps = [
+        ":headers",
+        "@folly//folly/hash:hash",
+        "@mvfst//quic/codec:types",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "MultiSampled.h",
+        "Sampled.h",
+        "Sampling.h",
+        "SamplingFunctions.h",
+    ],
+    include_prefix = "proxygen/lib/sampling",
+)

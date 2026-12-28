@@ -23,11 +23,48 @@ pub struct Command {
     pub args: Vec<String>,
 }
 
-fn files(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Vec<PathBuf>> {
+pub(crate) fn files(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Vec<PathBuf>> {
     find_files(source, exclude, |path| {
         path.file_name()
             .is_some_and(|name| name == "CMakeLists.txt")
     })
+}
+
+fn test_library_aliases(packages: &Packages) -> overlay::Labels {
+    let mut aliases = overlay::Labels::new();
+
+    for (package, targets) in packages {
+        let Some(module) = package.split('/').next() else {
+            continue;
+        };
+
+        if module.is_empty() {
+            continue;
+        }
+
+        for target in targets {
+            if target.rule != Rule::Library {
+                continue;
+            }
+
+            let label = format!("//{package}:{}", target.name);
+
+            for src in &target.srcs {
+                let Some(stem) = Path::new(src).file_stem().and_then(|stem| stem.to_str()) else {
+                    continue;
+                };
+
+                let alias = format!("{module}{stem}").to_ascii_lowercase();
+
+                aliases
+                    .entry(format!("//{package}:{alias}"))
+                    .or_default()
+                    .insert(label.clone());
+            }
+        }
+    }
+
+    aliases
 }
 
 fn resolve_dependencies(packages: &mut Packages) -> Result<()> {
@@ -45,11 +82,39 @@ fn resolve_dependencies(packages: &mut Packages) -> Result<()> {
         }
     }
 
-    for targets in packages.values_mut() {
+    let aliases = test_library_aliases(packages);
+
+    for (package, targets) in packages {
+        let directory = Path::new(package);
+
+        let parent = directory
+            .file_name()
+            .and_then(|name| name.to_str())
+            .filter(|name| matches!(*name, "test" | "tests"))
+            .and_then(|_| directory.parent())
+            .and_then(Path::to_str);
+
         for target in targets {
             for dep in &mut target.deps {
                 if let Some(label) = labels.get(dep) {
                     dep.clone_from(label);
+                    continue;
+                }
+
+                if target.rule != Rule::Test {
+                    continue;
+                }
+
+                let Some(parent) = parent else {
+                    continue;
+                };
+
+                let key = format!("//{parent}:{dep}");
+
+                if let Some(candidates) = aliases.get(&key)
+                    && candidates.len() == 1
+                {
+                    dep.clone_from(candidates.first().unwrap());
                 }
             }
         }
@@ -156,6 +221,102 @@ fn header_exclusions(commands: &[Command]) -> BTreeSet<String> {
         .collect()
 }
 
+pub(crate) fn repository_source(value: &str) -> Option<&Path> {
+    let (variable, relative) = value.strip_prefix("${")?.split_once("}/")?;
+
+    if !variable.ends_with("_FBCODE_ROOT") || relative.contains('$') {
+        return None;
+    }
+
+    let path = Path::new(relative);
+
+    if path.as_os_str().is_empty()
+        || !path
+            .components()
+            .all(|part| matches!(part, Component::Normal(_)))
+    {
+        return None;
+    }
+
+    Some(path)
+}
+
+fn source_packages(
+    source: &Path,
+    exclude: &BTreeSet<PathBuf>,
+    packages: &mut Packages,
+) -> Result<()> {
+    let mut directories = BTreeSet::new();
+
+    for target in packages.values().flatten() {
+        for src in &target.srcs {
+            let Some(path) = repository_source(src) else {
+                continue;
+            };
+
+            anyhow::ensure!(
+                source.join(path).is_file(),
+                "Missing repository source: {}",
+                path.display()
+            );
+
+            anyhow::ensure!(
+                !exclude.iter().any(|excluded| path.starts_with(excluded)),
+                "Repository source is excluded: {}",
+                path.display()
+            );
+
+            let directory = path
+                .parent()
+                .and_then(Path::to_str)
+                .context("Invalid repository source directory")?;
+
+            directories.insert(directory.to_owned());
+        }
+    }
+
+    for directory in directories {
+        packages.entry(directory).or_default();
+    }
+
+    Ok(())
+}
+
+fn source_dependencies(packages: &mut Packages) {
+    let headers = packages
+        .iter()
+        .filter(|(_, targets)| {
+            targets
+                .iter()
+                .any(|target| target.rule == Rule::Library && target.name == "headers")
+        })
+        .map(|(package, _)| package.clone())
+        .collect::<BTreeSet<_>>();
+
+    for (package, targets) in packages {
+        for target in targets {
+            for src in &target.srcs {
+                let Some(directory) = repository_source(src)
+                    .and_then(Path::parent)
+                    .and_then(Path::to_str)
+                else {
+                    continue;
+                };
+
+                if directory == package || !headers.contains(directory) {
+                    continue;
+                }
+
+                let dependency = format!("//{directory}:headers");
+
+                if !target.deps.contains(&dependency) {
+                    target.deps.push(dependency);
+                }
+            }
+        }
+    }
+}
+
 fn shared_headers(
     source: &Path,
     exclude: &BTreeSet<PathBuf>,
@@ -242,6 +403,13 @@ pub fn headers(source: &Path, config: &Config) -> Result<Vec<Header>> {
             .with_context(|| format!("Failed to read {}", file.display()))?;
 
         for (template, output) in configure_files(&contents) {
+            if !matches!(
+                Path::new(output).extension().and_then(|ext| ext.to_str()),
+                Some("h" | "hh" | "hpp" | "hxx")
+            ) {
+                continue;
+            }
+
             let Some(output) = resolve(output, directory) else {
                 eprintln!("Unsupported CMake output: {output}");
                 continue;
@@ -253,13 +421,6 @@ pub fn headers(source: &Path, config: &Config) -> Result<Vec<Header>> {
                 .filter(|path| path.starts_with(directory))
                 .map(Path::to_owned)
                 .unwrap_or(output);
-
-            if !matches!(
-                output.extension().and_then(|ext| ext.to_str()),
-                Some("h" | "hh" | "hpp" | "hxx")
-            ) {
-                continue;
-            }
 
             let Some(template) = resolve(template, directory) else {
                 eprintln!("Unsupported CMake template: {template}");
@@ -364,21 +525,144 @@ fn variables(template: &str) -> BTreeSet<String> {
 }
 
 fn monolithic_library(commands: &[Command]) -> Option<String> {
-    let project = commands
-        .iter()
-        .find(|command| command.name == "project")?
-        .args
-        .first()?;
-
-    let name = format!("{}_create_monolithic_library", project.to_ascii_lowercase());
-
-    commands
-        .iter()
-        .any(|command| command.name == name)
-        .then(|| project.clone())
+    commands.iter().find_map(|command| {
+        command
+            .name
+            .strip_suffix("_create_monolithic_library")
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned)
+    })
 }
 
-fn aggregate(packages: &mut Packages, package: &str, name: &str) -> Result<()> {
+fn link_dependencies(commands: &[Command], name: &str) -> Vec<String> {
+    commands
+        .iter()
+        .filter(|command| command.name == "target_link_libraries")
+        .filter(|command| command.args.first().is_some_and(|target| target == name))
+        .flat_map(|command| command.args.iter().skip(1))
+        .filter(|arg| !matches!(arg.as_str(), "PUBLIC" | "PRIVATE" | "INTERFACE"))
+        .cloned()
+        .collect()
+}
+
+fn ordinary_libraries(commands: &[Command]) -> Vec<Target> {
+    let mut targets = Vec::new();
+
+    for command in commands {
+        if command.name != "add_library" {
+            continue;
+        }
+
+        let Some((name, args)) = command.args.split_first() else {
+            continue;
+        };
+
+        if name.contains('$') || name.contains("::") {
+            continue;
+        }
+
+        if args.iter().any(|arg| {
+            matches!(
+                arg.as_str(),
+                "INTERFACE" | "ALIAS" | "IMPORTED" | "MODULE" | "UNKNOWN"
+            )
+        }) {
+            continue;
+        }
+
+        let mut target = Target::new(Rule::Library, name);
+
+        for arg in args {
+            if matches!(
+                arg.as_str(),
+                "STATIC" | "SHARED" | "OBJECT" | "EXCLUDE_FROM_ALL"
+            ) {
+                continue;
+            }
+
+            if arg.contains('$') {
+                continue;
+            }
+
+            match Path::new(arg).extension().and_then(|ext| ext.to_str()) {
+                Some("c" | "cc" | "cpp" | "cxx") => {
+                    target.srcs.push(arg.clone());
+                }
+
+                Some("h" | "hh" | "hpp" | "hxx") => {
+                    target.headers.push(arg.clone());
+                }
+
+                _ => {}
+            }
+        }
+
+        if target.srcs.is_empty() {
+            continue;
+        }
+
+        target.deps = link_dependencies(commands, name);
+
+        targets.push(target);
+    }
+
+    targets
+}
+
+fn interface_libraries(commands: &[Command]) -> Vec<Target> {
+    let mut targets = Vec::new();
+
+    for command in commands {
+        if command.name != "add_library" {
+            continue;
+        }
+
+        let [name, kind] = command.args.as_slice() else {
+            continue;
+        };
+
+        if kind != "INTERFACE" || name.contains('$') {
+            continue;
+        }
+
+        let deps = link_dependencies(commands, name);
+
+        if deps.is_empty() {
+            continue;
+        }
+
+        let mut target = Target::new(Rule::Library, name);
+
+        target.deps = deps;
+
+        targets.push(target);
+    }
+
+    targets
+}
+
+fn monolithic_exclusions(commands: &[Command]) -> BTreeSet<String> {
+    commands
+        .iter()
+        .filter(|command| command.name.ends_with("_add_library"))
+        .filter(|command| {
+            command
+                .args
+                .iter()
+                .skip(1)
+                .any(|arg| arg == "EXCLUDE_FROM_MONOLITH")
+        })
+        .filter_map(|command| command.args.first().cloned())
+        .collect()
+}
+
+fn aggregate(
+    packages: &mut Packages,
+    package: &str,
+    name: &str,
+    excluded: &BTreeSet<String>,
+    dependencies: Vec<String>,
+) -> Result<()> {
     let mut target = Target::new(Rule::Library, name);
 
     for (directory, targets) in packages.iter() {
@@ -387,7 +671,7 @@ fn aggregate(packages: &mut Packages, package: &str, name: &str) -> Result<()> {
         }
 
         for component in targets {
-            if component.rule != Rule::Library {
+            if component.rule != Rule::Library || excluded.contains(&component.name) {
                 continue;
             }
 
@@ -398,6 +682,8 @@ fn aggregate(packages: &mut Packages, package: &str, name: &str) -> Result<()> {
                 .push(format!("//{directory}:{}", component.name));
         }
     }
+
+    target.deps.extend(dependencies);
 
     if !target.deps.is_empty() {
         packages.entry(package.to_owned()).or_default().push(target);
@@ -491,6 +777,47 @@ pub fn commands(contents: &str) -> Result<Vec<Command>> {
     Ok(commands)
 }
 
+fn compile_definitions(commands: &[Command], targets: &mut [Target]) {
+    for command in commands {
+        if command.name != "target_compile_definitions" {
+            continue;
+        }
+
+        let Some((name, args)) = command.args.split_first() else {
+            continue;
+        };
+
+        let Some(target) = targets.iter_mut().find(|target| {
+            target.name == *name || name.strip_suffix("_obj") == Some(target.name.as_str())
+        }) else {
+            continue;
+        };
+
+        let mut private = false;
+
+        for arg in args {
+            match arg.as_str() {
+                "PRIVATE" => private = true,
+                "PUBLIC" | "INTERFACE" => private = false,
+                _ if private && !arg.contains('$') => {
+                    let definition = arg.strip_prefix("-D").unwrap_or(arg);
+
+                    if definition.is_empty() {
+                        continue;
+                    }
+
+                    let flag = format!("-D{definition}");
+
+                    if !target.compiler_flags.contains(&flag) {
+                        target.compiler_flags.push(flag);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 pub fn targets(commands: &[Command]) -> Result<Vec<Target>> {
     let mut targets = Vec::new();
 
@@ -509,6 +836,7 @@ pub fn targets(commands: &[Command]) -> Result<Vec<Target>> {
 
         for arg in args {
             match arg.as_str() {
+                "EXCLUDE_FROM_MONOLITH" => continue,
                 "SRCS" | "DEPS" | "EXPORTED_DEPS" => section = arg,
                 _ => match section {
                     "SRCS" => target.srcs.push(arg.clone()),
@@ -520,6 +848,8 @@ pub fn targets(commands: &[Command]) -> Result<Vec<Target>> {
 
         targets.push(target);
     }
+
+    compile_definitions(commands, &mut targets);
 
     Ok(targets)
 }
@@ -565,6 +895,136 @@ fn test_main_source(commands: &[Command]) -> BTreeSet<PathBuf> {
     }
 
     sources
+}
+
+pub fn compatibility_aliases(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Vec<Target>> {
+    let files = find_files(source, exclude, |path| {
+        path.file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.ends_with("CompatAliases.cmake"))
+    })?;
+
+    let mut targets = Vec::new();
+
+    for file in files {
+        let contents = fs::read_to_string(&file)
+            .with_context(|| format!("Failed to read {}", file.display()))?;
+
+        let commands =
+            commands(&contents).with_context(|| format!("Failed to parse {}", file.display()))?;
+
+        for command in commands {
+            if !command.name.ends_with("_compat_alias") {
+                continue;
+            }
+
+            let (name, deps) = command
+                .args
+                .split_first()
+                .context("Missing CMake compatibility alias name")?;
+
+            anyhow::ensure!(
+                !deps.is_empty(),
+                "Missing dependencies for CMake compatibility alias: {name}"
+            );
+
+            let mut target = Target::new(Rule::Library, name);
+
+            target.deps.extend_from_slice(deps);
+
+            targets.push(target);
+        }
+    }
+
+    Ok(targets)
+}
+
+pub fn apply_compatibility_aliases(
+    source: &Path,
+    module: &str,
+    packages: &mut Packages,
+    exclude: &BTreeSet<PathBuf>,
+) -> Result<()> {
+    let aliases = compatibility_aliases(source, exclude)?;
+
+    if aliases.is_empty() {
+        return Ok(());
+    }
+
+    let mut labels = overlay::Labels::new();
+
+    for (package, targets) in packages.iter() {
+        for target in targets {
+            if target.rule != Rule::Library {
+                continue;
+            }
+
+            let label = format!("//{package}:{}", target.name);
+
+            overlay::index_library(&mut labels, module, package, &target.name, &label);
+
+            labels.entry(target.name.clone()).or_default().insert(label);
+        }
+    }
+
+    let mut resolved = BTreeMap::new();
+
+    for mut alias in aliases {
+        let mut deps = Vec::new();
+        let mut missing = Vec::new();
+
+        for dep in &alias.deps {
+            let Some(candidates) = labels.get(dep) else {
+                missing.push(dep.as_str());
+                continue;
+            };
+
+            anyhow::ensure!(
+                candidates.len() == 1,
+                "Ambiguous compatibility dependency {dep}: {candidates:?}"
+            );
+
+            deps.extend(candidates.iter().cloned());
+        }
+
+        if !missing.is_empty() {
+            eprintln!(
+                "Skipping compatibility alias {}: missing {}",
+                alias.name,
+                missing.join(", ")
+            );
+
+            continue;
+        }
+
+        anyhow::ensure!(
+            !labels.contains_key(&alias.name),
+            "Conflicting compatibility alias: {}",
+            alias.name
+        );
+
+        alias.deps = deps;
+
+        let name = alias.name.clone();
+        let label = format!("//:{name}");
+
+        anyhow::ensure!(
+            resolved.insert(name.clone(), label).is_none(),
+            "Duplicate compatibility alias: {name}"
+        );
+
+        packages.entry(String::new()).or_default().push(alias);
+    }
+
+    for target in packages.values_mut().flatten() {
+        for dep in &mut target.deps {
+            if let Some(label) = resolved.get(dep) {
+                dep.clone_from(label);
+            }
+        }
+    }
+
+    Ok(())
 }
 
 pub fn discover_test_main(
@@ -656,6 +1116,80 @@ pub fn discover_test_main(
     Ok(())
 }
 
+fn deferred_dependencies(
+    commands: &[Command],
+    prefixes: &mut BTreeSet<String>,
+    dependencies: &mut BTreeMap<String, BTreeSet<String>>,
+) {
+    for command in commands {
+        if let Some(prefix) = command.name.strip_suffix("_resolve_deferred_dependencies") {
+            prefixes.insert(format!("{prefix}_"));
+            continue;
+        }
+
+        let Some(prefix) = command.name.strip_suffix("_add_library") else {
+            continue;
+        };
+
+        let Some((name, args)) = command.args.split_first() else {
+            continue;
+        };
+
+        let prefix = format!("{prefix}_");
+        let mut collecting = false;
+
+        for arg in args {
+            match arg.as_str() {
+                "DEPS" | "EXPORTED_DEPS" => collecting = true,
+                "SRCS" => collecting = false,
+                "EXCLUDE_FROM_MONOLITH" => {}
+                _ if collecting && arg.starts_with(&prefix) => {
+                    dependencies
+                        .entry(name.clone())
+                        .or_default()
+                        .insert(arg.clone());
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+fn resolve_deferred_dependencies(
+    packages: &mut Packages,
+    prefixes: &BTreeSet<String>,
+    dependencies: &BTreeMap<String, BTreeSet<String>>,
+    aliases: &BTreeSet<String>,
+) {
+    if prefixes.is_empty() {
+        return;
+    }
+
+    let mut skipped = BTreeSet::new();
+
+    for target in packages.values_mut().flatten() {
+        let Some(deferred) = dependencies.get(&target.name) else {
+            continue;
+        };
+
+        target.deps.retain(|dep| {
+            if deferred.contains(dep)
+                && prefixes.iter().any(|prefix| dep.starts_with(prefix))
+                && !aliases.contains(dep)
+            {
+                skipped.insert(dep.clone());
+                return false;
+            }
+
+            true
+        });
+    }
+
+    for name in skipped {
+        eprintln!("Skipping unavailable deferred dependency: {name}");
+    }
+}
+
 pub fn packages(
     source: &Path,
     exclude: &BTreeSet<PathBuf>,
@@ -663,7 +1197,10 @@ pub fn packages(
 ) -> Result<Packages> {
     let mut packages = Packages::new();
     let mut exclusions = BTreeSet::new();
+    let mut excluded_libraries = BTreeSet::new();
     let mut aggregates = Vec::new();
+    let mut deferred_prefixes = BTreeSet::new();
+    let mut deferred = BTreeMap::new();
 
     for file in files(source, exclude)? {
         let directory = file
@@ -680,15 +1217,32 @@ pub fn packages(
             commands(&contents).with_context(|| format!("Failed to parse {}", file.display()))?;
 
         exclusions.extend(header_exclusions(&commands));
+        excluded_libraries.extend(monolithic_exclusions(&commands));
+
+        deferred_dependencies(&commands, &mut deferred_prefixes, &mut deferred);
 
         if let Some(name) = monolithic_library(&commands) {
-            aggregates.push((package.to_owned(), name));
+            let dependencies = link_dependencies(&commands, &name);
+
+            aggregates.push((package.to_owned(), name, dependencies));
         }
 
         let mut targets = targets(&commands)
             .with_context(|| format!("Failed to extract targets from {}", file.display()))?;
 
         targets.extend(configuration_libraries(&commands, directory, headers));
+
+        for target in ordinary_libraries(&commands)
+            .into_iter()
+            .chain(interface_libraries(&commands))
+        {
+            if targets.iter().any(|existing| existing.name == target.name) {
+                continue;
+            }
+
+            excluded_libraries.insert(target.name.clone());
+            targets.push(target);
+        }
 
         for mut test in tests(&commands)? {
             if test.srcs.iter().any(|file| {
@@ -707,12 +1261,30 @@ pub fn packages(
         }
     }
 
-    for (package, name) in aggregates {
-        aggregate(&mut packages, &package, &name)?;
+    for (package, name, dependencies) in aggregates {
+        aggregate(
+            &mut packages,
+            &package,
+            &name,
+            &excluded_libraries,
+            dependencies,
+        )?;
     }
 
     resolve_dependencies(&mut packages)?;
+    if !deferred_prefixes.is_empty() {
+        let aliases = compatibility_aliases(source, exclude)?
+            .into_iter()
+            .map(|target| target.name)
+            .collect::<BTreeSet<_>>();
+
+        resolve_deferred_dependencies(&mut packages, &deferred_prefixes, &deferred, &aliases);
+    }
+    source_packages(source, exclude, &mut packages)?;
     shared_headers(source, exclude, &exclusions, &mut packages)?;
+    source_dependencies(&mut packages);
+
+    include::local_dependencies(source, &mut packages)?;
 
     Ok(packages)
 }
@@ -739,7 +1311,8 @@ pub fn external_dependencies(
             let mut scanned = BTreeSet::new();
 
             for dep in std::mem::take(&mut target.deps) {
-                if dep.starts_with("${")
+                if !dep.contains("::")
+                    && !dep.starts_with(['/', '@', ':'])
                     && let Some(label) =
                         config.dependencies.iter().find_map(|(module, dependency)| {
                             dependency
@@ -838,8 +1411,80 @@ pub fn external_dependencies(
     Ok(())
 }
 
-pub fn tests(commands: &[Command]) -> Result<Vec<Target>> {
+pub fn named_tests(commands: &[Command]) -> Result<Vec<Target>> {
     let mut targets = Vec::new();
+
+    for command in commands {
+        if !command.name.ends_with("_add_test")
+            || command.args.first().map(String::as_str) != Some("TARGET")
+        {
+            continue;
+        }
+
+        let name = command
+            .args
+            .get(1)
+            .context("Missing CMake test target name")?;
+
+        let mut target = Target::new(Rule::Test, name);
+        let mut section = "";
+
+        for arg in &command.args[2..] {
+            match arg.as_str() {
+                "SOURCES" | "DEPENDS" | "INCLUDES" | "EXTRA_ARGS" | "WORKING_DIRECTORY"
+                | "PREFIX" => {
+                    section = arg;
+                }
+
+                "TARGET" => {
+                    anyhow::bail!("Duplicate TARGET in CMake test {name}");
+                }
+
+                _ => match section {
+                    "SOURCES" => target.srcs.push(arg.clone()),
+                    "DEPENDS" => target.deps.push(arg.clone()),
+
+                    "INCLUDES" | "EXTRA_ARGS" | "WORKING_DIRECTORY" | "PREFIX" => {
+                        eprintln!(
+                            "Unsupported CMake test argument: \
+                             {name}: {section} = {arg}"
+                        );
+                    }
+
+                    _ => {
+                        anyhow::bail!("Unexpected argument {arg} in CMake test {name}");
+                    }
+                },
+            }
+        }
+
+        if target.srcs.is_empty() {
+            target.srcs.push(format!("{name}.cpp"));
+        }
+
+        if target.deps.iter().any(|dependency| {
+            matches!(
+                dependency.as_str(),
+                "testmain" | "test_main" | "gtest_main" | "gmock_main"
+            )
+        }) {
+            target.test_main = Some(String::new());
+        }
+
+        for dependency in ["${LIBGMOCK_LIBRARIES}", "${GLOG_LIBRARY}"] {
+            if !target.deps.iter().any(|dep| dep == dependency) {
+                target.deps.push(dependency.to_owned());
+            }
+        }
+
+        targets.push(target);
+    }
+
+    Ok(targets)
+}
+
+pub fn tests(commands: &[Command]) -> Result<Vec<Target>> {
+    let mut targets = named_tests(commands)?;
 
     for (position, command) in commands.iter().enumerate() {
         if command.name != "macro" {

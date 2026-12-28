@@ -1,0 +1,37 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "PeriodicStatsTest",
+    srcs = ["PeriodicStatsTest.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/synchronization:rcu",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "ResourceDataTest",
+    srcs = ["ResourceDataTest.cpp"],
+    deps = [
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "MockARLResourceStats.h",
+        "MockResources.h",
+        "PeriodicStatsTestHelper.h",
+    ],
+    include_prefix = "proxygen/lib/stats/test",
+)

@@ -1,0 +1,68 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_coro_server_coro_acceptor",
+    srcs = ["HTTPCoroAcceptor.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_header_codec",
+        "//proxygen/lib/http/coro:proxygen_coro",
+        "//proxygen/lib/http/session:proxygen_http_session_http_session_codec_factory",
+        "//proxygen/lib/http:proxygen_error",
+        "//proxygen/lib/services:proxygen_services_acceptor_configuration",
+        "@folly//folly/logging:logging",
+        "@mvfst//quic/api:transport",
+        "@mvfst//quic/common/address:quic_socket_address_bridge",
+        "@mvfst//quic/common/events:folly_eventbase",
+        "@wangle//wangle/acceptor:wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_server_coro_httpserver",
+    srcs = ["HTTPServer.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_server_coro_acceptor",
+        "//proxygen/lib/http/codec:proxygen_http_codec_h3_early_data_handler",
+        "//proxygen/lib/http/coro/filters:proxygen_http_coro_filters_ServerFilterFactory",
+        "//proxygen/lib/http/coro:proxygen_http_coro_filter_factory_handler",
+        "//proxygen/lib/sampling:proxygen_sampling",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/executors:io_thread_pool_executor",
+        "@folly//folly/fibers:batch_semaphore",
+        "@folly//folly/io/async:async_signal_handler",
+        "@folly//folly/io/async:event_base_manager",
+        "@folly//folly/logging:logging",
+        "@folly//folly/system:hardware_concurrency",
+        "@mvfst//:mvfst_server",
+        "@mvfst//quic/common/events:folly_eventbase",
+        "@mvfst//quic/congestion_control:server_congestion_controller_factory",
+        "@mvfst//quic/logging:file_qlogger",
+        "@mvfst//quic/server:quic_handshake_socket_holder",
+        "@mvfst//quic:config",
+        "@wangle//wangle/acceptor:wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_server_scope_coro_httpserver",
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_server_coro_httpserver",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "HTTPCoroAcceptor.h",
+        "HTTPServer.h",
+        "ScopedHTTPServer.h",
+        "samples/fwdproxy/ConnectSource.h",
+    ],
+    include_prefix = "proxygen/lib/http/coro/server",
+)

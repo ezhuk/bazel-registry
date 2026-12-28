@@ -1,0 +1,18 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygenwsclientlib",
+    srcs = ["WebSocketClient.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib:proxygen",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = ["WebSocketClient.h"],
+    include_prefix = "proxygen/httpclient/samples/websocket",
+)
