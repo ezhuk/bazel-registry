@@ -36,10 +36,10 @@ pub fn run(args: Args) -> Result<()> {
     let directory = tempfile::tempdir()?;
     let archive = Archive::download(config.source.url(&args.release), directory.path())?;
 
-    let headers = cmake::headers(&archive.source, &config)?;
-    let generators = generate::discover(&archive.source, &config.exclude)?;
-
     let mut packages = buck::discover(&archive.source, &config.exclude)?;
+    let project = cmake::discover(&archive.source, &config.exclude, &packages)?;
+    let headers = cmake::headers(&project, &config)?;
+    let generators = generate::discover(&project)?;
 
     let registry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../modules");
 
@@ -47,24 +47,19 @@ pub fn run(args: Args) -> Result<()> {
     let mut sources = include::Sources::new(&archive.source);
     let use_cmake = packages.is_empty();
     if use_cmake {
-        packages = cmake::packages(&mut sources, &config.exclude, &headers)?;
+        packages = cmake::packages(&mut sources, &project, &headers)?;
 
         include::remove_sample_mains(&mut sources, &mut packages)?;
         cmake::external_dependencies(&mut packages, &indexes, &mut sources)?;
 
         include::external_dependencies(&mut sources, &mut packages, &indexes)?;
     } else {
-        cmake::discover_test_main(&mut sources, &mut packages, &indexes)?;
+        cmake::discover_test_main(&project, &mut sources, &mut packages, &indexes)?;
     }
 
     anyhow::ensure!(!packages.is_empty(), "No supported targets found");
 
-    cmake::apply_compatibility_aliases(
-        &archive.source,
-        &args.module,
-        &mut packages,
-        &config.exclude,
-    )?;
+    cmake::apply_compatibility_aliases(project.aliases, &args.module, &mut packages)?;
 
     include::generator_dependencies(&archive.source, &mut packages, &generators, &indexes)?;
 

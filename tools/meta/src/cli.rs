@@ -13,7 +13,12 @@ pub struct Args {
     #[arg(short, long, help = "Module configuration file")]
     pub config: Option<PathBuf>,
 
-    #[arg(short, long, default_value = "../../modules", help = "Bazel registry directory")]
+    #[arg(
+        short,
+        long,
+        default_value = "../../modules",
+        help = "Bazel registry directory"
+    )]
     pub output: PathBuf,
 
     #[arg(short, long, help = "Enable verbose output")]

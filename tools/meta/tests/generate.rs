@@ -1,3 +1,4 @@
+use meta::target::Packages;
 use meta::{cmake, generate};
 use std::collections::BTreeSet;
 use std::fs;
@@ -196,7 +197,9 @@ fn discovers_generators() {
     )
     .unwrap();
 
-    let generators = generate::discover(source, &BTreeSet::new()).unwrap();
+    let exclude = BTreeSet::new();
+    let project = cmake::discover(source, &exclude, &Packages::new()).unwrap();
+    let generators = generate::discover(&project).unwrap();
 
     assert_eq!(generators.commands.len(), 1);
     assert_eq!(generators.targets.len(), 1);
@@ -256,7 +259,9 @@ fn rejects_duplicate_outputs() {
     )
     .unwrap();
 
-    let error = generate::discover(source, &BTreeSet::new()).unwrap_err();
+    let exclude = BTreeSet::new();
+    let project = cmake::discover(source, &exclude, &Packages::new()).unwrap();
+    let error = generate::discover(&project).unwrap_err();
 
     assert!(error.to_string().contains("Duplicate generated output"));
 }
@@ -281,7 +286,8 @@ fn excludes_generators() {
 
     let exclude = BTreeSet::from([PathBuf::from("excluded")]);
 
-    let generators = generate::discover(source, &exclude).unwrap();
+    let project = cmake::discover(source, &exclude, &Packages::new()).unwrap();
+    let generators = generate::discover(&project).unwrap();
 
     assert!(generators.commands.is_empty());
     assert!(generators.targets.is_empty());
@@ -355,7 +361,7 @@ fn recognizes_perfect_hash_script() {
 
 #[test]
 fn resolves_generated_sources() {
-    use meta::target::{Packages, Rule, Target};
+    use meta::target::{Rule, Target};
     use std::collections::BTreeSet;
 
     let mut library = Target::new(Rule::Library, "common_headers");
@@ -391,7 +397,7 @@ fn resolves_generated_sources() {
 
 #[test]
 fn preserves_unknown_generated_sources() {
-    use meta::target::{Packages, Rule, Target};
+    use meta::target::{Rule, Target};
     use std::collections::BTreeSet;
 
     let source = "${EXAMPLE_GENERATED_ROOT}/example/lib/Unknown.cpp";

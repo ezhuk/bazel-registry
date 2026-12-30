@@ -23,11 +23,96 @@ pub struct Command {
     pub args: Vec<String>,
 }
 
-pub(crate) fn files(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Vec<PathBuf>> {
-    find_files(source, exclude, |path| {
+pub struct Project<'a> {
+    pub(crate) source: &'a Path,
+    exclude: &'a BTreeSet<PathBuf>,
+    pub(crate) lists: Vec<CommandList>,
+    pub aliases: Vec<Target>,
+    test_mains: BTreeSet<PathBuf>,
+}
+
+pub(crate) struct CommandList {
+    pub directory: PathBuf,
+    pub commands: Vec<Command>,
+    pub generated: bool,
+}
+
+pub fn discover<'a>(
+    source: &'a Path,
+    exclude: &'a BTreeSet<PathBuf>,
+    buck: &Packages,
+) -> Result<Project<'a>> {
+    let find_main = !buck.is_empty()
+        && !buck
+            .values()
+            .flatten()
+            .any(|target| target.rule == Rule::Library && target.name == "test_main");
+    let files = find_files(source, exclude, |path| {
         path.file_name()
             .is_some_and(|name| name == "CMakeLists.txt")
-    })
+            || is_alias_file(path)
+            || (find_main && path.extension().is_some_and(|ext| ext == "cmake"))
+    })?;
+
+    let mut project = Project {
+        source,
+        exclude,
+        lists: Vec::new(),
+        aliases: Vec::new(),
+        test_mains: BTreeSet::new(),
+    };
+
+    for file in files {
+        let contents = fs::read_to_string(&file)
+            .with_context(|| format!("Failed to read {}", file.display()))?;
+        let parse =
+            || commands(&contents).with_context(|| format!("Failed to parse {}", file.display()));
+
+        if file.ends_with("CMakeLists.txt") {
+            let generated = contents.contains("_GENERATED_ROOT}");
+            let commands = if buck.is_empty() || generated {
+                parse()?
+            } else {
+                buck_configuration_commands(&contents).collect()
+            };
+            if !commands.is_empty() {
+                let directory = file
+                    .strip_prefix(source)?
+                    .parent()
+                    .context("Invalid CMakeLists.txt path")?;
+                project.lists.push(CommandList {
+                    directory: directory.to_owned(),
+                    commands,
+                    generated,
+                });
+            }
+            continue;
+        }
+
+        let aliases = is_alias_file(&file);
+        let main = find_main && contents.contains("TestMain.cpp");
+        if aliases || main {
+            let parsed = parse()?;
+            if aliases {
+                project.aliases.extend(compatibility_aliases(&parsed)?);
+            }
+            if main {
+                project.test_mains.extend(
+                    test_main_source(&parsed)
+                        .into_iter()
+                        .filter(|path| source.join(path).is_file()),
+                );
+            }
+        }
+    }
+
+    Ok(project)
+}
+
+fn is_alias_file(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.ends_with("CompatAliases.cmake"))
 }
 
 fn test_library_aliases(packages: &Packages) -> overlay::Labels {
@@ -387,22 +472,19 @@ fn shared_headers(
     Ok(())
 }
 
-pub fn headers(source: &Path, config: &Config) -> Result<Vec<Header>> {
-    let files = files(source, &config.exclude)?;
-
+pub fn headers(project: &Project<'_>, config: &Config) -> Result<Vec<Header>> {
     let mut headers = Vec::new();
     let mut known = BTreeSet::new();
 
-    for file in files {
-        let directory = file
-            .strip_prefix(source)?
-            .parent()
-            .context("Invalid CMakeLists.txt path")?;
-
-        let contents = fs::read_to_string(&file)
-            .with_context(|| format!("Failed to read {}", file.display()))?;
-
-        for (template, output) in configure_files(&contents) {
+    for list in &project.lists {
+        let directory = list.directory.as_path();
+        for command in &list.commands {
+            if command.name != "configure_file" {
+                continue;
+            }
+            let [template, output, ..] = command.args.as_slice() else {
+                continue;
+            };
             if !matches!(
                 Path::new(output).extension().and_then(|ext| ext.to_str()),
                 Some("h" | "hh" | "hpp" | "hxx")
@@ -427,7 +509,7 @@ pub fn headers(source: &Path, config: &Config) -> Result<Vec<Header>> {
                 continue;
             };
 
-            let path = source.join(&template);
+            let path = project.source.join(&template);
 
             let contents = fs::read_to_string(&path)
                 .with_context(|| format!("Failed to read {}", path.display()))?;
@@ -470,7 +552,7 @@ pub fn headers(source: &Path, config: &Config) -> Result<Vec<Header>> {
     Ok(headers)
 }
 
-fn configure_files(contents: &str) -> impl Iterator<Item = (&str, &str)> {
+fn buck_configuration_commands(contents: &str) -> impl Iterator<Item = Command> + '_ {
     contents.split("configure_file").skip(1).filter_map(|call| {
         let call = call.trim_start().strip_prefix('(')?;
         let (args, _) = call.split_once(')')?;
@@ -480,7 +562,10 @@ fn configure_files(contents: &str) -> impl Iterator<Item = (&str, &str)> {
         let template = args.next()?.trim_matches('"');
         let output = args.next()?.trim_matches('"');
 
-        Some((template, output))
+        Some(Command {
+            name: "configure_file".to_owned(),
+            args: vec![template.to_owned(), output.to_owned()],
+        })
     })
 }
 
@@ -897,56 +982,39 @@ fn test_main_source(commands: &[Command]) -> BTreeSet<PathBuf> {
     sources
 }
 
-pub fn compatibility_aliases(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Vec<Target>> {
-    let files = find_files(source, exclude, |path| {
-        path.file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(|name| name.ends_with("CompatAliases.cmake"))
-    })?;
-
+fn compatibility_aliases(commands: &[Command]) -> Result<Vec<Target>> {
     let mut targets = Vec::new();
 
-    for file in files {
-        let contents = fs::read_to_string(&file)
-            .with_context(|| format!("Failed to read {}", file.display()))?;
-
-        let commands =
-            commands(&contents).with_context(|| format!("Failed to parse {}", file.display()))?;
-
-        for command in commands {
-            if !command.name.ends_with("_compat_alias") {
-                continue;
-            }
-
-            let (name, deps) = command
-                .args
-                .split_first()
-                .context("Missing CMake compatibility alias name")?;
-
-            anyhow::ensure!(
-                !deps.is_empty(),
-                "Missing dependencies for CMake compatibility alias: {name}"
-            );
-
-            let mut target = Target::new(Rule::Library, name);
-
-            target.deps.extend_from_slice(deps);
-
-            targets.push(target);
+    for command in commands {
+        if !command.name.ends_with("_compat_alias") {
+            continue;
         }
+
+        let (name, deps) = command
+            .args
+            .split_first()
+            .context("Missing CMake compatibility alias name")?;
+
+        anyhow::ensure!(
+            !deps.is_empty(),
+            "Missing dependencies for CMake compatibility alias: {name}"
+        );
+
+        let mut target = Target::new(Rule::Library, name);
+
+        target.deps.extend_from_slice(deps);
+
+        targets.push(target);
     }
 
     Ok(targets)
 }
 
 pub fn apply_compatibility_aliases(
-    source: &Path,
+    aliases: Vec<Target>,
     module: &str,
     packages: &mut Packages,
-    exclude: &BTreeSet<PathBuf>,
 ) -> Result<()> {
-    let aliases = compatibility_aliases(source, exclude)?;
-
     if aliases.is_empty() {
         return Ok(());
     }
@@ -1028,44 +1096,15 @@ pub fn apply_compatibility_aliases(
 }
 
 pub fn discover_test_main(
+    project: &Project<'_>,
     sources: &mut include::Sources<'_>,
     packages: &mut Packages,
     indexes: &overlay::Indexes<'_>,
 ) -> Result<()> {
-    let source = sources.root;
-    if packages
-        .values()
-        .flatten()
-        .any(|target| target.rule == Rule::Library && target.name == "test_main")
-    {
+    let mut candidates = project.test_mains.iter();
+    let (Some(path), None) = (candidates.next(), candidates.next()) else {
         return Ok(());
-    }
-
-    let files = find_files(source, &indexes.config.exclude, |path| {
-        path.extension().is_some_and(|ext| ext == "cmake")
-    })?;
-
-    let mut candidates = BTreeSet::new();
-
-    for file in files {
-        let contents = fs::read_to_string(&file)?;
-
-        if !contents.contains("TestMain.cpp") {
-            continue;
-        }
-
-        for path in test_main_source(&commands(&contents)?) {
-            if source.join(&path).is_file() {
-                candidates.insert(path);
-            }
-        }
-    }
-
-    if candidates.len() != 1 {
-        return Ok(());
-    }
-
-    let path = candidates.first().context("Missing test main source")?;
+    };
 
     let directory = path.parent().context("Invalid test main path")?;
 
@@ -1149,7 +1188,7 @@ fn resolve_deferred_dependencies(
     packages: &mut Packages,
     prefixes: &BTreeSet<String>,
     dependencies: &BTreeMap<String, BTreeSet<String>>,
-    aliases: &BTreeSet<String>,
+    aliases: &BTreeSet<&str>,
 ) {
     if prefixes.is_empty() {
         return;
@@ -1165,7 +1204,7 @@ fn resolve_deferred_dependencies(
         target.deps.retain(|dep| {
             if deferred.contains(dep)
                 && prefixes.iter().any(|prefix| dep.starts_with(prefix))
-                && !aliases.contains(dep)
+                && !aliases.contains(dep.as_str())
             {
                 skipped.insert(dep.clone());
                 return false;
@@ -1182,10 +1221,11 @@ fn resolve_deferred_dependencies(
 
 pub fn packages(
     sources: &mut include::Sources<'_>,
-    exclude: &BTreeSet<PathBuf>,
+    project: &Project<'_>,
     headers: &[Header],
 ) -> Result<Packages> {
-    let source = sources.root;
+    let source = project.source;
+    let exclude = project.exclude;
     let mut packages = Packages::new();
     let mut exclusions = BTreeSet::new();
     let mut excluded_libraries = BTreeSet::new();
@@ -1193,39 +1233,32 @@ pub fn packages(
     let mut deferred_prefixes = BTreeSet::new();
     let mut deferred = BTreeMap::new();
 
-    for file in files(source, exclude)? {
-        let directory = file
-            .strip_prefix(source)?
-            .parent()
-            .context("Invalid CMakeLists.txt path")?;
-
+    for list in &project.lists {
+        let directory = list.directory.as_path();
         let package = directory.to_str().context("Invalid package name")?;
+        let commands = list.commands.as_slice();
 
-        let contents = fs::read_to_string(&file)
-            .with_context(|| format!("Failed to read {}", file.display()))?;
+        exclusions.extend(header_exclusions(commands));
+        excluded_libraries.extend(monolithic_exclusions(commands));
 
-        let commands =
-            commands(&contents).with_context(|| format!("Failed to parse {}", file.display()))?;
+        deferred_dependencies(commands, &mut deferred_prefixes, &mut deferred);
 
-        exclusions.extend(header_exclusions(&commands));
-        excluded_libraries.extend(monolithic_exclusions(&commands));
-
-        deferred_dependencies(&commands, &mut deferred_prefixes, &mut deferred);
-
-        if let Some(name) = monolithic_library(&commands) {
-            let dependencies = link_dependencies(&commands, &name);
+        if let Some(name) = monolithic_library(commands) {
+            let dependencies = link_dependencies(commands, &name);
 
             aggregates.push((package.to_owned(), name, dependencies));
         }
 
-        let mut targets = targets(&commands)
-            .with_context(|| format!("Failed to extract targets from {}", file.display()))?;
+        let mut targets = targets(commands).with_context(|| {
+            let file = source.join(directory).join("CMakeLists.txt");
+            format!("Failed to extract targets from {}", file.display())
+        })?;
 
-        targets.extend(configuration_libraries(&commands, directory, headers));
+        targets.extend(configuration_libraries(commands, directory, headers));
 
-        for target in ordinary_libraries(&commands)
+        for target in ordinary_libraries(commands)
             .into_iter()
-            .chain(interface_libraries(&commands))
+            .chain(interface_libraries(commands))
         {
             if targets.iter().any(|existing| existing.name == target.name) {
                 continue;
@@ -1235,7 +1268,7 @@ pub fn packages(
             targets.push(target);
         }
 
-        for mut test in tests(&commands)? {
+        for mut test in tests(commands)? {
             if test.srcs.iter().any(|file| {
                 let path = directory.join(file);
                 exclude.iter().any(|excluded| path.starts_with(excluded))
@@ -1264,9 +1297,10 @@ pub fn packages(
 
     resolve_dependencies(&mut packages)?;
     if !deferred_prefixes.is_empty() {
-        let aliases = compatibility_aliases(source, exclude)?
-            .into_iter()
-            .map(|target| target.name)
+        let aliases = project
+            .aliases
+            .iter()
+            .map(|target| target.name.as_str())
             .collect::<BTreeSet<_>>();
 
         resolve_deferred_dependencies(&mut packages, &deferred_prefixes, &deferred, &aliases);
@@ -1340,7 +1374,13 @@ pub fn external_dependencies(
                 match indexes.get(&module)? {
                     Some(index) => {
                         if target.rule == Rule::Test && scanned.insert(module.clone()) {
-                            deps.extend(include::dependencies(sources, directory, target, &[], index)?);
+                            deps.extend(include::dependencies(
+                                sources,
+                                directory,
+                                target,
+                                &[],
+                                index,
+                            )?);
 
                             if !index.filegroups.is_empty() {
                                 include::resources(sources, directory, target, index)?;

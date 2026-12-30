@@ -93,7 +93,10 @@ fn sample_main(text: &str) -> bool {
         && !text.contains("InitGoogleTest")
 }
 
-pub(crate) fn remove_sample_mains(sources: &mut Sources<'_>, packages: &mut Packages) -> Result<()> {
+pub(crate) fn remove_sample_mains(
+    sources: &mut Sources<'_>,
+    packages: &mut Packages,
+) -> Result<()> {
     for (package, targets) in packages {
         for test in targets.iter_mut().filter(|t| t.rule == Rule::Test) {
             if !test.deps.iter().any(|d| {
