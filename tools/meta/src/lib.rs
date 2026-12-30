@@ -19,10 +19,20 @@ use archive::Archive;
 use cli::Args;
 use config::Config;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 use target::Rule;
 
 pub fn run(args: Args) -> Result<()> {
+    let release = Path::new(&args.release);
+    anyhow::ensure!(
+        matches!(release.components().next(), Some(Component::Normal(name)) if name == release.as_os_str()),
+        "Release must be a single directory name"
+    );
+    anyhow::ensure!(
+        !args.output.join(&args.module).is_symlink(),
+        "Refusing symlinked module directory"
+    );
+
     let config = Config::load(&args.module, args.config.as_deref())?;
     let directory = tempfile::tempdir()?;
     let archive = Archive::download(config.source.url(&args.release), directory.path())?;
@@ -277,7 +287,7 @@ pub fn run(args: Args) -> Result<()> {
 
     let output = args.output.join(&args.module).join(&args.release);
 
-    let mut registry = Registry::new(output.clone());
+    let mut registry = Registry::new(output.clone())?;
 
     registry.module(&bazel::module(&args.module, &args.release, &config))?;
 

@@ -968,6 +968,7 @@ dependencies = [
  "base64",
  "clap",
  "flate2",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",
