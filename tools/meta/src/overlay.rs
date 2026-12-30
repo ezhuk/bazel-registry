@@ -54,7 +54,6 @@ impl<'a> Indexes<'a> {
             .join(self.config.dependencies[module].version())
             .join("overlay");
 
-        // Cache missing overlays too. A parse error must propagate to the caller.
         let parsed = path.is_dir().then(|| index(&path, module)).transpose()?;
         Ok(cell.get_or_init(|| parsed).as_ref())
     }

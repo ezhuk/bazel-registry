@@ -1028,10 +1028,11 @@ pub fn apply_compatibility_aliases(
 }
 
 pub fn discover_test_main(
-    source: &Path,
+    sources: &mut include::Sources<'_>,
     packages: &mut Packages,
     indexes: &overlay::Indexes<'_>,
 ) -> Result<()> {
+    let source = sources.root;
     if packages
         .values()
         .flatten()
@@ -1091,7 +1092,8 @@ pub fn discover_test_main(
 
     for index in indexes.all()?.into_values() {
         deps.extend(include::dependencies(
-            &source.join(directory),
+            sources,
+            directory,
             &target,
             &[],
             index,
@@ -1179,10 +1181,11 @@ fn resolve_deferred_dependencies(
 }
 
 pub fn packages(
-    source: &Path,
+    sources: &mut include::Sources<'_>,
     exclude: &BTreeSet<PathBuf>,
     headers: &[Header],
 ) -> Result<Packages> {
+    let source = sources.root;
     let mut packages = Packages::new();
     let mut exclusions = BTreeSet::new();
     let mut excluded_libraries = BTreeSet::new();
@@ -1240,7 +1243,7 @@ pub fn packages(
                 continue;
             }
 
-            test.headers = include::test_headers(source, directory, &test)?;
+            test.headers = include::test_headers(sources, directory, &test)?;
             targets.push(test);
         }
 
@@ -1272,7 +1275,7 @@ pub fn packages(
     shared_headers(source, exclude, &exclusions, &mut packages)?;
     source_dependencies(&mut packages);
 
-    include::local_dependencies(source, &mut packages)?;
+    include::local_dependencies(sources, &mut packages)?;
 
     Ok(packages)
 }
@@ -1280,12 +1283,12 @@ pub fn packages(
 pub fn external_dependencies(
     packages: &mut Packages,
     indexes: &overlay::Indexes<'_>,
-    source: &Path,
+    sources: &mut include::Sources<'_>,
 ) -> Result<()> {
     let config = indexes.config;
 
     for (package, targets) in packages {
-        let directory = source.join(package);
+        let directory = Path::new(package);
 
         let headers = targets
             .iter()
@@ -1337,10 +1340,10 @@ pub fn external_dependencies(
                 match indexes.get(&module)? {
                     Some(index) => {
                         if target.rule == Rule::Test && scanned.insert(module.clone()) {
-                            deps.extend(include::dependencies(&directory, target, &[], index)?);
+                            deps.extend(include::dependencies(sources, directory, target, &[], index)?);
 
                             if !index.filegroups.is_empty() {
-                                include::resources(&directory, target, index)?;
+                                include::resources(sources, directory, target, index)?;
                             }
                         }
 
@@ -1356,7 +1359,7 @@ pub fn external_dependencies(
 
                         if module == name {
                             let resolved =
-                                include::dependencies(&directory, target, &headers, index)?;
+                                include::dependencies(sources, directory, target, &headers, index)?;
 
                             if !resolved.is_empty() {
                                 deps.extend(resolved);

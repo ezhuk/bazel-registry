@@ -108,7 +108,6 @@ impl Registry {
             Err(err) => return Err(err.into()),
         };
 
-        // On exchange the old release moves into staging for TempDir to clean up.
         renameat_with(CWD, &staged, CWD, &self.root, flags)
             .with_context(|| format!("Failed to publish {}", self.root.display()))
     }
@@ -164,7 +163,6 @@ impl Registry {
                 continue;
             }
 
-            // No further writes to staged files after linking existing content.
             std::fs::create_dir_all(dest.parent().context("Missing file parent")?)?;
             std::fs::hard_link(entry.path(), &dest)?;
         }

@@ -10,7 +10,6 @@ pub mod include;
 pub mod overlay;
 pub mod registry;
 pub mod target;
-mod test_inputs;
 pub mod translate;
 
 use crate::registry::Registry;
@@ -45,16 +44,17 @@ pub fn run(args: Args) -> Result<()> {
     let registry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../modules");
 
     let indexes = overlay::Indexes::new(&registry, &config);
+    let mut sources = include::Sources::new(&archive.source);
     let use_cmake = packages.is_empty();
     if use_cmake {
-        packages = cmake::packages(&archive.source, &config.exclude, &headers)?;
+        packages = cmake::packages(&mut sources, &config.exclude, &headers)?;
 
-        test_inputs::remove_sample_mains(&archive.source, &mut packages)?;
-        cmake::external_dependencies(&mut packages, &indexes, &archive.source)?;
+        include::remove_sample_mains(&mut sources, &mut packages)?;
+        cmake::external_dependencies(&mut packages, &indexes, &mut sources)?;
 
-        include::external_dependencies(&archive.source, &mut packages, &indexes)?;
+        include::external_dependencies(&mut sources, &mut packages, &indexes)?;
     } else {
-        cmake::discover_test_main(&archive.source, &mut packages, &indexes)?;
+        cmake::discover_test_main(&mut sources, &mut packages, &indexes)?;
     }
 
     anyhow::ensure!(!packages.is_empty(), "No supported targets found");
@@ -70,7 +70,7 @@ pub fn run(args: Args) -> Result<()> {
 
     let generated_outputs = generators.supported_outputs();
 
-    include::generated_implementations(&archive.source, &mut packages, &generated_outputs)?;
+    include::generated_implementations(&mut sources, &mut packages, &generated_outputs)?;
     generate::resolve_sources(&mut packages, &generated_outputs)?;
 
     let resolved_targets = generators.resolved_targets();
@@ -141,7 +141,7 @@ pub fn run(args: Args) -> Result<()> {
     }
 
     if use_cmake {
-        test_inputs::resources(&archive.source, &mut packages, &mut builds)?;
+        bazel::test_resources(&mut sources, &mut packages, &mut builds)?;
     }
     bazel::targets(&mut builds, &packages)?;
 
