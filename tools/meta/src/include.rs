@@ -1,19 +1,13 @@
-use crate::config::Config;
 use crate::generate::{self, Generators};
-use crate::overlay;
-use crate::overlay::{Index, Labels};
+use crate::overlay::{Index, Indexes, Labels};
 use crate::target::{Packages, Rule, Target};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-fn external_header(
-    header: &str,
-    config: &Config,
-    registry: &Path,
-    indexes: &mut BTreeMap<String, Option<Index>>,
-) -> Result<Option<String>> {
+fn external_header(header: &str, indexes: &Indexes<'_>) -> Result<Option<String>> {
+    let config = indexes.config;
     if let Some(label) = config.dependencies.iter().find_map(|(module, dependency)| {
         dependency
             .target(header)
@@ -26,26 +20,7 @@ fn external_header(
         return Ok(None);
     };
 
-    let Some(dependency) = config.dependencies.get(module) else {
-        return Ok(None);
-    };
-
-    if !indexes.contains_key(module) {
-        let path = registry
-            .join(module)
-            .join(dependency.version())
-            .join("overlay");
-
-        let index = if path.is_dir() {
-            Some(overlay::index(&path, module)?)
-        } else {
-            None
-        };
-
-        indexes.insert(module.to_owned(), index);
-    }
-
-    if let Some(index) = &indexes[module]
+    if let Some(index) = indexes.get(module)?
         && let Some(labels) = index.headers.get(header)
     {
         anyhow::ensure!(
@@ -63,8 +38,7 @@ pub fn generator_dependencies(
     source: &Path,
     packages: &mut Packages,
     generators: &Generators,
-    config: &Config,
-    registry: &Path,
+    indexes: &Indexes<'_>,
 ) -> Result<()> {
     let templates = generators.template_includes(source)?;
 
@@ -74,7 +48,6 @@ pub fn generator_dependencies(
 
     let headers = local_headers(packages);
     let graph = dependency_graph(packages);
-    let mut indexes = BTreeMap::new();
 
     for (package, targets) in packages {
         for target in targets {
@@ -118,7 +91,7 @@ pub fn generator_dependencies(
                     continue;
                 }
 
-                if let Some(label) = external_header(&header, config, registry, &mut indexes)?
+                if let Some(label) = external_header(&header, indexes)?
                     && !target.deps.contains(&label)
                 {
                     dependencies.insert(label);
@@ -183,8 +156,6 @@ pub fn local_headers(packages: &Packages) -> Labels {
     headers
 }
 
-// A dedicated test package can consume shared headers without linking the
-// library that normally supplies their transitive dependencies.
 fn is_test_package(package: &str, target: &Target) -> bool {
     target.rule == Rule::Test && matches!(package.rsplit('/').next(), Some("test" | "tests"))
 }
@@ -281,6 +252,13 @@ fn dependency_graph(packages: &Packages) -> Labels {
 }
 
 fn reachable_dependencies<'a>(graph: &'a Labels, label: &'a str) -> BTreeSet<&'a str> {
+    reachable_with(label, |key| graph.get(key))
+}
+
+fn reachable_with<'a>(
+    label: &'a str,
+    lookup: impl Fn(&str) -> Option<&'a BTreeSet<String>>,
+) -> BTreeSet<&'a str> {
     let mut pending = vec![label];
     let mut visited = BTreeSet::new();
 
@@ -289,7 +267,7 @@ fn reachable_dependencies<'a>(graph: &'a Labels, label: &'a str) -> BTreeSet<&'a
             continue;
         }
 
-        if let Some(dependencies) = graph.get(current) {
+        if let Some(dependencies) = lookup(current) {
             pending.extend(dependencies.iter().map(String::as_str));
         }
     }
@@ -507,13 +485,9 @@ pub fn resources(directory: &Path, target: &mut Target, index: &Index) -> Result
 
 // Include prefixes need not match repository names. Search the preloaded
 // overlays only after explicit mappings and module-based lookup miss.
-fn indexed_header(
-    header: &str,
-    indexes: &BTreeMap<String, Option<Index>>,
-) -> Result<Option<String>> {
+fn indexed_header(header: &str, indexes: &BTreeMap<&str, &Index>) -> Result<Option<String>> {
     let labels = indexes
         .values()
-        .flatten()
         .filter_map(|index| index.headers.get(header))
         .flatten()
         .collect::<BTreeSet<_>>();
@@ -529,32 +503,12 @@ fn indexed_header(
 pub fn external_dependencies(
     source: &Path,
     packages: &mut Packages,
-    config: &Config,
-    registry: &Path,
+    indexes: &Indexes<'_>,
 ) -> Result<()> {
     let headers = local_headers(packages);
-    let mut graph = dependency_graph(packages);
-    let mut indexes = BTreeMap::new();
+    let graph = dependency_graph(packages);
+    let overlays = indexes.all()?;
     let mut cache = BTreeMap::new();
-
-    for (module, dependency) in &config.dependencies {
-        let path = registry
-            .join(module)
-            .join(dependency.version())
-            .join("overlay");
-
-        let index = if path.is_dir() {
-            let index = overlay::index(&path, module)?;
-
-            graph.extend(index.dependencies.clone());
-
-            Some(index)
-        } else {
-            None
-        };
-
-        indexes.insert(module.clone(), index);
-    }
 
     for (package, targets) in packages {
         for target in targets {
@@ -566,7 +520,12 @@ pub fn external_dependencies(
             }
 
             let label = format!("//{package}:{}", target.name);
-            let reachable = reachable_dependencies(&graph, &label);
+            let reachable = reachable_with(&label, |key| {
+                if let Some((module, _)) = key.strip_prefix('@').and_then(|s| s.split_once("//")) {
+                    return overlays.get(module)?.dependencies.get(key);
+                }
+                graph.get(key)
+            });
 
             let found = reachable_includes(source, package, target, &headers, &mut cache)?;
 
@@ -577,10 +536,10 @@ pub fn external_dependencies(
                     continue;
                 }
 
-                let mut provider = external_header(&header, config, registry, &mut indexes)?;
+                let mut provider = external_header(&header, indexes)?;
 
                 if provider.is_none() && is_test_package(package, target) {
-                    provider = indexed_header(&header, &indexes)?;
+                    provider = indexed_header(&header, &overlays)?;
                 }
 
                 if is_test_package(package, target)
@@ -590,12 +549,13 @@ pub fn external_dependencies(
                         .strip_prefix('@')
                         .and_then(|s| s.split_once("//"))
                         .map(|p| p.0)
-                    && let Some(Some(index)) = indexes.get(module)
+                    && let Some(index) = overlays.get(module)
                     && let Some(stem) = header.strip_suffix(".h")
                     && let Some(candidates) = index.implementations.get(stem)
                     && candidates.len() == 1
                     && let Some(implementation) = candidates.first()
-                    && graph
+                    && index
+                        .dependencies
                         .get(implementation)
                         .is_some_and(|deps| deps.contains(owner))
                 {

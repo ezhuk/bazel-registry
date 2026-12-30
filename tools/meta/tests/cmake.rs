@@ -1,5 +1,6 @@
 use meta::cmake;
 use meta::config::Config;
+use meta::overlay::Indexes;
 use meta::target::{Packages, Rule, Target};
 use std::collections::BTreeSet;
 use std::fs;
@@ -499,7 +500,7 @@ fn resolves_external_dependencies() {
 
     let mut packages = cmake::packages(&source, &config.exclude, &[]).unwrap();
 
-    cmake::external_dependencies(&mut packages, &config, root, &source).unwrap();
+    cmake::external_dependencies(&mut packages, &Indexes::new(root, &config), &source).unwrap();
 
     assert_eq!(
         packages["client"][0].deps,
@@ -572,7 +573,7 @@ fn resolves_third_party_dependencies() {
 
     let mut packages = cmake::packages(root, &config.exclude, &[]).unwrap();
 
-    cmake::external_dependencies(&mut packages, &config, root, root).unwrap();
+    cmake::external_dependencies(&mut packages, &Indexes::new(root, &config), root).unwrap();
 
     assert_eq!(
         packages["client"][0].deps,
@@ -749,7 +750,7 @@ cc_library(
 
     let mut packages = cmake::packages(&source, &config.exclude, &[]).unwrap();
 
-    cmake::external_dependencies(&mut packages, &config, root, &source).unwrap();
+    cmake::external_dependencies(&mut packages, &Indexes::new(root, &config), &source).unwrap();
 
     assert_eq!(packages["client"][0].deps, ["@example//example/io:socket"]);
 }
@@ -964,7 +965,7 @@ fn resolves_cmake_variables() {
 
     let mut packages = cmake::packages(root, &config.exclude, &[]).unwrap();
 
-    cmake::external_dependencies(&mut packages, &config, root, root).unwrap();
+    cmake::external_dependencies(&mut packages, &Indexes::new(root, &config), root).unwrap();
 
     assert_eq!(
         packages[""][0].deps,
@@ -1041,7 +1042,7 @@ cc_library(
 
     let mut packages = cmake::packages(&source, &config.exclude, &[]).unwrap();
 
-    cmake::external_dependencies(&mut packages, &config, root, &source).unwrap();
+    cmake::external_dependencies(&mut packages, &Indexes::new(root, &config), &source).unwrap();
 
     let target = &packages["client"][0];
 
@@ -1113,7 +1114,7 @@ cc_library(
         vec![Target::new(Rule::Test, "example_test")],
     );
 
-    cmake::discover_test_main(&source, &mut packages, &config, root).unwrap();
+    cmake::discover_test_main(&source, &mut packages, &Indexes::new(root, &config)).unwrap();
 
     let targets = &packages["example/test"];
 
@@ -1162,7 +1163,7 @@ endfunction()
         vec![Target::new(Rule::Test, "example_test")],
     );
 
-    cmake::discover_test_main(root, &mut packages, &config(), root).unwrap();
+    cmake::discover_test_main(root, &mut packages, &Indexes::new(root, &config())).unwrap();
 
     assert_eq!(packages["example/test"].len(), 1);
 
@@ -2022,4 +2023,56 @@ fn preserves_ambiguous_test_library_alias() {
     let test = &packages["example/server/test"][0];
 
     assert!(test.deps.iter().any(|dep| dep == "exampleserver"));
+}
+
+#[test]
+fn reuses_dependency_index_across_passes() -> anyhow::Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    let overlay = root.join("example/1/overlay/example");
+    let source = root.join("source");
+    fs::create_dir_all(&overlay)?;
+    fs::create_dir_all(source.join("client"))?;
+    let build = overlay.join("BUILD.bazel");
+    fs::write(
+        &build,
+        r#"
+cc_library(name = "socket", hdrs = ["Socket.h"], deps = [":base"])
+cc_library(name = "base", hdrs = ["Base.h"])
+cc_library(name = "extra", hdrs = ["Extra.h"])
+"#,
+    )?;
+    fs::write(
+        source.join("client/Client.cpp"),
+        "#include <example/Base.h>\n#include <example/Extra.h>\n",
+    )?;
+    let mut config = config();
+    config.dependencies.insert(
+        "example".to_owned(),
+        meta::config::Dependency::Version("1".to_owned()),
+    );
+    let indexes = Indexes::new(root, &config);
+    let mut target = Target::new(Rule::Library, "client");
+    target.srcs.push("Client.cpp".to_owned());
+    target.deps.push("example::example_socket".to_owned());
+    let mut packages = Packages::new();
+    packages.insert("client".to_owned(), vec![target]);
+
+    cmake::external_dependencies(&mut packages, &indexes, &source)?;
+    assert_eq!(packages["client"][0].deps, ["@example//example:socket"]);
+
+    // The second pass must use the same overlay, including its transitive edges.
+    fs::write(&build, "cc_library(")?;
+    meta::include::external_dependencies(&source, &mut packages, &indexes)?;
+    assert_eq!(
+        packages["client"][0].deps,
+        ["@example//example:socket", "@example//example:extra"]
+    );
+
+    let fresh = Indexes::new(root, &config);
+    assert!(fresh.get("example").is_err());
+    fs::write(&build, r#"cc_library(name = "updated")"#)?;
+    let updated = fresh.get("example")?.unwrap();
+    assert!(updated.targets.contains_key("example_updated"));
+    Ok(())
 }

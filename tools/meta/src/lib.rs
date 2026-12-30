@@ -44,16 +44,17 @@ pub fn run(args: Args) -> Result<()> {
 
     let registry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../modules");
 
+    let indexes = overlay::Indexes::new(&registry, &config);
     let use_cmake = packages.is_empty();
     if use_cmake {
         packages = cmake::packages(&archive.source, &config.exclude, &headers)?;
 
         test_inputs::remove_sample_mains(&archive.source, &mut packages)?;
-        cmake::external_dependencies(&mut packages, &config, &registry, &archive.source)?;
+        cmake::external_dependencies(&mut packages, &indexes, &archive.source)?;
 
-        include::external_dependencies(&archive.source, &mut packages, &config, &registry)?;
+        include::external_dependencies(&archive.source, &mut packages, &indexes)?;
     } else {
-        cmake::discover_test_main(&archive.source, &mut packages, &config, &registry)?;
+        cmake::discover_test_main(&archive.source, &mut packages, &indexes)?;
     }
 
     anyhow::ensure!(!packages.is_empty(), "No supported targets found");
@@ -65,13 +66,7 @@ pub fn run(args: Args) -> Result<()> {
         &config.exclude,
     )?;
 
-    include::generator_dependencies(
-        &archive.source,
-        &mut packages,
-        &generators,
-        &config,
-        &registry,
-    )?;
+    include::generator_dependencies(&archive.source, &mut packages, &generators, &indexes)?;
 
     let generated_outputs = generators.supported_outputs();
 

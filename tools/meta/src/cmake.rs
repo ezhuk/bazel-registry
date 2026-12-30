@@ -1030,8 +1030,7 @@ pub fn apply_compatibility_aliases(
 pub fn discover_test_main(
     source: &Path,
     packages: &mut Packages,
-    config: &Config,
-    registry: &Path,
+    indexes: &overlay::Indexes<'_>,
 ) -> Result<()> {
     if packages
         .values()
@@ -1041,7 +1040,7 @@ pub fn discover_test_main(
         return Ok(());
     }
 
-    let files = find_files(source, &config.exclude, |path| {
+    let files = find_files(source, &indexes.config.exclude, |path| {
         path.extension().is_some_and(|ext| ext == "cmake")
     })?;
 
@@ -1090,23 +1089,12 @@ pub fn discover_test_main(
 
     let mut deps = BTreeSet::new();
 
-    for (module, dependency) in &config.dependencies {
-        let path = registry
-            .join(module)
-            .join(dependency.version())
-            .join("overlay");
-
-        if !path.is_dir() {
-            continue;
-        }
-
-        let index = overlay::index(&path, module)?;
-
+    for index in indexes.all()?.into_values() {
         deps.extend(include::dependencies(
             &source.join(directory),
             &target,
             &[],
-            &index,
+            index,
         )?);
     }
 
@@ -1291,11 +1279,10 @@ pub fn packages(
 
 pub fn external_dependencies(
     packages: &mut Packages,
-    config: &Config,
-    registry: &Path,
+    indexes: &overlay::Indexes<'_>,
     source: &Path,
 ) -> Result<()> {
-    let mut indexes = BTreeMap::new();
+    let config = indexes.config;
 
     for (package, targets) in packages {
         let directory = source.join(package);
@@ -1347,22 +1334,7 @@ pub fn external_dependencies(
                     continue;
                 }
 
-                if !indexes.contains_key(&module) {
-                    let path = registry
-                        .join(&module)
-                        .join(dependency.version())
-                        .join("overlay");
-
-                    let index = if path.is_dir() {
-                        Some(overlay::index(&path, &module)?)
-                    } else {
-                        None
-                    };
-
-                    indexes.insert(module.clone(), index);
-                }
-
-                match &indexes[&module] {
+                match indexes.get(&module)? {
                     Some(index) => {
                         if target.rule == Rule::Test && scanned.insert(module.clone()) {
                             deps.extend(include::dependencies(&directory, target, &[], index)?);
