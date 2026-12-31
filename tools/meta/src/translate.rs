@@ -157,3 +157,25 @@ pub fn apply_test_main(target: &mut Target, default: Option<&str>, config: &Conf
         target.deps.push(main.to_owned());
     }
 }
+
+pub(crate) fn packages(
+    packages: &mut Packages,
+    config: &Config,
+    resolved_targets: &BTreeSet<String>,
+) -> Option<String> {
+    let local_packages = packages.keys().cloned().collect::<BTreeSet<_>>();
+    let test_main = test_main(packages);
+
+    for (package, targets) in packages {
+        for target in targets {
+            target
+                .deps
+                .retain(|dependency| !resolved_targets.contains(dependency));
+
+            apply_test_main(target, test_main.as_deref(), config);
+            dependencies(package, target, config, &local_packages);
+        }
+    }
+
+    test_main
+}

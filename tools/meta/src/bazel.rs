@@ -1,6 +1,6 @@
 use crate::cmake::Header;
 use crate::config::{Config, License};
-use crate::generate::{ConfiguredSource, Generator};
+use crate::generate::{ConfiguredSource, Generator, Generators};
 use crate::include::Sources;
 use crate::target::{self, Rule, Target};
 use anyhow::{Context, Result};
@@ -760,11 +760,53 @@ pub fn file(packages: &mut Packages, package: &Path, file: &str) -> Result<Strin
     Ok(format!("//{}:{relative}", directory.display()))
 }
 
-pub fn targets(builds: &mut Packages, packages: &target::Packages) -> Result<()> {
+pub(crate) fn render(
+    packages: &mut target::Packages,
+    license: &License,
+    headers: &[Header],
+    generators: &Generators,
+    test_sources: Option<&mut Sources<'_>>,
+) -> Result<Packages> {
+    let mut builds = Packages::new();
+
+    builds.entry(PathBuf::new()).or_default().license(license);
+
+    register_packages(&mut builds, packages);
+
+    for header in headers {
+        configure(&mut builds, header)?;
+    }
+
+    for generator in &generators.commands {
+        header_script(&mut builds, packages, generator)?;
+        perfect_hash_script(&mut builds, packages, generator)?;
+        trace_constants(&mut builds, generator)?;
+    }
+
+    for source in &generators.configured {
+        configured_source(&mut builds, packages, source)?;
+    }
+
+    if let Some(sources) = test_sources {
+        test_resources(sources, packages, &mut builds)?;
+    }
+    render_targets(&mut builds, packages)?;
+
+    Ok(builds)
+}
+
+fn register_packages(builds: &mut Packages, packages: &target::Packages) {
     for directory in packages.keys() {
         builds.entry(PathBuf::from(directory)).or_default();
     }
+}
 
+pub fn targets(builds: &mut Packages, packages: &target::Packages) -> Result<()> {
+    register_packages(builds, packages);
+    render_targets(builds, packages)
+}
+
+fn render_targets(builds: &mut Packages, packages: &target::Packages) -> Result<()> {
     for (directory, targets) in packages {
         let directory = Path::new(directory);
 
@@ -1022,7 +1064,7 @@ fn fixture_rule(package: &str, name: &str, files: &BTreeMap<String, String>) -> 
     ))
 }
 
-pub(crate) fn test_resources(
+fn test_resources(
     sources: &mut Sources<'_>,
     packages: &mut target::Packages,
     builds: &mut Packages,
