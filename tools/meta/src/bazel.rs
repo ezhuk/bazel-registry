@@ -1,10 +1,12 @@
 use crate::cmake::Header;
 use crate::config::{Config, License};
 use crate::generate::{ConfiguredSource, Generator};
+use crate::include::Sources;
 use crate::target::{self, Rule, Target};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
+use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 pub type Packages = BTreeMap<PathBuf, Package>;
@@ -16,7 +18,7 @@ pub struct Package {
     generated: BTreeMap<String, String>,
     license: Option<String>,
     rules: Vec<String>,
-    pub(crate) test_env: BTreeMap<String, BTreeMap<String, String>>,
+    test_env: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 impl Package {
@@ -941,4 +943,187 @@ fn resource_defines(dirs: &BTreeMap<String, String>) -> Result<String> {
     output.push_str("    ],\n");
 
     Ok(output)
+}
+
+fn safe_fixture_path(path: &str) -> bool {
+    !path.is_empty()
+        && path
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-/".contains(&b))
+        && Path::new(path)
+            .components()
+            .all(|c| matches!(c, Component::Normal(_)))
+}
+
+fn collect_files(
+    root: &Path,
+    dir: &Path,
+    files: &mut BTreeMap<String, String>,
+    package: &str,
+    name: &str,
+) -> Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        let ty = entry.file_type()?;
+        if ty.is_dir() {
+            collect_files(root, &path, files, package, name)?;
+        } else if ty.is_file()
+            && matches!(
+                path.extension().and_then(|ext| ext.to_str()),
+                Some("json" | "pem" | "key" | "crt" | "der")
+            )
+        {
+            let file = path
+                .strip_prefix(root)?
+                .to_str()
+                .context("Invalid fixture path")?;
+            anyhow::ensure!(safe_fixture_path(file), "Invalid fixture path: {file}");
+            files.insert(
+                format!("{package}/{file}"),
+                format!("{name}.fixtures/{file}"),
+            );
+        }
+    }
+    Ok(())
+}
+
+fn fixture_rule(package: &str, name: &str, files: &BTreeMap<String, String>) -> Result<String> {
+    anyhow::ensure!(
+        safe_fixture_path(name) && safe_fixture_path(package),
+        "Invalid fixture target"
+    );
+    let manifest = format!("{name}.resources.json");
+    let mut srcs = Vec::new();
+    let mut outs = vec![manifest.clone()];
+    let mut commands = Vec::new();
+    for (key, dest) in files {
+        let src = key
+            .strip_prefix(package)
+            .and_then(|s| s.strip_prefix('/'))
+            .context("Invalid fixture key")?;
+        srcs.push(src);
+        outs.push(dest.clone());
+        let parent = Path::new(dest)
+            .parent()
+            .context("Invalid fixture directory")?;
+        commands.push(format!(r#"mkdir -p "$(RULEDIR)/{}""#, parent.display()));
+        commands.push(format!(r#"cp "$(location {src})" "$(RULEDIR)/{dest}""#));
+    }
+    commands.push(format!(
+        r#"printf '%s' '{}' > "$(RULEDIR)/{manifest}""#,
+        serde_json::to_string(files)?
+    ));
+    Ok(format!(
+        "genrule(\n    name = \"{name}_fixtures\",\n    testonly = True,\n    srcs = {},\n    outs = {},\n    cmd = {},\n)",
+        serde_json::to_string(&srcs)?,
+        serde_json::to_string(&outs)?,
+        serde_json::to_string(&commands.join(" && "))?
+    ))
+}
+
+pub(crate) fn test_resources(
+    sources: &mut Sources<'_>,
+    packages: &mut target::Packages,
+    builds: &mut Packages,
+) -> Result<()> {
+    for (package, targets) in packages {
+        if !matches!(package.rsplit('/').next(), Some("test" | "tests")) {
+            continue;
+        }
+        let root = sources.root.join(package);
+        let prefix = format!("{package}/");
+        for test in targets.iter_mut().filter(|t| t.rule == Rule::Test) {
+            let mut files = BTreeMap::new();
+            for src in &test.srcs {
+                if !safe_fixture_path(src) || !src.ends_with(".cpp") {
+                    continue;
+                }
+                let path = Path::new(package).join(src);
+                if !sources.root.join(&path).is_file() {
+                    continue;
+                }
+                let inputs = sources.get(path)?;
+                for (var, file) in &inputs.env {
+                    if safe_fixture_path(file) && root.join(file).is_file() {
+                        if !test.data.contains(file) {
+                            test.data.push(file.clone());
+                        }
+                        builds
+                            .get_mut(Path::new(package))
+                            .unwrap()
+                            .test_env
+                            .entry(test.name.clone())
+                            .or_default()
+                            .insert(var.clone(), format!("$(rootpath {file})"));
+                    }
+                }
+                for literal in &inputs.resources {
+                    let Some(relative) = literal.strip_prefix(&prefix) else {
+                        continue;
+                    };
+                    if !safe_fixture_path(relative) {
+                        continue;
+                    }
+                    let path = root.join(relative);
+                    let dir = if path.is_dir() {
+                        path.as_path()
+                    } else if path.is_file() {
+                        path.parent().unwrap()
+                    } else {
+                        continue;
+                    };
+                    if dir != root {
+                        collect_files(&root, dir, &mut files, package, &test.name)?;
+                    }
+                }
+            }
+            if !files.is_empty() {
+                builds
+                    .get_mut(Path::new(package))
+                    .unwrap()
+                    .rule(fixture_rule(package, &test.name, &files)?);
+                test.data.push(format!(":{}_fixtures", test.name));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn collects_nested_fixtures_and_certificate_environment() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let package = "example/test";
+        let root = tmp.path().join(package);
+        fs::create_dir_all(root.join("fixtures/sub"))?;
+        fs::write(root.join("fixtures/sub/data.json"), "[]")?;
+        fs::write(root.join("cert.pem"), "fixture")?;
+        fs::write(
+            root.join("Test.cpp"),
+            r#"
+            setenv("CERT", (kTestDir + "cert.pem").c_str(), 0);
+            auto path = folly::test::find_resource("example/test/fixtures/");
+        "#,
+        )?;
+        let mut test = Target::new(Rule::Test, "Example");
+        test.srcs.push("Test.cpp".to_owned());
+        let mut packages = target::Packages::from([(package.to_owned(), vec![test])]);
+        let mut builds = Packages::new();
+        builds.entry(PathBuf::from(package)).or_default();
+        test_resources(&mut Sources::new(tmp.path()), &mut packages, &mut builds)?;
+        let build = &builds[Path::new(package)];
+        assert_eq!(build.test_env["Example"]["CERT"], "$(rootpath cert.pem)");
+        assert!(build.render().contains("Example.resources.json"));
+        assert!(
+            build
+                .render()
+                .contains("Example.fixtures/fixtures/sub/data.json")
+        );
+        assert_eq!(packages[package][0].data, ["cert.pem", ":Example_fixtures"]);
+        Ok(())
+    }
 }

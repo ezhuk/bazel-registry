@@ -1,19 +1,139 @@
-use crate::config::Config;
 use crate::generate::{self, Generators};
-use crate::overlay;
-use crate::overlay::{Index, Labels};
+use crate::overlay::{Index, Indexes, Labels};
 use crate::target::{Packages, Rule, Target};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-fn external_header(
-    header: &str,
-    config: &Config,
-    registry: &Path,
-    indexes: &mut BTreeMap<String, Option<Index>>,
-) -> Result<Option<String>> {
+pub struct Sources<'a> {
+    pub(crate) root: &'a Path,
+    files: BTreeMap<PathBuf, Source>,
+}
+
+#[derive(Default)]
+pub(crate) struct Source {
+    headers: Vec<String>,
+    directories: Vec<(String, String)>,
+    sample_main: bool,
+    pub(crate) env: Vec<(String, String)>,
+    pub(crate) resources: Vec<String>,
+}
+
+impl<'a> Sources<'a> {
+    pub fn new(root: &'a Path) -> Self {
+        Self {
+            root,
+            files: BTreeMap::new(),
+        }
+    }
+
+    pub(crate) fn get(&mut self, path: PathBuf) -> Result<&Source> {
+        use std::collections::btree_map::Entry;
+
+        match self.files.entry(path) {
+            Entry::Occupied(entry) => Ok(entry.into_mut()),
+            Entry::Vacant(entry) => {
+                let file = self.root.join(entry.key());
+                let text = fs::read_to_string(&file)
+                    .with_context(|| format!("Failed to read {}", file.display()))?;
+                let source = Source::parse(entry.key(), &text);
+                Ok(entry.insert(source))
+            }
+        }
+    }
+}
+
+impl Source {
+    fn parse(path: &Path, text: &str) -> Self {
+        let mut source = Self {
+            headers: includes(text).map(str::to_owned).collect(),
+            ..Self::default()
+        };
+        if text.contains("_DIR") {
+            source.directories = resource_dirs(text)
+                .map(|(name, path)| (name.to_owned(), path.to_owned()))
+                .collect();
+        }
+        if path.extension().is_none_or(|ext| ext != "cpp") {
+            return source;
+        }
+        if text.contains("int main") {
+            source.sample_main = sample_main(text);
+        }
+        if text.contains("setenv(") {
+            source.env = text.lines().filter_map(test_env).collect();
+        }
+        if text.contains("folly::test::find_resource(") {
+            source.resources = text
+                .lines()
+                .flat_map(|line| line.split('"').skip(1).step_by(2))
+                .map(str::to_owned)
+                .collect();
+        }
+        source
+    }
+}
+
+fn test_env(line: &str) -> Option<(String, String)> {
+    let tail = line.trim().strip_prefix("setenv(\"")?;
+    let (var, tail) = tail.split_once("\", (kTestDir + \"")?;
+    let (file, _) = tail.split_once("\").c_str()")?;
+    Some((var.to_owned(), file.to_owned()))
+}
+
+fn sample_main(text: &str) -> bool {
+    text.lines().any(|line| {
+        line.trim_start()
+            .strip_prefix("int main")
+            .is_some_and(|tail| {
+                tail.trim_start().starts_with('(') && !tail.trim_end().ends_with(';')
+            })
+    }) && !text.contains("RUN_ALL_TESTS")
+        && !text.contains("InitGoogleTest")
+}
+
+pub(crate) fn remove_sample_mains(
+    sources: &mut Sources<'_>,
+    packages: &mut Packages,
+) -> Result<()> {
+    for (package, targets) in packages {
+        for test in targets.iter_mut().filter(|t| t.rule == Rule::Test) {
+            if !test.deps.iter().any(|d| {
+                matches!(
+                    d.rsplit(':').next(),
+                    Some("testmain" | "test_main" | "gtest_main" | "gmock_main")
+                )
+            }) {
+                continue;
+            }
+            let mut keep = Vec::new();
+            for file in &test.srcs {
+                if file.starts_with("../")
+                    && file.ends_with(".cpp")
+                    && sources.get(Path::new(package).join(file))?.sample_main
+                {
+                    eprintln!(
+                        "Skipping standalone main {file} in //{package}:{}",
+                        test.name
+                    );
+                    continue;
+                }
+                keep.push(file.clone());
+            }
+            anyhow::ensure!(
+                !keep.is_empty() || test.srcs.is_empty(),
+                "Removed all sources from {}",
+                test.name
+            );
+            test.srcs = keep;
+        }
+    }
+    Ok(())
+}
+
+fn external_header(header: &str, indexes: &Indexes<'_>) -> Result<Option<String>> {
+    let config = indexes.config;
     if let Some(label) = config.dependencies.iter().find_map(|(module, dependency)| {
         dependency
             .target(header)
@@ -26,26 +146,7 @@ fn external_header(
         return Ok(None);
     };
 
-    let Some(dependency) = config.dependencies.get(module) else {
-        return Ok(None);
-    };
-
-    if !indexes.contains_key(module) {
-        let path = registry
-            .join(module)
-            .join(dependency.version())
-            .join("overlay");
-
-        let index = if path.is_dir() {
-            Some(overlay::index(&path, module)?)
-        } else {
-            None
-        };
-
-        indexes.insert(module.to_owned(), index);
-    }
-
-    if let Some(index) = &indexes[module]
+    if let Some(index) = indexes.get(module)?
         && let Some(labels) = index.headers.get(header)
     {
         anyhow::ensure!(
@@ -63,8 +164,7 @@ pub fn generator_dependencies(
     source: &Path,
     packages: &mut Packages,
     generators: &Generators,
-    config: &Config,
-    registry: &Path,
+    indexes: &Indexes<'_>,
 ) -> Result<()> {
     let templates = generators.template_includes(source)?;
 
@@ -74,7 +174,6 @@ pub fn generator_dependencies(
 
     let headers = local_headers(packages);
     let graph = dependency_graph(packages);
-    let mut indexes = BTreeMap::new();
 
     for (package, targets) in packages {
         for target in targets {
@@ -118,7 +217,7 @@ pub fn generator_dependencies(
                     continue;
                 }
 
-                if let Some(label) = external_header(&header, config, registry, &mut indexes)?
+                if let Some(label) = external_header(&header, indexes)?
                     && !target.deps.contains(&label)
                 {
                     dependencies.insert(label);
@@ -183,19 +282,17 @@ pub fn local_headers(packages: &Packages) -> Labels {
     headers
 }
 
-// A dedicated test package can consume shared headers without linking the
-// library that normally supplies their transitive dependencies.
 fn is_test_package(package: &str, target: &Target) -> bool {
     target.rule == Rule::Test && matches!(package.rsplit('/').next(), Some("test" | "tests"))
 }
 
 pub fn reachable_includes(
-    source: &Path,
+    sources: &mut Sources<'_>,
     package: &str,
     target: &Target,
     headers: &Labels,
-    cache: &mut BTreeMap<PathBuf, BTreeSet<String>>,
 ) -> Result<BTreeSet<String>> {
+    let root = sources.root;
     let mut pending = Vec::new();
     let mut visited = BTreeSet::new();
     let mut result = BTreeSet::new();
@@ -210,7 +307,7 @@ pub fn reachable_includes(
 
         let path = Path::new(package).join(file);
 
-        if source.join(&path).is_file() {
+        if root.join(&path).is_file() {
             pending.push(path);
         }
     }
@@ -220,20 +317,7 @@ pub fn reachable_includes(
             continue;
         }
 
-        if !cache.contains_key(&path) {
-            let file = source.join(&path);
-
-            let contents = fs::read_to_string(&file)
-                .with_context(|| format!("Failed to read {}", file.display()))?;
-
-            let found = includes(&contents)
-                .map(str::to_owned)
-                .collect::<BTreeSet<_>>();
-
-            cache.insert(path.clone(), found);
-        }
-
-        for header in &cache[&path] {
+        for header in &sources.get(path)?.headers {
             result.insert(header.clone());
 
             let Some(labels) = headers.get(header) else {
@@ -243,7 +327,7 @@ pub fn reachable_includes(
             if cross_package || labels.contains(&local) {
                 let path = PathBuf::from(header);
 
-                if source.join(&path).is_file() {
+                if root.join(&path).is_file() {
                     pending.push(path);
                 }
             }
@@ -281,6 +365,13 @@ fn dependency_graph(packages: &Packages) -> Labels {
 }
 
 fn reachable_dependencies<'a>(graph: &'a Labels, label: &'a str) -> BTreeSet<&'a str> {
+    reachable_with(label, |key| graph.get(key))
+}
+
+fn reachable_with<'a>(
+    label: &'a str,
+    lookup: impl Fn(&str) -> Option<&'a BTreeSet<String>>,
+) -> BTreeSet<&'a str> {
     let mut pending = vec![label];
     let mut visited = BTreeSet::new();
 
@@ -289,7 +380,7 @@ fn reachable_dependencies<'a>(graph: &'a Labels, label: &'a str) -> BTreeSet<&'a
             continue;
         }
 
-        if let Some(dependencies) = graph.get(current) {
+        if let Some(dependencies) = lookup(current) {
             pending.extend(dependencies.iter().map(String::as_str));
         }
     }
@@ -297,10 +388,9 @@ fn reachable_dependencies<'a>(graph: &'a Labels, label: &'a str) -> BTreeSet<&'a
     visited
 }
 
-pub fn local_dependencies(source: &Path, packages: &mut Packages) -> Result<()> {
+pub fn local_dependencies(sources: &mut Sources<'_>, packages: &mut Packages) -> Result<()> {
     let headers = local_headers(packages);
     let graph = dependency_graph(packages);
-    let mut cache = BTreeMap::new();
 
     for (package, targets) in packages {
         let local = format!("//{package}:headers");
@@ -316,7 +406,7 @@ pub fn local_dependencies(source: &Path, packages: &mut Packages) -> Result<()> 
             let label = format!("//{package}:{}", target.name);
             let reachable = reachable_dependencies(&graph, &label);
 
-            let found = reachable_includes(source, package, target, &headers, &mut cache)?;
+            let found = reachable_includes(sources, package, target, &headers)?;
 
             let mut dependencies = BTreeSet::new();
 
@@ -347,6 +437,7 @@ pub fn local_dependencies(source: &Path, packages: &mut Packages) -> Result<()> 
 }
 
 pub fn dependencies(
+    sources: &mut Sources<'_>,
     directory: &Path,
     target: &Target,
     headers: &[String],
@@ -363,10 +454,7 @@ pub fn dependencies(
 
         let path = directory.join(file);
 
-        let contents = fs::read_to_string(&path)
-            .with_context(|| format!("Failed to read {}", path.display()))?;
-
-        for header in includes(&contents) {
+        for header in &sources.get(path.clone())?.headers {
             let Some(labels) = index.headers.get(header) else {
                 continue;
             };
@@ -384,16 +472,16 @@ pub fn dependencies(
     Ok(dependencies)
 }
 
-pub fn test_headers(source: &Path, directory: &Path, target: &Target) -> Result<Vec<String>> {
+pub fn test_headers(
+    sources: &mut Sources<'_>,
+    directory: &Path,
+    target: &Target,
+) -> Result<Vec<String>> {
+    let root = sources.root;
     let mut headers = BTreeSet::new();
 
     for file in &target.srcs {
-        let path = source.join(directory).join(file);
-
-        let contents = fs::read_to_string(&path)
-            .with_context(|| format!("Failed to read {}", path.display()))?;
-
-        for header in includes(&contents) {
+        for header in &sources.get(directory.join(file))?.headers {
             let path = Path::new(header);
 
             if !path
@@ -414,7 +502,7 @@ pub fn test_headers(source: &Path, directory: &Path, target: &Target) -> Result<
                 continue;
             }
 
-            if source.join(path).is_file() {
+            if root.join(path).is_file() {
                 headers.insert(
                     relative
                         .to_str()
@@ -461,7 +549,12 @@ pub fn resource_dirs(contents: &str) -> impl Iterator<Item = (&str, &str)> {
         })
 }
 
-pub fn resources(directory: &Path, target: &mut Target, index: &Index) -> Result<()> {
+pub fn resources(
+    sources: &mut Sources<'_>,
+    directory: &Path,
+    target: &mut Target,
+    index: &Index,
+) -> Result<()> {
     for file in target.srcs.iter().chain(&target.headers) {
         if file.starts_with([':', '/', '@']) {
             continue;
@@ -469,10 +562,7 @@ pub fn resources(directory: &Path, target: &mut Target, index: &Index) -> Result
 
         let path = directory.join(file);
 
-        let contents = fs::read_to_string(&path)
-            .with_context(|| format!("Failed to read {}", path.display()))?;
-
-        for (name, resource) in resource_dirs(&contents) {
+        for (name, resource) in &sources.get(path.clone())?.directories {
             let Some(labels) = index.filegroups.get(resource) else {
                 continue;
             };
@@ -505,15 +595,9 @@ pub fn resources(directory: &Path, target: &mut Target, index: &Index) -> Result
     Ok(())
 }
 
-// Include prefixes need not match repository names. Search the preloaded
-// overlays only after explicit mappings and module-based lookup miss.
-fn indexed_header(
-    header: &str,
-    indexes: &BTreeMap<String, Option<Index>>,
-) -> Result<Option<String>> {
+fn indexed_header(header: &str, indexes: &BTreeMap<&str, &Index>) -> Result<Option<String>> {
     let labels = indexes
         .values()
-        .flatten()
         .filter_map(|index| index.headers.get(header))
         .flatten()
         .collect::<BTreeSet<_>>();
@@ -527,34 +611,13 @@ fn indexed_header(
 }
 
 pub fn external_dependencies(
-    source: &Path,
+    sources: &mut Sources<'_>,
     packages: &mut Packages,
-    config: &Config,
-    registry: &Path,
+    indexes: &Indexes<'_>,
 ) -> Result<()> {
     let headers = local_headers(packages);
-    let mut graph = dependency_graph(packages);
-    let mut indexes = BTreeMap::new();
-    let mut cache = BTreeMap::new();
-
-    for (module, dependency) in &config.dependencies {
-        let path = registry
-            .join(module)
-            .join(dependency.version())
-            .join("overlay");
-
-        let index = if path.is_dir() {
-            let index = overlay::index(&path, module)?;
-
-            graph.extend(index.dependencies.clone());
-
-            Some(index)
-        } else {
-            None
-        };
-
-        indexes.insert(module.clone(), index);
-    }
+    let graph = dependency_graph(packages);
+    let overlays = indexes.all()?;
 
     for (package, targets) in packages {
         for target in targets {
@@ -566,9 +629,14 @@ pub fn external_dependencies(
             }
 
             let label = format!("//{package}:{}", target.name);
-            let reachable = reachable_dependencies(&graph, &label);
+            let reachable = reachable_with(&label, |key| {
+                if let Some((module, _)) = key.strip_prefix('@').and_then(|s| s.split_once("//")) {
+                    return overlays.get(module)?.dependencies.get(key);
+                }
+                graph.get(key)
+            });
 
-            let found = reachable_includes(source, package, target, &headers, &mut cache)?;
+            let found = reachable_includes(sources, package, target, &headers)?;
 
             let mut dependencies = BTreeSet::new();
 
@@ -577,10 +645,10 @@ pub fn external_dependencies(
                     continue;
                 }
 
-                let mut provider = external_header(&header, config, registry, &mut indexes)?;
+                let mut provider = external_header(&header, indexes)?;
 
                 if provider.is_none() && is_test_package(package, target) {
-                    provider = indexed_header(&header, &indexes)?;
+                    provider = indexed_header(&header, &overlays)?;
                 }
 
                 if is_test_package(package, target)
@@ -590,16 +658,16 @@ pub fn external_dependencies(
                         .strip_prefix('@')
                         .and_then(|s| s.split_once("//"))
                         .map(|p| p.0)
-                    && let Some(Some(index)) = indexes.get(module)
+                    && let Some(index) = overlays.get(module)
                     && let Some(stem) = header.strip_suffix(".h")
                     && let Some(candidates) = index.implementations.get(stem)
                     && candidates.len() == 1
                     && let Some(implementation) = candidates.first()
-                    && graph
+                    && index
+                        .dependencies
                         .get(implementation)
                         .is_some_and(|deps| deps.contains(owner))
                 {
-                    // The implementation re-exports the same headers.
                     provider = Some(implementation.clone());
                 }
 
@@ -617,10 +685,8 @@ pub fn external_dependencies(
     Ok(())
 }
 
-// Pair a generated header with the library compiling its sibling source.
-// The shared :headers target alone only provides declarations.
 pub(crate) fn generated_implementations(
-    source: &Path,
+    sources: &mut Sources<'_>,
     packages: &mut Packages,
     outputs: &BTreeSet<PathBuf>,
 ) -> Result<()> {
@@ -660,14 +726,13 @@ pub(crate) fn generated_implementations(
 
     let headers = local_headers(packages);
     let mut graph = dependency_graph(packages);
-    let mut cache = BTreeMap::new();
     for (package, targets) in packages {
         for target in targets {
             if target.rule != Rule::Library || target.srcs.is_empty() {
                 continue;
             }
             let label = format!("//{package}:{}", target.name);
-            for header in reachable_includes(source, package, target, &headers, &mut cache)? {
+            for header in reachable_includes(sources, package, target, &headers)? {
                 let Some(candidates) = providers.get(&header) else {
                     continue;
                 };
@@ -689,4 +754,16 @@ pub(crate) fn generated_implementations(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_test_runners() {
+        assert!(sample_main("int main(int argc, char** argv) {"));
+        assert!(!sample_main("int main() { return RUN_ALL_TESTS(); }"));
+        assert!(!sample_main("int main();"));
+    }
 }

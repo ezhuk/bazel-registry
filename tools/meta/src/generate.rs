@@ -327,30 +327,18 @@ fn paths(directory: &Path, values: &[String]) -> Result<Vec<PathBuf>> {
         .collect()
 }
 
-pub fn discover(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Generators> {
+pub fn discover(project: &cmake::Project<'_>) -> Result<Generators> {
     let mut generators = Generators::default();
 
-    for file in cmake::files(source, exclude)? {
-        let contents = fs::read_to_string(&file)
-            .with_context(|| format!("Failed to read {}", file.display()))?;
-
-        if !contents.contains("_GENERATED_ROOT}") {
-            continue;
-        }
-
-        let directory = file
-            .strip_prefix(source)?
-            .parent()
-            .context("Invalid CMakeLists.txt path")?;
-
-        let parsed = cmake::commands(&contents)
-            .with_context(|| format!("Failed to parse {}", file.display()))?;
+    for list in project.lists.iter().filter(|list| list.generated) {
+        let directory = list.directory.as_path();
+        let parsed = list.commands.as_slice();
 
         generators
             .configured
-            .extend(configured_sources(source, directory, &parsed)?);
+            .extend(configured_sources(project.source, directory, parsed)?);
 
-        for command in commands(&parsed)? {
+        for command in commands(parsed)? {
             let outputs = paths(directory, &command.outputs)?;
             let dependencies = paths(directory, &command.dependencies)?;
 
@@ -380,7 +368,7 @@ pub fn discover(source: &Path, exclude: &BTreeSet<PathBuf>) -> Result<Generators
             });
         }
 
-        for mut target in targets(&parsed)? {
+        for mut target in targets(parsed)? {
             target.dependencies = paths(directory, &target.dependencies)?
                 .into_iter()
                 .map(|path| {

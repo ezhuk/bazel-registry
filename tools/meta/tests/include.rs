@@ -1,4 +1,4 @@
-use meta::include;
+use meta::include::{self, Sources};
 use meta::overlay::Index;
 use meta::target::{Rule, Target};
 use std::collections::BTreeSet;
@@ -73,7 +73,14 @@ fn resolves_dependencies() {
 
     let headers = ["Client.h".to_owned()];
 
-    let deps = include::dependencies(root, &target, &headers, &index).unwrap();
+    let deps = include::dependencies(
+        &mut Sources::new(root),
+        Path::new(""),
+        &target,
+        &headers,
+        &index,
+    )
+    .unwrap();
 
     assert_eq!(
         deps,
@@ -104,7 +111,8 @@ fn rejects_ambiguous_headers() {
     let mut target = Target::new(Rule::Library, "client");
     target.srcs.push("Client.cpp".to_owned());
 
-    let error = include::dependencies(root, &target, &[], &index).unwrap_err();
+    let error = include::dependencies(&mut Sources::new(root), Path::new(""), &target, &[], &index)
+        .unwrap_err();
 
     assert!(error.to_string().contains("Ambiguous header"));
 }
@@ -136,7 +144,8 @@ fn discovers_test_headers() {
     let mut target = Target::new(Rule::Test, "SocketTest");
     target.srcs.push("io/test/SocketTest.cpp".to_owned());
 
-    let headers = include::test_headers(source, Path::new("example"), &target).unwrap();
+    let headers =
+        include::test_headers(&mut Sources::new(source), Path::new("example"), &target).unwrap();
 
     assert_eq!(headers, ["io/test/Mocks.h", "util/test/Helpers.h"]);
 }
@@ -192,7 +201,7 @@ fn resolves_test_resources() {
     let mut target = Target::new(Rule::Test, "example_test");
     target.srcs.push("ExampleTest.cpp".to_owned());
 
-    include::resources(root, &mut target, &index).unwrap();
+    include::resources(&mut Sources::new(root), Path::new(""), &mut target, &index).unwrap();
 
     assert_eq!(target.data, ["@example//example/test/certs:certs"]);
 
@@ -242,7 +251,7 @@ fn discovers_local_header_dependencies() {
     packages.insert("example/codec".into(), vec![filter, codec_headers]);
     packages.insert("example/session".into(), vec![session_headers]);
 
-    meta::include::local_dependencies(root, &mut packages).unwrap();
+    include::local_dependencies(&mut Sources::new(root), &mut packages).unwrap();
 
     assert_eq!(
         packages["example/codec"][0].deps,
@@ -289,7 +298,7 @@ fn ignores_unrelated_local_headers() {
     packages.insert("example/client".into(), vec![client, client_headers]);
     packages.insert("example/server".into(), vec![server_headers]);
 
-    meta::include::local_dependencies(root, &mut packages).unwrap();
+    include::local_dependencies(&mut Sources::new(root), &mut packages).unwrap();
 
     assert!(packages["example/client"][0].deps.is_empty());
 }
@@ -329,7 +338,7 @@ fn preserves_transitive_header_dependencies() {
     packages.insert("example/client".into(), vec![client]);
     packages.insert("example/utils".into(), vec![logging, headers]);
 
-    meta::include::local_dependencies(root, &mut packages).unwrap();
+    include::local_dependencies(&mut Sources::new(root), &mut packages).unwrap();
 
     assert_eq!(
         packages["example/client"][0].deps,
@@ -368,7 +377,7 @@ fn discovers_cross_package_test_headers() {
     packages.insert("example/server/test".into(), vec![test]);
     packages.insert("example/client/test".into(), vec![headers]);
 
-    meta::include::local_dependencies(root, &mut packages).unwrap();
+    include::local_dependencies(&mut Sources::new(root), &mut packages).unwrap();
 
     assert_eq!(
         packages["example/server/test"][0].deps,
@@ -405,9 +414,35 @@ fn discovers_same_package_test_headers() {
 
     packages.insert("example/test".into(), vec![test, headers]);
 
-    meta::include::local_dependencies(root, &mut packages).unwrap();
+    include::local_dependencies(&mut Sources::new(root), &mut packages).unwrap();
 
     assert_eq!(packages["example/test"][0].deps, ["//example/test:headers"]);
 
     assert!(packages["example/test"][1].deps.is_empty());
+}
+
+#[test]
+fn shares_source_reads_across_dependency_passes() -> anyhow::Result<()> {
+    let dir = tempdir()?;
+    let file = dir.path().join("Client.cpp");
+    let mut sources = Sources::new(dir.path());
+    let mut target = Target::new(Rule::Library, "client");
+    target.srcs.push("Client.cpp".to_owned());
+    let mut index = Index::default();
+    index.headers.insert(
+        "example/Core.h".to_owned(),
+        BTreeSet::from(["@example//:core".to_owned()]),
+    );
+    let directory = Path::new("");
+    assert!(include::dependencies(&mut sources, directory, &target, &[], &index).is_err());
+
+    fs::write(&file, "#include <example/Core.h>\n")?;
+    include::test_headers(&mut sources, directory, &target)?;
+    fs::write(&file, "")?;
+    let deps = include::dependencies(&mut sources, directory, &target, &[], &index)?;
+    assert_eq!(deps, BTreeSet::from(["@example//:core".to_owned()]));
+
+    let mut fresh = Sources::new(dir.path());
+    assert!(include::dependencies(&mut fresh, directory, &target, &[], &index)?.is_empty());
+    Ok(())
 }

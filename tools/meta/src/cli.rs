@@ -4,23 +4,24 @@ use std::path::PathBuf;
 #[derive(Debug, Parser)]
 #[command(version, about = "Generate Bazel registry releases")]
 pub struct Args {
-    /// Module name.
-    #[arg(value_parser = module_name)]
+    #[arg(value_parser = module_name, help = "Module name")]
     pub module: String,
 
-    /// Upstream release version.
+    #[arg(help = "Upstream release version")]
     pub release: String,
 
-    /// Module configuration file.
-    #[arg(short, long)]
+    #[arg(short, long, help = "Module configuration file")]
     pub config: Option<PathBuf>,
 
-    /// Bazel registry directory.
-    #[arg(short, long, default_value = "../../modules")]
+    #[arg(
+        short,
+        long,
+        default_value = "../../modules",
+        help = "Bazel registry directory"
+    )]
     pub output: PathBuf,
 
-    /// Enable verbose output.
-    #[arg(short, long)]
+    #[arg(short, long, help = "Enable verbose output")]
     pub verbose: bool,
 }
 

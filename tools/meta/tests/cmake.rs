@@ -1,9 +1,11 @@
 use meta::cmake;
 use meta::config::Config;
+use meta::include::Sources;
+use meta::overlay::Indexes;
 use meta::target::{Packages, Rule, Target};
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tempfile::tempdir;
 
 fn config() -> Config {
@@ -22,6 +24,16 @@ fn config() -> Config {
         }"#,
     )
     .unwrap()
+}
+
+fn load_packages(source: &Path, exclude: &BTreeSet<PathBuf>) -> anyhow::Result<Packages> {
+    let project = cmake::discover(source, exclude, &Packages::new())?;
+    cmake::packages(&mut Sources::new(source), &project, &[])
+}
+
+fn load_headers(source: &Path, config: &Config) -> anyhow::Result<Vec<cmake::Header>> {
+    let project = cmake::discover(source, &config.exclude, &Packages::new())?;
+    cmake::headers(&project, config)
 }
 
 #[test]
@@ -60,7 +72,7 @@ configure_file(
     )
     .unwrap();
 
-    let headers = cmake::headers(source, &config()).unwrap();
+    let headers = load_headers(source, &config()).unwrap();
 
     assert_eq!(headers.len(), 1);
 
@@ -91,7 +103,7 @@ fn resolves_relative_paths() {
 
     fs::write(package.join("config.h.in"), "#cmakedefine HAVE_FEATURE 1\n").unwrap();
 
-    let headers = cmake::headers(source, &config()).unwrap();
+    let headers = load_headers(source, &config()).unwrap();
 
     assert_eq!(headers.len(), 1);
     assert_eq!(headers[0].template, Path::new("example/config.h.in"));
@@ -108,7 +120,7 @@ fn rejects_missing_template() {
     )
     .unwrap();
 
-    assert!(cmake::headers(dir.path(), &config()).is_err());
+    assert!(load_headers(dir.path(), &config()).is_err());
 }
 
 #[test]
@@ -144,7 +156,7 @@ configure_file(
     let mut config = config();
     config.defines.insert("LOGGING_BACKEND=XLOG".to_owned());
 
-    let headers = cmake::headers(source, &config).unwrap();
+    let headers = load_headers(source, &config).unwrap();
 
     assert_eq!(headers.len(), 1);
 
@@ -357,7 +369,7 @@ fn discovers_packages() {
     .unwrap();
 
     let exclude = BTreeSet::from([Path::new("example/docs").to_owned()]);
-    let packages = cmake::packages(source, &exclude, &[]).unwrap();
+    let packages = load_packages(source, &exclude).unwrap();
 
     assert_eq!(packages.len(), 2);
     assert_eq!(packages["example/core"].len(), 1);
@@ -387,7 +399,7 @@ fn rejects_duplicate_targets() {
         .unwrap();
     }
 
-    let error = cmake::packages(source, &BTreeSet::new(), &[]).unwrap_err();
+    let error = load_packages(source, &BTreeSet::new()).unwrap_err();
 
     assert!(error.to_string().contains("Duplicate CMake target"));
 }
@@ -433,8 +445,9 @@ fn discovers_configuration_library() {
     .unwrap();
 
     let config = config();
-    let headers = cmake::headers(source, &config).unwrap();
-    let packages = cmake::packages(source, &config.exclude, &headers).unwrap();
+    let project = cmake::discover(source, &config.exclude, &Packages::new()).unwrap();
+    let headers = cmake::headers(&project, &config).unwrap();
+    let packages = cmake::packages(&mut Sources::new(source), &project, &headers).unwrap();
 
     let targets = &packages["example"];
 
@@ -497,9 +510,12 @@ fn resolves_external_dependencies() {
         meta::config::Dependency::Version("1.0.0".to_owned()),
     );
 
-    let mut packages = cmake::packages(&source, &config.exclude, &[]).unwrap();
+    let mut sources = Sources::new(&source);
+    let project = cmake::discover(&source, &config.exclude, &Packages::new()).unwrap();
+    let mut packages = cmake::packages(&mut sources, &project, &[]).unwrap();
 
-    cmake::external_dependencies(&mut packages, &config, root, &source).unwrap();
+    cmake::external_dependencies(&mut packages, &Indexes::new(root, &config), &mut sources)
+        .unwrap();
 
     assert_eq!(
         packages["client"][0].deps,
@@ -570,9 +586,12 @@ fn resolves_third_party_dependencies() {
     )
     .unwrap();
 
-    let mut packages = cmake::packages(root, &config.exclude, &[]).unwrap();
+    let mut sources = Sources::new(root);
+    let project = cmake::discover(root, &config.exclude, &Packages::new()).unwrap();
+    let mut packages = cmake::packages(&mut sources, &project, &[]).unwrap();
 
-    cmake::external_dependencies(&mut packages, &config, root, root).unwrap();
+    cmake::external_dependencies(&mut packages, &Indexes::new(root, &config), &mut sources)
+        .unwrap();
 
     assert_eq!(
         packages["client"][0].deps,
@@ -651,7 +670,7 @@ fn discovers_shared_headers() {
 
     let exclude = BTreeSet::from([Path::new("example/io/internal").to_owned()]);
 
-    let packages = cmake::packages(source, &exclude, &[]).unwrap();
+    let packages = load_packages(source, &exclude).unwrap();
 
     assert_eq!(packages.len(), 2);
 
@@ -747,9 +766,12 @@ cc_library(
         meta::config::Dependency::Version("1.0.0".to_owned()),
     );
 
-    let mut packages = cmake::packages(&source, &config.exclude, &[]).unwrap();
+    let mut sources = Sources::new(&source);
+    let project = cmake::discover(&source, &config.exclude, &Packages::new()).unwrap();
+    let mut packages = cmake::packages(&mut sources, &project, &[]).unwrap();
 
-    cmake::external_dependencies(&mut packages, &config, root, &source).unwrap();
+    cmake::external_dependencies(&mut packages, &Indexes::new(root, &config), &mut sources)
+        .unwrap();
 
     assert_eq!(packages["client"][0].deps, ["@example//example/io:socket"]);
 }
@@ -886,7 +908,7 @@ fn discovers_monolithic_library() {
     )
     .unwrap();
 
-    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+    let packages = load_packages(source, &BTreeSet::new()).unwrap();
 
     assert_eq!(packages.len(), 3);
 
@@ -925,7 +947,7 @@ fn skips_implicit_monolithic_library() {
     )
     .unwrap();
 
-    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+    let packages = load_packages(source, &BTreeSet::new()).unwrap();
 
     assert_eq!(packages.len(), 1);
     assert!(packages.contains_key("example/io"));
@@ -962,9 +984,12 @@ fn resolves_cmake_variables() {
         },
     );
 
-    let mut packages = cmake::packages(root, &config.exclude, &[]).unwrap();
+    let mut sources = Sources::new(root);
+    let project = cmake::discover(root, &config.exclude, &Packages::new()).unwrap();
+    let mut packages = cmake::packages(&mut sources, &project, &[]).unwrap();
 
-    cmake::external_dependencies(&mut packages, &config, root, root).unwrap();
+    cmake::external_dependencies(&mut packages, &Indexes::new(root, &config), &mut sources)
+        .unwrap();
 
     assert_eq!(
         packages[""][0].deps,
@@ -1039,9 +1064,12 @@ cc_library(
         meta::config::Dependency::Version("1.0.0".to_owned()),
     );
 
-    let mut packages = cmake::packages(&source, &config.exclude, &[]).unwrap();
+    let mut sources = Sources::new(&source);
+    let project = cmake::discover(&source, &config.exclude, &Packages::new()).unwrap();
+    let mut packages = cmake::packages(&mut sources, &project, &[]).unwrap();
 
-    cmake::external_dependencies(&mut packages, &config, root, &source).unwrap();
+    cmake::external_dependencies(&mut packages, &Indexes::new(root, &config), &mut sources)
+        .unwrap();
 
     let target = &packages["client"][0];
 
@@ -1113,7 +1141,14 @@ cc_library(
         vec![Target::new(Rule::Test, "example_test")],
     );
 
-    cmake::discover_test_main(&source, &mut packages, &config, root).unwrap();
+    let project = cmake::discover(&source, &config.exclude, &packages).unwrap();
+    cmake::discover_test_main(
+        &project,
+        &mut Sources::new(&source),
+        &mut packages,
+        &Indexes::new(root, &config),
+    )
+    .unwrap();
 
     let targets = &packages["example/test"];
 
@@ -1162,7 +1197,15 @@ endfunction()
         vec![Target::new(Rule::Test, "example_test")],
     );
 
-    cmake::discover_test_main(root, &mut packages, &config(), root).unwrap();
+    let config = config();
+    let project = cmake::discover(root, &config.exclude, &packages).unwrap();
+    cmake::discover_test_main(
+        &project,
+        &mut Sources::new(root),
+        &mut packages,
+        &Indexes::new(root, &config),
+    )
+    .unwrap();
 
     assert_eq!(packages["example/test"].len(), 1);
 
@@ -1208,7 +1251,7 @@ fn excludes_libraries_from_monolith() {
     )
     .unwrap();
 
-    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+    let packages = load_packages(source, &BTreeSet::new()).unwrap();
 
     let aggregate = packages["example"]
         .iter()
@@ -1251,7 +1294,9 @@ fn discovers_compatibility_aliases() {
     )
     .unwrap();
 
-    let targets = cmake::compatibility_aliases(source, &BTreeSet::new()).unwrap();
+    let targets = cmake::discover(source, &BTreeSet::new(), &Packages::new())
+        .unwrap()
+        .aliases;
 
     assert_eq!(targets.len(), 2);
 
@@ -1283,7 +1328,7 @@ fn rejects_invalid_compatibility_aliases() {
     ] {
         fs::write(&path, contents).unwrap();
 
-        assert!(cmake::compatibility_aliases(source, &BTreeSet::new()).is_err());
+        assert!(cmake::discover(source, &BTreeSet::new(), &Packages::new()).is_err());
     }
 }
 
@@ -1315,7 +1360,10 @@ fn resolves_compatibility_aliases() {
         vec![Target::new(Rule::Library, "logger")],
     );
 
-    cmake::apply_compatibility_aliases(source, "example", &mut packages, &BTreeSet::new()).unwrap();
+    let aliases = cmake::discover(source, &BTreeSet::new(), &Packages::new())
+        .unwrap()
+        .aliases;
+    cmake::apply_compatibility_aliases(aliases, "example", &mut packages).unwrap();
 
     let alias = &packages[""][0];
 
@@ -1355,7 +1403,10 @@ fn resolves_local_compatibility_dependencies() {
 
     packages.insert("example/client".to_owned(), vec![client]);
 
-    cmake::apply_compatibility_aliases(source, "example", &mut packages, &BTreeSet::new()).unwrap();
+    let aliases = cmake::discover(source, &BTreeSet::new(), &Packages::new())
+        .unwrap()
+        .aliases;
+    cmake::apply_compatibility_aliases(aliases, "example", &mut packages).unwrap();
 
     assert_eq!(
         packages[""][0].deps,
@@ -1388,7 +1439,10 @@ fn skips_incomplete_compatibility_aliases() {
         vec![Target::new(Rule::Library, "core")],
     );
 
-    cmake::apply_compatibility_aliases(source, "example", &mut packages, &BTreeSet::new()).unwrap();
+    let aliases = cmake::discover(source, &BTreeSet::new(), &Packages::new())
+        .unwrap()
+        .aliases;
+    cmake::apply_compatibility_aliases(aliases, "example", &mut packages).unwrap();
 
     assert!(!packages.contains_key(""));
 }
@@ -1444,7 +1498,7 @@ fn discovers_nested_monolithic_library() {
     )
     .unwrap();
 
-    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+    let packages = load_packages(source, &BTreeSet::new()).unwrap();
 
     let target = packages["example/lib"]
         .iter()
@@ -1493,7 +1547,7 @@ fn discovers_interface_libraries() {
     )
     .unwrap();
 
-    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+    let packages = load_packages(source, &BTreeSet::new()).unwrap();
 
     let targets = &packages["example"];
 
@@ -1543,7 +1597,7 @@ fn skips_empty_interface_libraries() {
     )
     .unwrap();
 
-    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+    let packages = load_packages(source, &BTreeSet::new()).unwrap();
 
     assert!(packages.is_empty());
 }
@@ -1581,7 +1635,7 @@ fn resolves_deferred_dependencies() {
     )
     .unwrap();
 
-    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+    let packages = load_packages(source, &BTreeSet::new()).unwrap();
 
     let client = packages["example/lib"]
         .iter()
@@ -1614,7 +1668,7 @@ fn preserves_non_deferred_dependencies() {
     )
     .unwrap();
 
-    let packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+    let packages = load_packages(source, &BTreeSet::new()).unwrap();
 
     assert_eq!(packages[""][0].deps, ["example_missing"]);
 }
@@ -1649,9 +1703,12 @@ fn preserves_deferred_compatibility_aliases() {
     )
     .unwrap();
 
-    let mut packages = cmake::packages(source, &BTreeSet::new(), &[]).unwrap();
+    let exclude = BTreeSet::new();
+    let project = cmake::discover(source, &exclude, &Packages::new()).unwrap();
+    fs::remove_file(source.join("ExampleCompatAliases.cmake")).unwrap();
+    let mut packages = cmake::packages(&mut Sources::new(source), &project, &[]).unwrap();
 
-    cmake::apply_compatibility_aliases(source, "example", &mut packages, &BTreeSet::new()).unwrap();
+    cmake::apply_compatibility_aliases(project.aliases, "example", &mut packages).unwrap();
 
     assert_eq!(packages[""][1].deps, ["//:example_transport"]);
 }
@@ -1755,7 +1812,7 @@ fn discovers_repository_source_packages() {
 
     fs::write(root.join("example/external/parser/parser.h"), "").unwrap();
 
-    let packages = cmake::packages(root, &config().exclude, &[]).unwrap();
+    let packages = load_packages(root, &config().exclude).unwrap();
 
     let parser = &packages["example/lib"][0];
 
@@ -1785,7 +1842,7 @@ fn rejects_missing_repository_source() {
     )
     .unwrap();
 
-    assert!(cmake::packages(root, &config().exclude, &[]).is_err());
+    assert!(load_packages(root, &config().exclude).is_err());
 }
 
 #[test]
@@ -1907,7 +1964,7 @@ fn discovers_ordinary_test_libraries() {
         fs::write(root.join("example/test").join(file), "").unwrap();
     }
 
-    let packages = cmake::packages(root, &config().exclude, &[]).unwrap();
+    let packages = load_packages(root, &config().exclude).unwrap();
     let targets = &packages["example/test"];
 
     let main = targets
@@ -1972,7 +2029,7 @@ fn resolves_test_library_alias() {
     fs::write(root.join("example/server/Server.cpp"), "").unwrap();
     fs::write(root.join("example/server/test/ServerTest.cpp"), "").unwrap();
 
-    let packages = cmake::packages(root, &config().exclude, &[]).unwrap();
+    let packages = load_packages(root, &config().exclude).unwrap();
 
     let test = &packages["example/server/test"][0];
 
@@ -2017,9 +2074,110 @@ fn preserves_ambiguous_test_library_alias() {
     fs::write(root.join("example/server/Server.cpp"), "").unwrap();
     fs::write(root.join("example/server/test/ServerTest.cpp"), "").unwrap();
 
-    let packages = cmake::packages(root, &config().exclude, &[]).unwrap();
+    let packages = load_packages(root, &config().exclude).unwrap();
 
     let test = &packages["example/server/test"][0];
 
     assert!(test.deps.iter().any(|dep| dep == "exampleserver"));
+}
+
+#[test]
+fn reuses_dependency_index_across_passes() -> anyhow::Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    let overlay = root.join("example/1/overlay/example");
+    let source = root.join("source");
+    fs::create_dir_all(&overlay)?;
+    fs::create_dir_all(source.join("client"))?;
+    let build = overlay.join("BUILD.bazel");
+    fs::write(
+        &build,
+        r#"
+cc_library(name = "socket", hdrs = ["Socket.h"], deps = [":base"])
+cc_library(name = "base", hdrs = ["Base.h"])
+cc_library(name = "extra", hdrs = ["Extra.h"])
+"#,
+    )?;
+    fs::write(
+        source.join("client/Client.cpp"),
+        "#include <example/Base.h>\n#include <example/Extra.h>\n",
+    )?;
+    let mut config = config();
+    config.dependencies.insert(
+        "example".to_owned(),
+        meta::config::Dependency::Version("1".to_owned()),
+    );
+    let indexes = Indexes::new(root, &config);
+    let mut target = Target::new(Rule::Library, "client");
+    target.srcs.push("Client.cpp".to_owned());
+    target.deps.push("example::example_socket".to_owned());
+    let mut packages = Packages::new();
+    packages.insert("client".to_owned(), vec![target]);
+
+    let mut sources = Sources::new(&source);
+    cmake::external_dependencies(&mut packages, &indexes, &mut sources)?;
+    assert_eq!(packages["client"][0].deps, ["@example//example:socket"]);
+
+    fs::write(&build, "cc_library(")?;
+    meta::include::external_dependencies(&mut sources, &mut packages, &indexes)?;
+    assert_eq!(
+        packages["client"][0].deps,
+        ["@example//example:socket", "@example//example:extra"]
+    );
+
+    let fresh = Indexes::new(root, &config);
+    assert!(fresh.get("example").is_err());
+    fs::write(&build, r#"cc_library(name = "updated")"#)?;
+    let updated = fresh.get("example")?.unwrap();
+    assert!(updated.targets.contains_key("example_updated"));
+    Ok(())
+}
+
+#[test]
+fn reuses_discovered_commands() -> anyhow::Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    let config = config();
+    let file = root.join("CMakeLists.txt");
+    fs::write(
+        &file,
+        r#"
+configure_file(config.h.in config.h)
+example_add_library(example_core)
+add_custom_command(OUTPUT ${EXAMPLE_GENERATED_ROOT}/Generated.h COMMAND generate.sh)
+"#,
+    )?;
+    fs::write(root.join("config.h.in"), "#cmakedefine HAVE_FEATURE 1")?;
+    let project = cmake::discover(root, &config.exclude, &Packages::new())?;
+    fs::write(&file, "add_library(")?;
+
+    let headers = cmake::headers(&project, &config)?;
+    assert_eq!(headers.len(), 1);
+    let generators = meta::generate::discover(&project)?;
+    assert!(generators.outputs.contains(Path::new("Generated.h")));
+    let packages = cmake::packages(&mut Sources::new(root), &project, &headers)?;
+    assert_eq!(packages[""][0].name, "example_core");
+    assert!(cmake::discover(root, &config.exclude, &Packages::new()).is_err());
+    Ok(())
+}
+
+#[test]
+fn buck_discovery_skips_unrelated_cmake_syntax() -> anyhow::Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    let config = config();
+    let buck = Packages::from([(
+        "example".to_owned(),
+        vec![Target::new(Rule::Library, "test_main")],
+    )]);
+    fs::write(root.join("Test.cmake"), "add_executable(TestMain.cpp")?;
+    fs::write(
+        root.join("CMakeLists.txt"),
+        "configure_file(config.h.in config.h)\nunsupported(",
+    )?;
+    fs::write(root.join("config.h.in"), "#cmakedefine HAVE_FEATURE 1")?;
+
+    let project = cmake::discover(root, &config.exclude, &buck)?;
+    assert_eq!(cmake::headers(&project, &config)?.len(), 1);
+    Ok(())
 }
