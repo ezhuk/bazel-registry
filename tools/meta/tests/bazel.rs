@@ -848,6 +848,7 @@ fn renders_configured_source() {
     assert!(client.contains(r#""Embedded.cpp.in""#));
     assert!(client.contains(r#""//example/data:input.txt""#));
     assert!(client.contains(r#"outs = ["Embedded.cpp"]"#));
+    assert!(!client.contains("    tools = "));
     assert!(client.contains("$(execpath Embedded.cpp.in)"));
     assert!(client.contains("$(execpath //example/data:input.txt)"));
     assert!(client.contains(r#"srcs = [":gen_Embedded"]"#));
@@ -917,4 +918,46 @@ fn rejects_source_outside_repository() {
     packages.entry("example".into()).or_default();
 
     assert!(meta::bazel::file(&mut packages, Path::new("example"), "../../Outside.cpp",).is_err());
+}
+
+#[test]
+fn renders_perfect_hash_inputs_and_exports() {
+    let generator = meta::generate::Generator {
+        directory: "example".into(),
+        outputs: vec![
+            "example/http/Names.h".into(),
+            "example/http/Names.cpp".into(),
+        ],
+        dependencies: vec![
+            "example/http/gen_Names.sh".into(),
+            "example/http/Names.txt".into(),
+            "example/utils/gen_perfect_hash_table.sh".into(),
+        ],
+        command: vec![
+            "http/gen_Names.sh".into(),
+            "http/Names.txt".into(),
+            "${EXAMPLE_FBCODE_ROOT}".into(),
+            "http".into(),
+        ],
+        working_directory: None,
+    };
+    let packages = target::Packages::from([("example/http".to_owned(), Vec::new())]);
+    let mut builds = bazel::Packages::from([
+        ("example/http".into(), Package::default()),
+        ("example/utils".into(), Package::default()),
+    ]);
+
+    bazel::perfect_hash_script(&mut builds, &packages, &generator).unwrap();
+
+    let http = builds[Path::new("example/http")].render();
+    assert!(http.contains(r#""//example/utils:gen_perfect_hash_table.sh""#));
+    assert!(http.contains(r#""Names.txt""#));
+    assert!(http.contains(r#""Names.h""#));
+    assert!(http.contains(r#""Names.cpp""#));
+    assert!(http.contains(r#""@gperf//:gperf""#));
+    AstModule::parse("BUILD.bazel", http, &Dialect::Standard).unwrap();
+
+    let utils = builds[Path::new("example/utils")].render();
+    assert!(utils.contains(r#""gen_perfect_hash_table.sh""#));
+    assert!(utils.contains(r#"visibility = ["//example/http:__pkg__"]"#));
 }
