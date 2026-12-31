@@ -268,6 +268,35 @@ pub fn configure(packages: &mut Packages, header: &Header) -> Result<()> {
     Ok(())
 }
 
+fn genrule<'a>(
+    name: &str,
+    srcs: impl IntoIterator<Item = &'a str>,
+    outs: impl IntoIterator<Item = &'a str>,
+    cmd: &str,
+    tools: &[&str],
+) -> Result<String> {
+    let mut rule = format!("genrule(\n    name = {},\n", serde_json::to_string(name)?);
+    rule.push_str(&string_list("srcs", srcs));
+    rule.push_str(&string_list("outs", outs));
+    writeln!(rule, "    cmd = {},", serde_json::to_string(cmd)?)?;
+    rule.push_str(&string_list("tools", tools.iter().copied()));
+    rule.push(')');
+    Ok(rule)
+}
+
+fn relative_outputs<'a>(generator: &'a Generator, directory: &Path) -> Result<Vec<&'a str>> {
+    generator
+        .outputs
+        .iter()
+        .map(|output| {
+            output
+                .strip_prefix(directory)?
+                .to_str()
+                .context("Invalid generator output")
+        })
+        .collect()
+}
+
 pub fn header_script(
     builds: &mut Packages,
     packages: &mut target::Packages,
@@ -354,17 +383,7 @@ pub fn header_script(
 
     let cmd = format!(r#"bash "$(execpath {script})" "{root}""#);
 
-    let mut rule = format!("genrule(\n    name = \"{name}\",\n");
-
-    rule.push_str(&string_list("srcs", srcs));
-    rule.push_str(&string_list("outs", [relative]));
-
-    writeln!(rule, "    cmd = {},", serde_json::to_string(&cmd)?)?;
-
-    rule.push_str(&string_list("tools", [script]));
-    rule.push(')');
-
-    build.rule(rule);
+    build.rule(genrule(&name, srcs, [relative], &cmd, &[script])?);
 
     Ok(())
 }
@@ -417,52 +436,22 @@ pub fn perfect_hash_script(
             continue;
         }
 
-        let owner = owner(builds, dependency)
-            .with_context(|| format!("Missing package for {}", dependency.display()))?
-            .to_owned();
-
-        let relative = dependency
-            .strip_prefix(&owner)?
-            .to_str()
-            .context("Invalid perfect hash dependency")?;
-
-        if owner == directory {
-            srcs.push(relative.to_owned());
-        } else {
-            builds
-                .get_mut(&owner)
-                .unwrap()
-                .export_to(relative, directory);
-
-            srcs.push(format!("//{}:{relative}", owner.display()));
-        }
+        srcs.push(repository_file(builds, directory, dependency)?);
     }
 
-    let outs = generator
-        .outputs
-        .iter()
-        .map(|output| {
-            output
-                .strip_prefix(directory)?
-                .to_str()
-                .context("Invalid perfect hash output")
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let outs = relative_outputs(generator, directory)?;
 
     let cmd = format!(
         r#"script="$(execpath {script_name})" && bash "$$script" "$(execpath {input})" "$${{script%/{package}/{script_name}}}" "$(RULEDIR)" "$(execpath @gperf//:gperf)""#
     );
 
-    let mut rule = format!("genrule(\n    name = \"{name}\",\n");
-
-    rule.push_str(&string_list("srcs", srcs.iter().map(String::as_str)));
-
-    rule.push_str(&string_list("outs", outs));
-    writeln!(rule, "    cmd = {},", serde_json::to_string(&cmd)?)?;
-
-    rule.push_str(&string_list("tools", [script_name, "@gperf//:gperf"]));
-
-    rule.push(')');
+    let rule = genrule(
+        &name,
+        srcs.iter().map(String::as_str),
+        outs,
+        &cmd,
+        &[script_name, "@gperf//:gperf"],
+    )?;
 
     builds.get_mut(directory).unwrap().rule(rule);
 
@@ -503,16 +492,7 @@ pub fn trace_constants(builds: &mut Packages, generator: &Generator) -> Result<(
         .collect::<Vec<_>>()
         .join(",");
 
-    let outputs = generator
-        .outputs
-        .iter()
-        .map(|output| {
-            output
-                .strip_prefix(&trace.directory)?
-                .to_str()
-                .context("Invalid trace constants output")
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let outputs = relative_outputs(generator, &trace.directory)?;
 
     let cmd = format!(
         "\"$(execpath :{tool})\" \
@@ -525,21 +505,13 @@ pub fn trace_constants(builds: &mut Packages, generator: &Generator) -> Result<(
         trace.scope, trace.header_path
     );
 
-    let mut rule = format!("genrule(\n    name = \"{tool}_cpp\",\n");
-
-    rule.push_str(&string_list(
-        "srcs",
+    package.rule(genrule(
+        &format!("{tool}_cpp"),
         trace.inputs.iter().map(String::as_str),
-    ));
-
-    rule.push_str(&string_list("outs", outputs));
-
-    writeln!(rule, "    cmd = {},", serde_json::to_string(&cmd)?)?;
-    writeln!(rule, "    tools = [\":{tool}\"],")?;
-
-    rule.push(')');
-
-    package.rule(rule);
+        outputs,
+        &cmd,
+        &[&format!(":{tool}")],
+    )?);
 
     Ok(())
 }
@@ -605,25 +577,7 @@ pub fn configured_source(
             "Invalid substitution variable: {variable}"
         );
 
-        let owner = owner(builds, path)
-            .with_context(|| format!("Missing package for {}", path.display()))?
-            .to_owned();
-
-        let relative = path
-            .strip_prefix(&owner)?
-            .to_str()
-            .context("Invalid substitution input")?;
-
-        let label = if owner == directory {
-            relative.to_owned()
-        } else {
-            builds
-                .get_mut(&owner)
-                .unwrap()
-                .export_to(relative, directory);
-
-            format!("//{}:{relative}", owner.display())
-        };
+        let label = repository_file(builds, directory, path)?;
 
         args.push(variable.clone());
         args.push(format!("\"$(execpath {label})\""));
@@ -648,15 +602,7 @@ pub fn configured_source(
 
     let cmd = format!("perl -0777 -e '{script}' {} > \"$@\"", args.join(" "));
 
-    let mut rule = format!("genrule(\n    name = \"{name}\",\n");
-
-    rule.push_str(&string_list("srcs", srcs.iter().map(String::as_str)));
-
-    rule.push_str(&string_list("outs", [output]));
-
-    writeln!(rule, "    cmd = {},", serde_json::to_string(&cmd)?)?;
-
-    rule.push(')');
+    let rule = genrule(&name, srcs.iter().map(String::as_str), [output], &cmd, &[])?;
 
     let build = builds
         .get_mut(directory)
@@ -732,25 +678,23 @@ pub fn file(packages: &mut Packages, package: &Path, file: &str) -> Result<Strin
         .map(Path::to_path_buf)
         .unwrap_or_else(|| package.join(file));
 
-    let path = normalize_path(&path)?;
+    repository_file(packages, package, &normalize_path(&path)?)
+}
 
-    let directory = owner(packages, &path)
-        .with_context(|| format!("Missing package for {}", path.display()))?;
+fn repository_file(packages: &mut Packages, package: &Path, path: &Path) -> Result<String> {
+    let directory =
+        owner(packages, path).with_context(|| format!("Missing package for {}", path.display()))?;
+
+    let relative = path
+        .strip_prefix(directory)?
+        .to_str()
+        .context("Invalid source filename")?;
 
     if directory == package {
-        return Ok(path
-            .strip_prefix(package)?
-            .to_str()
-            .context("Invalid source filename")?
-            .to_owned());
+        return Ok(relative.to_owned());
     }
 
     let directory = directory.to_owned();
-
-    let relative = path
-        .strip_prefix(&directory)?
-        .to_str()
-        .context("Invalid source filename")?;
 
     packages
         .get_mut(&directory)
