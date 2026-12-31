@@ -1,0 +1,31 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "TestCoroTransport",
+    srcs = ["TestCoroTransport.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_cancellable_baton",
+        "//proxygen/lib/transport/test:headers",
+        "@folly//folly/coro:sleep",
+        "@folly//folly/io/async/testing:mocks",
+        "@folly//folly/io/coro:socket",
+        "@folly//folly/io/coro:transport",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:random",
+        "@folly//folly:synchronized",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "HTTPConnectTransportTest.h",
+        "TestCoroTransport.h",
+    ],
+    include_prefix = "proxygen/lib/http/coro/transport/test",
+)

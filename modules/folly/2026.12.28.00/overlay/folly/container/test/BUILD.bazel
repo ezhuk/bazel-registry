@@ -1,0 +1,636 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "dynamic_ring_queue_test",
+    srcs = ["DynamicRingQueueTest.cpp"],
+    deps = [
+        "//folly/container:dynamic_ring_queue",
+        "//folly/lang:bits",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "fixed_capacity_ring_queue_test",
+    srcs = ["FixedCapacityRingQueueTest.cpp"],
+    deps = [
+        "//folly/container:fixed_capacity_ring_queue",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "hive_test",
+    srcs = ["HiveTest.cpp"],
+    deps = [
+        "//folly/container:hive",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "f14_set-test",
+    srcs = ["F14SetTest.cpp"],
+    deps = [
+        ":iterator_test_util",
+        "//folly/container/testing:f14_test_util",
+        "//folly/container/testing:tracking_types",
+        "//folly/container:f14_hash",
+        "//folly/lang:keep",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:benchmark",
+        "//folly:conv",
+        "//folly:fbstring",
+        "//folly:portability",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "f14_map-test",
+    srcs = ["F14MapTest.cpp"],
+    deps = [
+        ":iterator_test_util",
+        "//folly/container/testing:f14_test_util",
+        "//folly/container/testing:tracking_types",
+        "//folly/container:f14_hash",
+        "//folly/hash:hash",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:benchmark",
+        "//folly:conv",
+        "//folly:fbstring",
+        "//folly:portability",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "iterator_test",
+    srcs = ["IteratorTest.cpp"],
+    deps = [
+        ":iterator_test_util",
+        "//folly/container:iterator",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_library(
+    name = "iterator_test_util",
+    hdrs = ["IteratorTestUtil.h"],
+    include_prefix = "folly/container/test",
+    deps = [
+        "//folly/container:iterator",
+        "//folly:traits",
+    ],
+)
+
+cc_test(
+    name = "range_traits_test",
+    srcs = ["range_traits_test.cpp"],
+    deps = [
+        "//folly/container:range_traits",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "regex_match_cache_test",
+    srcs = ["RegexMatchCacheTest.cpp"],
+    deps = [
+        "//folly/container:f14_hash",
+        "//folly/container:regex_match_cache",
+        "//folly/container:sorted_vector_types",
+        "//folly/lang:keep",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:portability",
+        "//folly:utility",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "std_bitset_test",
+    srcs = ["StdBitsetTest.cpp"],
+    deps = [
+        "//folly/container:std_bitset",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "tape_test",
+    srcs = ["tape_test.cpp"],
+    deps = [
+        "//folly/container:tape",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:small_vector",
+    ],
+)
+
+cc_test(
+    name = "vector_bool_test",
+    srcs = ["vector_bool_test.cpp"],
+    deps = [
+        "//folly/container/detail:bool_wrapper",
+        "//folly/container:vector_bool",
+        "//folly/memory:allocator",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:memory",
+    ],
+)
+
+cc_test(
+    name = "access_test",
+    srcs = ["AccessTest.cpp"],
+    deps = [
+        "//folly/container:access",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "array_test",
+    srcs = ["ArrayTest.cpp"],
+    deps = [
+        "//folly/container:array",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "bit_iterator_test",
+    srcs = ["BitIteratorTest.cpp"],
+    deps = [
+        "//folly/container:bit_iterator",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "enumerate_test",
+    srcs = ["EnumerateTest.cpp"],
+    deps = [
+        "//folly/container:enumerate",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:range",
+    ],
+)
+
+cc_test(
+    name = "evicting_cache_map_test",
+    srcs = ["EvictingCacheMapTest.cpp"],
+    deps = [
+        "//folly/container:evicting_cache_map",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "generational_cache_map_test",
+    srcs = ["GenerationalCacheMapTest.cpp"],
+    deps = [
+        "//folly/container:generational_cache_map",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+    ],
+)
+
+cc_test(
+    name = "f14_fwd_test",
+    srcs = ["F14FwdTest.cpp"],
+    deps = [
+        "//folly/container:f14_hash_fwd",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "f14_map_test",
+    srcs = ["F14MapTest.cpp"],
+    deps = [
+        ":iterator_test_util",
+        "//folly/container/testing:f14_test_util",
+        "//folly/container/testing:tracking_types",
+        "//folly/container:f14_hash",
+        "//folly/hash:hash",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:benchmark",
+        "//folly:conv",
+        "//folly:fbstring",
+        "//folly:portability",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "f14_map_fallback_test",
+    srcs = ["F14MapTest.cpp"],
+    copts = ["-DFOLLY_F14_FORCE_FALLBACK=1"],
+    deps = [
+        ":iterator_test_util",
+        "//folly/container/testing:f14_test_util",
+        "//folly/container/testing:tracking_types",
+        "//folly/container:f14_hash",
+        "//folly/hash:hash",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:benchmark",
+        "//folly:conv",
+        "//folly:fbstring",
+        "//folly:portability",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "f14_policy_test",
+    srcs = ["F14PolicyTest.cpp"],
+    deps = [
+        "//folly/container/detail:f14_intrinsics_availability",
+        "//folly/container:f14_hash",
+        "//folly/lang:align",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:memory",
+    ],
+)
+
+cc_test(
+    name = "f14_set_test",
+    srcs = ["F14SetTest.cpp"],
+    deps = [
+        ":iterator_test_util",
+        "//folly/container/testing:f14_test_util",
+        "//folly/container/testing:tracking_types",
+        "//folly/container:f14_hash",
+        "//folly/lang:keep",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:benchmark",
+        "//folly:conv",
+        "//folly:fbstring",
+        "//folly:portability",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "f14_set_fallback_test",
+    srcs = ["F14SetTest.cpp"],
+    copts = ["-DFOLLY_F14_FORCE_FALLBACK=1"],
+    deps = [
+        ":iterator_test_util",
+        "//folly/container/testing:f14_test_util",
+        "//folly/container/testing:tracking_types",
+        "//folly/container:f14_hash",
+        "//folly/lang:keep",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:benchmark",
+        "//folly:conv",
+        "//folly:fbstring",
+        "//folly:portability",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "heap_vector_types_test",
+    srcs = ["heap_vector_types_test.cpp"],
+    deps = [
+        "//folly/container:heap_vector_types",
+        "//folly/memory:malloc",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:random",
+        "//folly:range",
+        "//folly:small_vector",
+        "//folly:utility",
+    ],
+)
+
+cc_test(
+    name = "f14_fancy_pointer_test",
+    srcs = ["F14FancyPointerTest.cpp"],
+    deps = [
+        "//folly/container:f14_hash",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_binary(
+    name = "f14_small_overheads",
+    srcs = ["F14SmallOverheads.cpp"],
+    deps = [
+        "//folly/container:f14_hash",
+        "//folly/lang:keep",
+    ],
+)
+
+cc_test(
+    name = "f14_asan_support_test",
+    srcs = ["F14AsanSupportTest.cpp"],
+    deps = [
+        "//folly/container:f14_hash",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "f14_mixed_optimization_o0",
+    srcs = ["F14MixedOptimizationOps.cpp"],
+    copts = ["-DFOLLY_F14_MIXED_OPT_NS=o0"],
+    deps = [
+        ":f14_mixed_optimization_o2",
+        "//folly/container/detail:f14_hash_detail",
+        "//folly/container:f14_hash",
+        "//folly:conv",
+    ],
+)
+
+cc_library(
+    name = "f14_mixed_optimization_o2",
+    srcs = ["F14MixedOptimizationOps.cpp"],
+    copts = ["-DFOLLY_F14_MIXED_OPT_NS=o2"],
+    deps = [
+        "//folly/container/detail:f14_hash_detail",
+        "//folly/container:f14_hash",
+        "//folly:conv",
+    ],
+)
+
+cc_test(
+    name = "f14_mixed_optimization_test",
+    srcs = ["F14MixedOptimizationTest.cpp"],
+    deps = [
+        ":f14_mixed_optimization_o0",
+        ":f14_mixed_optimization_o2",
+        "//folly/container/detail:f14_hash_detail",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "foreach_test",
+    srcs = ["ForeachTest.cpp"],
+    deps = [
+        "//folly/container:foreach",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:traits",
+    ],
+)
+
+cc_test(
+    name = "heterogeneous_access_test",
+    srcs = ["HeterogeneousAccessTest.cpp"],
+    deps = [
+        "//folly/container:heterogeneous_access",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:fbstring",
+        "//folly:portability",
+        "//folly:range",
+        "//folly:small_vector",
+        "//folly:traits",
+    ],
+)
+
+cc_test(
+    name = "merge_test",
+    srcs = ["MergeTest.cpp"],
+    deps = [
+        "//folly/container:merge",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "sparse_byte_set_test",
+    srcs = ["SparseByteSetTest.cpp"],
+    deps = [
+        "//folly/container:sparse_byte_set",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "util_test",
+    srcs = ["UtilTest.cpp"],
+    deps = [
+        "//folly/container/detail:util",
+        "//folly/container/testing:tracking_types",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:optional",
+        "//folly:range",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "weighted_evicting_cache_map_test",
+    srcs = ["WeightedEvictingCacheMapTest.cpp"],
+    deps = [
+        "//folly/container:weighted_evicting_cache_map",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "intrusive_heap_test",
+    srcs = ["IntrusiveHeapTest.cpp"],
+    deps = [
+        "//folly/container:intrusive_heap",
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:random",
+    ],
+)
+
+cc_test(
+    name = "intrusive_list_test",
+    srcs = ["IntrusiveListTest.cpp"],
+    deps = [
+        "//folly/container:intrusive_list",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_binary(
+    name = "hash_maps_bench",
+    srcs = ["HashMapsBench.cpp"],
+    deps = [
+        "//folly/container:f14_hash",
+        "//folly/hash:hash",
+        "//folly/init:init",
+        "//folly/lang:align",
+        "//folly/lang:exception",
+        "//folly/portability:gflags",
+        "//folly:benchmark",
+        "//folly:benchmark_util",
+        "//folly:conv",
+        "//folly:function",
+        "//folly:random",
+        "@fmt",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "reserve_test",
+    srcs = ["ReserveTest.cpp"],
+    deps = [
+        "//folly/container:f14_hash",
+        "//folly/container:reserve",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "fbvector_test",
+    srcs = [
+        "FBVectorTest.cpp",
+        "FBVectorTests.cpp.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        "//folly/container:irange",
+        "//folly/memory:malloc",
+        "//folly/portability:gtest",
+        "//folly/test:fbvector_test_util",
+        "//folly/testing/common:test_main",
+        "//folly:fbstring",
+        "//folly:fbvector",
+        "//folly:random",
+        "//folly:traits",
+    ],
+)
+
+cc_test(
+    name = "fbvector_erased_test",
+    srcs = [
+        "FBVectorErasedAlignmentTest.cpp",
+        "FBVectorErasedTest.cpp",
+    ],
+    deps = [
+        "//folly/container:fbvector_erased",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "map_util_test",
+    srcs = ["MapUtilTest.cpp"],
+    deps = [
+        "//folly/container:f14_hash",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:map_util",
+        "//folly:sorted_vector_types",
+        "//folly:traits",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "small_vector_test",
+    srcs = ["small_vector_test.cpp"],
+    deps = [
+        "//folly/container:iterator",
+        "//folly/memory:uninitialized_memory_hacks",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+        "//folly:small_vector",
+        "//folly:sorted_vector_types",
+        "//folly:traits",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "sorted_vector_types_test",
+    srcs = ["sorted_vector_test.cpp"],
+    deps = [
+        "//folly/memory:malloc",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:optional",
+        "//folly:range",
+        "//folly:sorted_vector_types",
+        "//folly:utility",
+    ],
+)
+
+cc_test(
+    name = "collection_util_test",
+    srcs = ["CollectionUtilTest.cpp"],
+    deps = [
+        "//folly/container:collection_util",
+        "//folly/container:f14_hash",
+        "//folly/json:dynamic",
+        "//folly/testing/common:test_main",
+        "//folly:small_vector",
+        "//folly:sorted_vector_types",
+    ],
+)
+
+cc_test(
+    name = "irange_test",
+    srcs = ["IRangeTest.cpp"],
+    deps = [
+        "//folly/container:irange",
+        "//folly/testing/common:test_main",
+        "@googletest//:gtest",
+    ],
+)

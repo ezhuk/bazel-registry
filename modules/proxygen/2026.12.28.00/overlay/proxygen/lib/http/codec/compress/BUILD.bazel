@@ -1,0 +1,136 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_codec_compress_fast_header_name",
+    deps = [
+        ":headers",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "@folly//folly:string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_compress_hpack",
+    srcs = [
+        "HPACKCodec.cpp",
+        "HPACKContext.cpp",
+        "HPACKDecodeBuffer.cpp",
+        "HPACKDecoder.cpp",
+        "HPACKDecoderBase.cpp",
+        "HPACKEncodeBuffer.cpp",
+        "HPACKEncoder.cpp",
+        "HPACKEncoderBase.cpp",
+        "HPACKHeader.cpp",
+        "HeaderIndexingStrategy.cpp",
+        "HeaderTable.cpp",
+        "Huffman.cpp",
+        "Logging.cpp",
+        "NoPathIndexingStrategy.cpp",
+        "StaticHeaderTable.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_compress_compression_info",
+        ":proxygen_http_codec_compress_fast_header_name",
+        ":proxygen_http_codec_compress_header_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_direction",
+        "//proxygen/lib/http/codec:proxygen_http_codec_util",
+        "//proxygen/lib/http:proxygen_http_header_constants",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "//proxygen/lib/http:proxygen_http_message",
+        "//proxygen/lib/utils:proxygen_utils_logging",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/lang:bits",
+        "@folly//folly/portability:sockets",
+        "@folly//folly:c_portability",
+        "@folly//folly:conv",
+        "@folly//folly:fbstring",
+        "@folly//folly:indestructible",
+        "@folly//folly:small_vector",
+        "@folly//folly:thread_local",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_compress_qpack",
+    srcs = [
+        "QPACKCodec.cpp",
+        "QPACKContext.cpp",
+        "QPACKDecoder.cpp",
+        "QPACKEncoder.cpp",
+        "QPACKHeaderTable.cpp",
+        "QPACKStaticHeaderTable.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_compress_header_codec",
+        ":proxygen_http_codec_compress_hpack",
+        "//proxygen/lib/http/codec:proxygen_http_codec_direction",
+        "//proxygen/lib/http/codec:proxygen_http_codec_util",
+        "//proxygen/lib/http:proxygen_http_header_constants",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "//proxygen/lib/http:proxygen_http_message",
+        "@folly//folly/io/async:destructor_check",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:indestructible",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_compress_compression_info",
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_http_codec_compress_header_codec",
+    deps = [
+        ":headers",
+        "//proxygen/lib/http:proxygen_http_http_header_size",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "@folly//folly:expected",
+        "@folly//folly:fbstring",
+        "@folly//folly:range",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "CompressionInfo.h",
+        "HPACKCodec.h",
+        "HPACKConstants.h",
+        "HPACKContext.h",
+        "HPACKDecodeBuffer.h",
+        "HPACKDecoder.h",
+        "HPACKDecoderBase.h",
+        "HPACKEncodeBuffer.h",
+        "HPACKEncoder.h",
+        "HPACKEncoderBase.h",
+        "HPACKHeader.h",
+        "HPACKHeaderName.h",
+        "HPACKStreamingCallback.h",
+        "Header.h",
+        "HeaderCodec.h",
+        "HeaderIndexingStrategy.h",
+        "HeaderPiece.h",
+        "HeaderTable.h",
+        "Huffman.h",
+        "Logging.h",
+        "NoPathIndexingStrategy.h",
+        "QPACKCodec.h",
+        "QPACKContext.h",
+        "QPACKDecoder.h",
+        "QPACKEncoder.h",
+        "QPACKHeaderTable.h",
+        "QPACKStaticHeaderTable.h",
+        "StaticHeaderTable.h",
+    ],
+    include_prefix = "proxygen/lib/http/codec/compress",
+)

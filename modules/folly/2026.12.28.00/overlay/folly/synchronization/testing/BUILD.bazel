@@ -1,0 +1,30 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "deterministic_schedule",
+    srcs = [
+        "BufferedAtomic.cpp",
+        "DeterministicSchedule.cpp",
+    ],
+    hdrs = [
+        "BufferedAtomic.h",
+        "DeterministicSchedule.h",
+    ],
+    include_prefix = "folly/synchronization/testing",
+    deps = [
+        "//folly/concurrency:cache_locality",
+        "//folly/detail:futex",
+        "//folly/lang:customization_point",
+        "//folly/synchronization/detail:atomic_utils",
+        "//folly/synchronization/test:semaphore",
+        "//folly/synchronization:asymmetric_thread_fence",
+        "//folly/synchronization:atomic_notification",
+        "//folly/synchronization:atomic_util",
+        "//folly:random",
+        "//folly:scope_guard",
+        "//folly:singleton_thread_local",
+        "@glog",
+    ],
+)

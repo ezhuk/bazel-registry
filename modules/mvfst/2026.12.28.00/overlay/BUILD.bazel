@@ -1,0 +1,72 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_license//rules:license.bzl", "license")
+
+package(
+    default_applicable_licenses = [":license"],
+    default_visibility = ["//visibility:public"],
+)
+
+license(
+    name = "license",
+    license_kinds = ["@rules_license//licenses/spdx:MIT"],
+    license_text = "LICENSE",
+)
+
+cc_library(
+    name = "mvfst_transport",
+    deps = [
+        "//quic/api:stream_async_transport",
+        "//quic/api:transport",
+    ],
+)
+
+cc_library(
+    name = "mvfst_client",
+    deps = [
+        "//quic/client:client",
+        "//quic/logging:file_qlogger",
+    ],
+)
+
+cc_library(
+    name = "mvfst_server",
+    deps = [
+        "//quic/fizz/server/handshake:fizz_server_handshake",
+        "//quic/logging:file_qlogger",
+        "//quic/server:server",
+    ],
+)
+
+cc_library(
+    name = "mvfst_events",
+    deps = ["//quic/common/events:eventbase"],
+)
+
+cc_library(
+    name = "mvfst_fizz_client",
+    deps = ["//quic/fizz/client/handshake:fizz_client_handshake"],
+)
+
+cc_library(
+    name = "mvfst_observer",
+    deps = ["//quic/observer:socket_observer_container"],
+)
+
+cc_library(
+    name = "mvfst_state_machine",
+    deps = ["//quic/state:quic_state_machine"],
+)
+
+cc_library(
+    name = "mvfst_server_async_tran",
+    deps = [
+        "//quic/logging:file_qlogger",
+        "//quic/server/async_tran:server_async_transport",
+        "//quic/server:server",
+    ],
+)
+
+cc_library(
+    name = "mvfst_qlogger",
+    deps = ["//quic/logging:file_qlogger"],
+)

@@ -1,0 +1,102 @@
+load("@cmake_configure_file//:cmake_configure_file.bzl", "cmake_configure_file")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cmake_configure_file(
+    name = "quic-logging-config",
+    src = "quic-logging-config.h.in",
+    out = "quic-logging-config.h",
+    defines = ["MVFST_LOGGING_BACKEND=GLOG"],
+)
+
+cc_library(
+    name = "enum",
+    hdrs = ["QuicEnum.h"],
+    include_prefix = "quic",
+    deps = [
+        "//quic/common/third-party:better_enums",
+        "@folly//folly/lang:assume",
+    ],
+)
+
+cc_library(
+    name = "logging_config",
+    hdrs = [":quic-logging-config"],
+    include_prefix = "quic",
+)
+
+cc_library(
+    name = "config",
+    hdrs = ["mvfst-config.h"],
+    include_prefix = "quic",
+    deps = [
+        "//quic/common/third-party:tiny_optional",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/container:heap_vector_types",
+        "@folly//folly:network_address",
+        "@folly//folly:small_vector",
+    ],
+)
+
+cc_library(
+    name = "constants",
+    srcs = ["QuicConstants.cpp"],
+    hdrs = [
+        "QuicConstants.h",
+        "QuicTypealiases.h",
+    ],
+    include_prefix = "quic",
+    deps = [
+        ":enum",
+        "@folly//folly/chrono:clock",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/lang:assume",
+    ],
+)
+
+cc_test(
+    name = "QuicConstantsMobileTest",
+    srcs = [
+        "facebook/QuicConstantsMobile.cpp",
+        "facebook/test/QuicConstantsMobileTest.cpp",
+        "QuicConstants.h",
+        "QuicTypealiases.h",
+    ],
+    local_includes = [".."],
+    deps = [
+        ":enum",
+        "//quic/common/test:test_main",
+        "@fmt",
+        "@folly//folly/chrono:clock",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_library(
+    name = "exception",
+    srcs = ["QuicException.cpp"],
+    hdrs = ["QuicException.h"],
+    include_prefix = "quic",
+    deps = [
+        ":constants",
+        ":tls_exception",
+        "//quic/common:mvfst_logging",
+        "//quic/common:optional",
+        "//quic/common:variant",
+        "@fmt",
+        "@folly//folly:range",
+    ],
+)
+
+cc_library(
+    name = "tls_exception",
+    srcs = ["QuicTLSExceptionFizz.cpp"],
+    hdrs = ["QuicTLSException.h"],
+    include_prefix = "quic",
+    deps = [
+        ":constants",
+        "@fizz//fizz/record:record",
+    ],
+)

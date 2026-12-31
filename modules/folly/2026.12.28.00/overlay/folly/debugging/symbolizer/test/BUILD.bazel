@@ -1,0 +1,51 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "dwarf_cursor_test",
+    srcs = ["DwarfCursorTest.cpp"],
+    deps = [
+        "//folly/debugging/symbolizer:dwarf_cursor",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "dwarf_line_number_vm_test",
+    srcs = ["DwarfLineNumberVMTest.cpp"],
+    deps = [
+        "//folly/debugging/symbolizer:dwarf",
+        "//folly/lang:cstring_view",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:varint",
+    ],
+)
+
+cc_test(
+    name = "dwarf_util_test",
+    srcs = ["DwarfUtilTest.cpp"],
+    deps = [
+        "//folly/debugging/symbolizer:dwarf",
+        "//folly/debugging/symbolizer:elf_cache",
+        "//folly/lang:cstring_view",
+        "//folly/portability:gtest",
+        "//folly/portability:sys_mman",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:file_util",
+        "//folly:utility",
+        "//folly:varint",
+    ],
+)
+
+cc_test(
+    name = "signal_handler_windows_test",
+    srcs = ["SignalHandlerWindowsTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)

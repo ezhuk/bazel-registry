@@ -1,0 +1,113 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "buffered_stat_test",
+    srcs = ["BufferedStatTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/stats/detail:buffered_stat",
+        "//folly/testing/common:test_main",
+        "//folly:range",
+    ],
+)
+
+cc_test(
+    name = "digest_builder_test",
+    srcs = ["DigestBuilderTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/stats:digest_builder",
+        "//folly/stats:tdigest",
+        "//folly/testing/common:test_main",
+        "//folly:range",
+    ],
+)
+
+cc_test(
+    name = "histogram_test",
+    srcs = ["HistogramTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/stats/detail:bucket",
+        "//folly/stats:histogram",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "streaming_stats_test",
+    srcs = ["StreamingStatsTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/stats:streaming_stats",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "quantile_estimator_test",
+    srcs = ["QuantileEstimatorTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/stats:quantile_estimator",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "quantile_histogram_test",
+    srcs = ["QuantileHistogramTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/stats:quantile_histogram",
+        "//folly/testing/common:test_main",
+        "//folly:range",
+    ],
+)
+
+cc_test(
+    name = "sliding_window_test",
+    srcs = ["SlidingWindowTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/stats/detail:sliding_window",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "tdigest_test",
+    srcs = ["TDigestTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/stats:tdigest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "time_series_test",
+    srcs = ["TimeSeriesTest.cpp"],
+    deps = [
+        "//folly/container:irange",
+        "//folly/portability:gtest",
+        "//folly/stats/detail:bucket",
+        "//folly/stats:bucketed_time_series",
+        "//folly/stats:multi_level_time_series",
+        "//folly/testing/common:test_main",
+        "//folly:random",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "timeseries_histogram_test",
+    srcs = ["TimeseriesHistogramTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/stats:timeseries_histogram",
+        "//folly/testing/common:test_main",
+    ],
+)

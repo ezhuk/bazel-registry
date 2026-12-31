@@ -1,0 +1,44 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_sink_client_sink",
+    srcs = ["HTTPTransactionSink.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_sink_client_sink_interface",
+        "//proxygen/lib/http/observer:proxygen_http_observer_session_observer_container",
+        "//proxygen/lib/http/session:proxygen_http_session_hq_session",
+        "//proxygen/lib/http/session:proxygen_http_session_http_transaction",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_sink_flow_control_info",
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_http_sink_client_sink_interface",
+    deps = [
+        ":headers",
+        ":proxygen_http_sink_flow_control_info",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/observer:proxygen_http_observer_http_transaction_observer_container",
+        "//proxygen/lib/http:proxygen_http_message",
+        "@folly//folly:cpp_attributes",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "FlowControlInfo.h",
+        "HTTPSink.h",
+        "HTTPTransactionSink.h",
+        "HTTPTunnelSink.h",
+    ],
+    include_prefix = "proxygen/lib/http/sink",
+)

@@ -1,0 +1,134 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "fbvector_storage",
+    hdrs = ["FBVectorStorage.h"],
+    include_prefix = "folly/container/detail",
+    deps = [
+        "//folly/lang:checked_math",
+        "//folly/lang:exception",
+        "//folly/memory:malloc",
+        "//folly:constexpr_math",
+        "//folly:memory",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "bit_iterator_detail",
+    hdrs = ["BitIteratorDetail.h"],
+    include_prefix = "folly/container/detail",
+    deps = [
+        "//folly/detail:iterators",
+        "//folly/portability:sys_types",
+    ],
+)
+
+cc_library(
+    name = "f14_intrinsics_availability",
+    hdrs = ["F14IntrinsicsAvailability.h"],
+    include_prefix = "folly/container/detail",
+    deps = ["//folly:portability"],
+)
+
+cc_library(
+    name = "f14_hash_detail",
+    srcs = ["F14Table.cpp"],
+    hdrs = [
+        "F14MapFallback.h",
+        "F14Policy.h",
+        "F14SetFallback.h",
+        "F14Table.h",
+    ],
+    include_prefix = "folly/container/detail",
+    deps = [
+        ":f14_defaults",
+        ":f14_intrinsics_availability",
+        ":f14_mask",
+        ":util",
+        "//folly/container:heterogeneous_access",
+        "//folly/container:iterator",
+        "//folly/detail:iterators",
+        "//folly/functional:invoke",
+        "//folly/hash:hash",
+        "//folly/lang:align",
+        "//folly/lang:assume",
+        "//folly/lang:exception",
+        "//folly/lang:pretty",
+        "//folly/lang:safe_assert",
+        "//folly/memory:allocator",
+        "//folly/memory:malloc",
+        "//folly/portability:builtins",
+        "//folly:bits",
+        "//folly:constexpr_math",
+        "//folly:likely",
+        "//folly:memory",
+        "//folly:optional",
+        "//folly:portability",
+        "//folly:scope_guard",
+        "//folly:traits",
+        "//folly:unit",
+    ],
+)
+
+cc_library(
+    name = "util",
+    hdrs = ["Util.h"],
+    include_prefix = "folly/container/detail",
+    deps = [
+        "//folly/container:iterator",
+        "//folly/functional:apply_tuple",
+        "//folly:traits",
+    ],
+)
+
+cc_library(
+    name = "f14_mask",
+    hdrs = ["F14Mask.h"],
+    include_prefix = "folly/container/detail",
+    deps = [
+        ":f14_intrinsics_availability",
+        "//folly/lang:assume",
+        "//folly/lang:safe_assert",
+        "//folly:bits",
+        "//folly:constexpr_math",
+        "//folly:likely",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "f14_defaults",
+    hdrs = ["F14Defaults.h"],
+    include_prefix = "folly/container/detail",
+    deps = ["//folly/container:heterogeneous_access_fwd"],
+)
+
+cc_library(
+    name = "intrusive_list",
+    hdrs = ["IntrusiveList.h"],
+    include_prefix = "folly/container/detail",
+    deps = ["//folly/lang:safe_assert"],
+)
+
+cc_library(
+    name = "tape_detail",
+    hdrs = ["tape_detail.h"],
+    include_prefix = "folly/container/detail",
+    deps = [
+        "//folly/container:iterator",
+        "//folly/container:range_traits",
+        "//folly/lang:hint",
+        "//folly/memory:uninitialized_memory_hacks",
+        "//folly:portability",
+        "//folly:range",
+    ],
+)
+
+cc_library(
+    name = "bool_wrapper",
+    hdrs = ["BoolWrapper.h"],
+    include_prefix = "folly/container/detail",
+)

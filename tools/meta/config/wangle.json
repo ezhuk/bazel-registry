@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "cmake_configure_file": "0.2.0",
-    "fizz": "2026.11.23.00",
+    "fizz": "2026.12.28.00",
     "fmt": "12.1.0",
-    "folly": "2026.11.23.00",
+    "folly": "2026.12.28.00",
     "googletest": {
       "version": "1.18.0.bcr.1",
       "targets": {

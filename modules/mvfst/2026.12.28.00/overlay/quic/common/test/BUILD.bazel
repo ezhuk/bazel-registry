@@ -1,0 +1,267 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "MvfstLoggingTest",
+    srcs = ["MvfstLoggingTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:mvfst_logging",
+    ],
+)
+
+cc_test(
+    name = "IntervalSetTest",
+    srcs = ["IntervalSetTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:interval_set",
+    ],
+)
+
+cc_test(
+    name = "TransportLooperTest",
+    srcs = ["FunctionLooperTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/api:transport_lite",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/events:highres_quic_timer",
+    ],
+)
+
+cc_test(
+    name = "VariantTest",
+    srcs = ["VariantTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:variant",
+    ],
+)
+
+cc_test(
+    name = "QuicExceptionFormatTest",
+    srcs = ["QuicExceptionFormatTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic:exception",
+        "@fmt",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "BufAccessorTest",
+    srcs = ["BufAccessorTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:buf_accessor",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "BufUtilTest",
+    srcs = ["BufUtilTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:buf_accessor",
+        "//quic/common:buf_util",
+        "//quic/common:string_utils",
+        "@folly//folly/io:iobuf",
+    ],
+)
+
+cc_test(
+    name = "ChainedByteRangeTest",
+    srcs = ["ChainedByteRangeTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:buf_util",
+    ],
+)
+
+cc_library(
+    name = "test_client_utils",
+    hdrs = ["TestClientUtils.h"],
+    include_prefix = "quic/common/test",
+    deps = ["@fizz//fizz/protocol:certificate_verifier"],
+)
+
+cc_library(
+    name = "test_packet_builders",
+    srcs = ["TestPacketBuilders.cpp"],
+    hdrs = ["TestPacketBuilders.h"],
+    include_prefix = "quic/common/test",
+    deps = [
+        "//quic/api:quic_batch_writer",
+        "//quic/codec:pktbuilder",
+        "//quic/codec:types",
+        "//quic/state:ack_states",
+        "//quic/state:quic_state_machine",
+        "//quic/state:state_functions",
+    ],
+)
+
+cc_library(
+    name = "test_transport_utils",
+    srcs = ["TestTransportUtils.cpp"],
+    hdrs = ["TestTransportUtils.h"],
+    include_prefix = "quic/common/test",
+    deps = [
+        "//quic/common:buf_util",
+        "//quic/common:expected",
+        "//quic/common:mvfst_logging",
+        "//quic/common:string_utils",
+        "//quic/congestion_control:cubic",
+        "//quic/flowcontrol:flow_control",
+        "//quic/handshake/test:mocks",
+        "//quic/state:quic_state_machine",
+        "@folly//folly/portability:gmock",
+    ],
+)
+
+cc_library(
+    name = "test_utils",
+    srcs = ["TestUtils.cpp"],
+    hdrs = ["TestUtils.h"],
+    include_prefix = "quic/common/test",
+    deps = [
+        ":test_packet_builders",
+        ":test_transport_utils",
+        "//quic/api:quic_batch_writer",
+        "//quic/api:transport_helpers",
+        "//quic/codec:pktbuilder",
+        "//quic/codec:types",
+        "//quic/common/testutil:mock_async_udp_socket",
+        "//quic/common:buf_util",
+        "//quic/common:mvfst_logging",
+        "//quic/common:string_utils",
+        "//quic/fizz/client/handshake:psk_cache",
+        "//quic/fizz/handshake:fizz_handshake",
+        "//quic/fizz/server/handshake:fizz_server_handshake",
+        "//quic/fizz/server/handshake:handshake_app_token",
+        "//quic/handshake/test:mocks",
+        "//quic/logging:file_qlogger",
+        "//quic/server/handshake:stateless_reset_generator",
+        "//quic/server/state:server",
+        "//quic/state/stream:stream",
+        "//quic/state:ack_event",
+        "//quic/state:ack_states",
+        "//quic/state:loss_state",
+        "//quic/state:outstanding_packet",
+        "//quic/state:quic_state_machine",
+        "@fizz//fizz/backend:openssl",
+        "@fizz//fizz/client:fizz_client_context",
+        "@fizz//fizz/crypto/test:TestUtil",
+        "@fizz//fizz/protocol/clock/test:mock_clock",
+        "@fizz//fizz/protocol/test:mocks",
+        "@fizz//fizz/server:cert_manager",
+        "@fizz//fizz/server:fizz_server_context",
+    ],
+)
+
+cc_test(
+    name = "TimeUtilTest",
+    srcs = ["TimeUtilTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:time_util",
+    ],
+)
+
+cc_test(
+    name = "QuicBufferTest",
+    srcs = ["QuicBufferTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:quic_buffer",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "QuicRangeConversionTest",
+    srcs = ["QuicRangeConversionTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:quic_buffer",
+    ],
+)
+
+cc_test(
+    name = "TransportKnobsTest",
+    srcs = ["TransportKnobsTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:transport_knobs",
+        "//quic:constants",
+        "@fmt",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "CircularDequeTest",
+    srcs = ["CircularDequeTest.cpp"],
+    deps = [
+        ":test_main",
+        ":test_utils",
+        "//quic/common:circular_deque",
+        "//quic/common:mvfst_logging",
+        "@folly//folly:random",
+    ],
+)
+
+cc_test(
+    name = "SocketUtilTest",
+    srcs = ["SocketUtilTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/udpsocket:folly_async_udp_socket",
+        "//quic/common:socket_util",
+        "@folly//folly/portability:gtest",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "ContiguousCursorTest",
+    srcs = ["ContiguousCursorTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:contiguous_cursor",
+    ],
+)
+
+cc_test(
+    name = "StringUtilsTest",
+    srcs = ["StringUtilsTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:string_utils",
+        "//quic:constants",
+    ],
+)
+
+cc_test(
+    name = "LinuxKernelVersionTest",
+    srcs = ["LinuxKernelVersionTest.cpp"],
+    deps = [
+        ":test_main",
+        "//quic/common:linux_kernel_version",
+    ],
+)
+
+cc_library(
+    name = "test_main",
+    srcs = ["TestMain.cpp"],
+    deps = [
+        "@folly//folly/init:init",
+        "@folly//folly/portability:gflags",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:portability",
+    ],
+)

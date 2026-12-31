@@ -1,0 +1,123 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "sessiontestutils",
+    srcs = ["TestUtils.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec/test:headers",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/io/async/testing:mocks",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_library(
+    name = "mock_quic_socket_driver",
+    deps = [
+        ":headers",
+        "@folly//folly/futures:core",
+        "@folly//folly/io/async/testing:mocks",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:event_base_manager",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:memory",
+        "@folly//folly:optional",
+        "@folly//folly:range",
+        "@mvfst//quic/api/test:mocks",
+        "@mvfst//quic/common/events:folly_eventbase",
+    ],
+)
+
+cc_test(
+    name = "SessionTests",
+    srcs = [
+        "ByteEventTrackerTest.cpp",
+        "DownstreamTransactionTest.cpp",
+        "HTTPDownstreamSessionTest.cpp",
+        "HTTPSessionAcceptorTest.cpp",
+        "HTTPUpstreamSessionTest.cpp",
+        "MockCodecDownstreamTest.cpp",
+        "HTTP2PriorityQueueTest.cpp",
+        "HTTPDefaultSessionCodecFactoryTest.cpp",
+        "HTTPTransactionSMTest.cpp",
+        "HTTPTransactionTest.cpp",
+        "HTTPTransactionWebTransportTest.cpp",
+    ],
+    data = [
+        "test_cert1.pem",
+        "test_cert1.key",
+    ],
+    env = {"test_cert_key_path":"$(rootpath test_cert1.key)","test_cert_pem_path":"$(rootpath test_cert1.pem)"},
+    deps = [
+        ":sessiontestutils",
+        "//proxygen/lib/http/codec/test:codectestutils",
+        "//proxygen/lib/http/webtransport/test:headers",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib/test:testtransport",
+        "//proxygen/lib/transport/test:headers",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/io/async/testing:mock_server_socket",
+        "@folly//folly/io/async/testing:mocks",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "HQSessionTests",
+    srcs = [
+        "HQByteEventTrackerTest.cpp",
+        "HQDownstreamSessionTest.cpp",
+        "HQSessionMocksTest.cpp",
+        "HQSessionTestCommon.cpp",
+        "HQStreamBaseTest.cpp",
+        "HQStreamDispatcherTest.cpp",
+        "HQUpstreamSessionTest.cpp",
+    ],
+    deps = [
+        ":sessiontestutils",
+        "//proxygen/lib/http/codec/test:codectestutils",
+        "//proxygen/lib/http/webtransport/test:headers",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib/test:testtransport",
+        "//proxygen/lib/transport/test:headers",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/io/async/testing:mocks",
+        "@glog",
+        "@googletest//:gtest",
+        "@mvfst//:mvfst_state_machine",
+        "@mvfst//quic/api/test:api_mocks",
+        "@mvfst//quic/api/test:mocks",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/folly_utils:folly_utils",
+        "@mvfst//quic/priority:http_priority_queue",
+        "@mvfst//quic:constants",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "ByteEventTrackerMocks.h",
+        "HQDownstreamSessionTest.h",
+        "HQSessionMocks.h",
+        "HQSessionTestCommon.h",
+        "HQUpstreamSessionTest.h",
+        "HTTPSessionMocks.h",
+        "HTTPSessionTest.h",
+        "HTTPTransactionMocks.h",
+        "MockByteEventTracker.h",
+        "MockHTTPSessionStats.h",
+        "MockHTTPTransactionObserver.h",
+        "MockQuicSocketDriver.h",
+        "MockSessionObserver.h",
+        "TestUtils.h",
+    ],
+    include_prefix = "proxygen/lib/http/session/test",
+)

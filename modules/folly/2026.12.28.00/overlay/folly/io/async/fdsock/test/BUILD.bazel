@@ -1,0 +1,17 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "async_fd_socket_test",
+    srcs = ["AsyncFdSocketTest.cpp"],
+    deps = [
+        "//folly/io/async/fdsock:async_fd_socket",
+        "//folly/io/async/test:async_socket_test_lib",
+        "//folly/io/async/testing:async_socket_test_callbacks",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:sockets",
+        "//folly/testing/common:test_main",
+    ],
+)

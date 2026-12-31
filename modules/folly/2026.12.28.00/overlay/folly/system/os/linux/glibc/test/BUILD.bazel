@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "rseq_test",
+    srcs = ["RseqTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/portability:sched",
+        "//folly/system/os/linux/glibc:rseq",
+        "//folly/testing/common:test_main",
+    ],
+)

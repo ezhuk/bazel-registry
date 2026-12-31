@@ -1,0 +1,767 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "tfo_util",
+    srcs = ["TFOUtil.cpp"],
+    hdrs = ["TFOUtil.h"],
+    include_prefix = "folly/io/async/test",
+    deps = ["//folly/detail:socket_fast_open"],
+)
+
+cc_library(
+    name = "async_signal_handler_test_lib",
+    hdrs = ["AsyncSignalHandlerTestLib.h"],
+    include_prefix = "folly/io/async/test",
+    deps = [
+        ":util",
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_signal_handler",
+        "//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "async_pipe_test",
+    srcs = ["AsyncPipeTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_pipe",
+        "//folly/portability:gtest",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "async_ssl_socket_write_test",
+    srcs = ["AsyncSSLSocketWriteTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_socket",
+        "//folly/io/async:async_ssl_socket",
+        "//folly/io:iobuf",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "async_socket_exception_test",
+    srcs = ["AsyncSocketExceptionTest.cpp"],
+    deps = [
+        "//folly/io/async/ssl:ssl_errors",
+        "//folly/io/async:async_socket_exception",
+        "//folly/io/async:ssl_context",
+        "//folly/portability:gtest",
+        "//folly/portability:openssl",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+    ],
+)
+
+cc_test(
+    name = "async_socket_observer_test",
+    srcs = ["AsyncSocketObserverTest.cpp"],
+    deps = [
+        ":async_socket_test_lib",
+        "//folly/io/async/testing:mocks",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_library(
+    name = "async_socket_test_lib",
+    hdrs = [
+        "AsyncSocketTest.h",
+        "AsyncSocketTest2.h",
+    ],
+    include_prefix = "folly/io/async/test",
+    deps = [
+        "//folly/io/async/testing:blocking_socket",
+        "//folly/io/async/testing:callback_state_enum",
+        "//folly/io/async/testing:test_server_socket",
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_socket",
+        "//folly/io/async:server_socket",
+        "//folly/net:net_ops",
+        "//folly/net:network_socket",
+        "//folly/portability:sockets",
+        "//folly/synchronization:rw_spin_lock",
+    ],
+)
+
+cc_test(
+    name = "async_socket_test",
+    srcs = [
+        "AsyncSocketTest.cpp",
+        "AsyncSocketTest2.cpp",
+    ],
+    deps = [
+        ":async_socket_test_lib",
+        ":conn_callback",
+        ":io_uring_test_util",
+        ":tfo_util",
+        ":util",
+        "//folly/io/async/testing:async_socket_test_callbacks",
+        "//folly/io/async/testing:mocks",
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_socket",
+        "//folly/io/async:io_uring_backend",
+        "//folly/io/async:io_uring_recv",
+        "//folly/io/async:scoped_event_base_thread",
+        "//folly/io/async:server_socket",
+        "//folly/io:iobuf",
+        "//folly/io:socket_option_map",
+        "//folly/net/testing:mock_net_ops_dispatcher",
+        "//folly/net/testing:mock_tcpinfo_dispatcher",
+        "//folly/net:net_ops",
+        "//folly/net:network_socket",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:sockets",
+        "//folly/portability:sys_uio",
+        "//folly/portability:unistd",
+        "//folly/synchronization:baton",
+        "//folly/synchronization:rw_spin_lock",
+        "//folly/testing/common:test_main",
+        "//folly/testing:socket_address_test_helper",
+        "//folly/testing:test_util",
+        "//folly:exception_wrapper",
+        "//folly:network_address",
+        "//folly:random",
+    ],
+)
+
+cc_test(
+    name = "async_transport_test",
+    srcs = ["AsyncTransportTest.cpp"],
+    deps = [
+        "//folly/io/async/testing:mocks",
+        "//folly/io/async:async_socket",
+        "//folly/io/async:async_transport",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "event_handler_test",
+    srcs = ["EventHandlerTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:sockets",
+        "//folly/testing/common:test_main",
+        "//folly:mpmc_queue",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "async_timeout_test",
+    srcs = ["AsyncTimeoutTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "async_udp_socket_test",
+    srcs = ["AsyncUDPSocketTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_udp_server_socket",
+        "//folly/io/async:async_udp_socket",
+        "//folly/io:iobuf",
+        "//folly/io:socket_option_map",
+        "//folly/net/testing:mock_net_ops_dispatcher",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:sockets",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:conv",
+        "//folly:network_address",
+        "//folly:string",
+    ],
+)
+
+cc_test(
+    name = "async_udp_socket_gso_gro_test",
+    srcs = ["AsyncUDPSocketGSOGROTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_udp_server_socket",
+        "//folly/io/async:async_udp_socket",
+        "//folly/io:iobuf",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+        "//folly:network_address",
+    ],
+)
+
+cc_test(
+    name = "async_udp_socket_sendmmsg_test",
+    srcs = ["AsyncUDPSocketSendmmsgTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_udp_server_socket",
+        "//folly/io/async:async_udp_socket",
+        "//folly/io:iobuf",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+        "//folly:network_address",
+    ],
+)
+
+cc_test(
+    name = "async_udp_socket_zero_copy_test",
+    srcs = ["AsyncUDPSocketZeroCopyTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_udp_socket",
+        "//folly/io:iobuf",
+        "//folly/portability:gtest",
+        "//folly/portability:sockets",
+        "//folly/testing/common:test_main",
+        "//folly:network_address",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_library(
+    name = "conn_callback",
+    hdrs = ["ConnCallback.h"],
+    include_prefix = "folly/io/async/test",
+    deps = [
+        "//folly/io/async/testing:callback_state_enum",
+        "//folly/io/async:async_socket",
+    ],
+)
+
+cc_test(
+    name = "delayed_destruction_base_test",
+    srcs = ["DelayedDestructionBaseTest.cpp"],
+    deps = [
+        "//folly/io/async:delayed_destruction",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "delayed_destruction_test",
+    srcs = ["DelayedDestructionTest.cpp"],
+    deps = [
+        "//folly/io/async:delayed_destruction",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "destructor_check_test",
+    srcs = ["DestructorCheckTest.cpp"],
+    deps = [
+        "//folly/io/async:destructor_check",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:memory",
+    ],
+)
+
+cc_binary(
+    name = "event_base_benchmark",
+    srcs = ["EventBaseBenchmark.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/portability:gflags",
+        "//folly:benchmark",
+    ],
+)
+
+cc_library(
+    name = "event_base_test_lib",
+    hdrs = ["EventBaseTestLib.h"],
+    include_prefix = "folly/io/async/test",
+    deps = [
+        ":util",
+        "//folly/futures:core",
+        "//folly/io/async/testing:socket_pair",
+        "//folly/io/async:async_base",
+        "//folly/portability:gmock",
+        "//folly/portability:stdlib",
+        "//folly/portability:unistd",
+        "//folly/synchronization:baton",
+        "//folly/synchronization:relaxed_atomic",
+        "//folly/system:thread_id",
+        "//folly/system:thread_name",
+        "//folly:math",
+        "//folly:memory",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "event_base_test",
+    srcs = ["EventBaseTest.cpp"],
+    deps = [
+        ":async_signal_handler_test_lib",
+        ":event_base_test_lib",
+        "//folly/init:init",
+        "//folly/io/async:async_base",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:function",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "event_base_local_test",
+    srcs = ["EventBaseLocalTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/portability:gtest",
+        "//folly/synchronization:baton",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "event_base_thread_test",
+    srcs = ["EventBaseThreadTest.cpp"],
+    deps = [
+        "//folly/io/async:event_base_manager",
+        "//folly/io/async:event_base_thread",
+        "//folly/portability:gtest",
+        "//folly/synchronization:baton",
+        "//folly/system:thread_name",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "hhwheel_timer_test",
+    srcs = ["HHWheelTimerTest.cpp"],
+    deps = [
+        ":util",
+        "//folly/io/async:async_base",
+        "//folly/io/async:delayed_destruction",
+        "//folly/portability:gtest",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "notification_queue_test",
+    srcs = ["NotificationQueueTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/io/async:scoped_event_base_thread",
+        "//folly/portability:fcntl",
+        "//folly/portability:gtest",
+        "//folly/synchronization:baton",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "atomic_notification_queue_test",
+    srcs = ["AtomicNotificationQueueTest.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/portability:fcntl",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:file_util",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "windows_notification_queue_recovery_test",
+    srcs = [
+        "WindowsNotificationQueueFaultTest.cpp",
+        "WindowsNotificationQueueRecoveryTest.cpp",
+    ],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/net:net_ops",
+        "//folly/net:network_socket",
+        "//folly/portability/provide:iphlpapi",
+        "//folly/portability:event",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:sockets",
+        "//folly/portability:windows",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_binary(
+    name = "notification_queue_benchmark",
+    srcs = ["NotificationQueueBenchmark.cpp"],
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/synchronization:baton",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "request_context_test",
+    srcs = [
+        "RequestContextTest.cpp",
+        "RequestContextHelper.h",
+    ],
+    local_includes = ["../../../.."],
+    deps = [
+        "//folly/container:enumerate",
+        "//folly/io/async:async_base",
+        "//folly/io/async:request_context",
+        "//folly/lang:new",
+        "//folly/portability:gtest",
+        "//folly/synchronization/test:barrier",
+        "//folly/synchronization:call_once",
+        "//folly/synchronization:relaxed_atomic",
+        "//folly/system:thread_name",
+        "//folly/testing/common:test_main",
+        "//folly:memory",
+        "//folly:scope_guard",
+        "//folly:singleton",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "scoped_event_base_thread_test",
+    srcs = ["ScopedEventBaseThreadTest.cpp"],
+    deps = [
+        "//folly/futures:core",
+        "//folly/io/async:event_base_manager",
+        "//folly/io/async:scoped_event_base_thread",
+        "//folly/portability:gtest",
+        "//folly/synchronization:baton",
+        "//folly/system:thread_name",
+        "//folly/testing/common:test_main",
+        "//folly:optional",
+    ],
+)
+
+cc_binary(
+    name = "socket_client",
+    srcs = ["SocketClient.cpp"],
+    deps = [
+        "//folly/io/async/testing:blocking_socket",
+        "//folly/portability:gflags",
+        "//folly:exception_wrapper",
+    ],
+)
+
+cc_test(
+    name = "time_util_test",
+    srcs = ["TimeUtilTest.cpp"],
+    deps = [
+        ":time_util",
+        "//folly/portability:gtest",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "ssl_options_test",
+    srcs = ["SSLOptionsTest.cpp"],
+    deps = [
+        ":ssl_util",
+        "//folly/io/async:ssl_context",
+        "//folly/io/async:ssl_options",
+        "//folly/portability:gtest",
+        "//folly/ssl:openssl_ptr_types",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_library(
+    name = "ssl_util",
+    srcs = ["SSLUtil.cpp"],
+    hdrs = ["SSLUtil.h"],
+    include_prefix = "folly/io/async/test",
+    deps = ["//folly/ssl:openssl_ptr_types"],
+)
+
+cc_library(
+    name = "time_util",
+    srcs = ["TimeUtil.cpp"],
+    hdrs = ["TimeUtil.h"],
+    include_prefix = "folly/io/async/test",
+    deps = [
+        "//folly/portability:sys_types",
+        "//folly/portability:unistd",
+        "//folly/system:thread_id",
+        "//folly:conv",
+        "//folly:portability",
+        "//folly:scope_guard",
+        "//folly:string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "util",
+    hdrs = ["Util.h"],
+    include_prefix = "folly/io/async/test",
+    deps = [
+        ":time_util",
+        "//folly/portability:gtest",
+        "//folly/testing:test_utils",
+    ],
+)
+
+cc_test(
+    name = "write_chain_async_transport_wrapper_test",
+    srcs = ["WriteChainAsyncTransportWrapperTest.cpp"],
+    deps = [
+        "//folly/io/async:async_transport",
+        "//folly/io/async:decorated_async_transport_wrapper",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "write_flags_test",
+    srcs = ["WriteFlagsTest.cpp"],
+    deps = [
+        "//folly/io/async:async_transport",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_library(
+    name = "io_uring_test_fixture",
+    hdrs = ["IoUringTestFixture.h"],
+    include_prefix = "folly/io/async/test",
+    deps = [
+        "//folly/io/async:io_uring_backend",
+        "//folly/portability:gtest",
+    ],
+)
+
+cc_library(
+    name = "io_uring_test_util",
+    srcs = ["IoUringTestUtil.cpp"],
+    hdrs = ["IoUringTestUtil.h"],
+    include_prefix = "folly/io/async/test",
+    deps = [
+        ":async_socket_test_lib",
+        ":conn_callback",
+        ":io_uring_test_fixture",
+        "//folly/io/async/testing:async_socket_test_callbacks",
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_socket",
+        "//folly/io/async:async_transport",
+        "//folly/io/async:io_uring_backend",
+        "//folly/io/async:io_uring_setup_retry",
+        "//folly/io:iobuf",
+        "//folly/portability:gtest",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "async_socket_provided_buffer_test",
+    srcs = ["AsyncSocketProvidedBufferTest.cpp"],
+    deps = [
+        ":io_uring_test_util",
+        "//folly/io/async:async_socket",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_library(
+    name = "zero_copy_lib",
+    srcs = ["ZeroCopy.cpp"],
+    hdrs = ["ZeroCopy.h"],
+    include_prefix = "folly/io/async/test",
+    deps = [
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_socket",
+        "//folly/io/async:server_socket",
+        "//folly/io:iobuf",
+        "//folly:exception_wrapper",
+        "//folly:network_address",
+    ],
+)
+
+cc_test(
+    name = "zero_copy_test",
+    srcs = ["ZeroCopyTest.cpp"],
+    deps = [
+        ":io_uring_test_util",
+        ":zero_copy_lib",
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_socket",
+        "//folly/io:iobuf",
+        "//folly/portability:gtest",
+        "//folly/portability:sockets",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_binary(
+    name = "zero_copy_benchmark",
+    srcs = ["ZeroCopyBenchmark.cpp"],
+    deps = [
+        ":zero_copy_lib",
+        "//folly/portability:gflags",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "async_ssl_socket_test",
+    srcs = [
+        "AsyncSSLSocketTest.cpp",
+        "AsyncSSLSocketTest2.cpp",
+    ],
+    deps = [
+        ":tfo_util",
+        "//folly/fibers:fiber_manager_map",
+        "//folly/futures:core",
+        "//folly/init:init",
+        "//folly/io/async/ssl:basic_transport_certificate",
+        "//folly/io/async/ssl:openssl_transport_certificate",
+        "//folly/io/async/ssl:ssl_errors",
+        "//folly/io/async/testing:async_ssl_socket_test_lib",
+        "//folly/io/async/testing:blocking_socket",
+        "//folly/io/async/testing:mocks",
+        "//folly/io/async/testing:test_ssl_server",
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_pipe",
+        "//folly/io/async:async_socket",
+        "//folly/io/async:async_ssl_socket",
+        "//folly/io/async:async_transport",
+        "//folly/io/async:event_base_thread",
+        "//folly/io/async:scoped_event_base_thread",
+        "//folly/io/async:server_socket",
+        "//folly/io/async:ssl_context",
+        "//folly/io/async:ssl_options",
+        "//folly/io:iobuf",
+        "//folly/io:socket_option_map",
+        "//folly/net/testing:mock_net_ops_dispatcher",
+        "//folly/net:net_ops",
+        "//folly/net:network_socket",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:openssl",
+        "//folly/portability:pthread",
+        "//folly/portability:sockets",
+        "//folly/portability:string",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:exception_wrapper",
+        "//folly:network_address",
+        "//folly:string",
+    ],
+)
+
+cc_test(
+    name = "ssl_session_test",
+    srcs = ["SSLSessionTest.cpp"],
+    deps = [
+        "//folly/io/async/testing:async_ssl_socket_test_lib",
+        "//folly/net:net_ops",
+        "//folly/net:network_socket",
+        "//folly/portability:gtest",
+        "//folly/portability:openssl",
+        "//folly/portability:sockets",
+        "//folly/ssl/detail:openssl_session",
+        "//folly/ssl:ssl_session",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+    ],
+)
+
+cc_test(
+    name = "ssl_context_test",
+    srcs = ["SSLContextTest.cpp"],
+    deps = [
+        ":ssl_util",
+        "//folly/io/async:ssl_context",
+        "//folly/lang:cstring_view",
+        "//folly/portability:gtest",
+        "//folly/portability:openssl",
+        "//folly/ssl:openssl_cert_utils",
+        "//folly/ssl:openssl_key_utils",
+        "//folly/ssl:openssl_ptr_types",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:file_util",
+    ],
+)
+
+cc_library(
+    name = "async_io_uring_socket_test_helper",
+    hdrs = ["AsyncIoUringSocketTestHelper.h"],
+    include_prefix = "folly/io/async/test",
+    deps = [
+        ":async_socket_test_lib",
+        ":io_uring_test_fixture",
+        "//folly/futures:core",
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_io_uring_socket",
+        "//folly/io/async:async_socket",
+        "//folly/io/async:io_uring_backend",
+        "//folly/io/async:io_uring_event",
+        "//folly/io/async:server_socket",
+        "//folly/portability:gtest",
+        "//folly/portability:sockets",
+    ],
+)
+
+cc_test(
+    name = "io_uring_recv_test",
+    srcs = ["IoUringRecvTest.cpp"],
+    deps = [
+        ":io_uring_test_util",
+        "//folly/io/async:async_base",
+        "//folly/io/async:async_socket_exception",
+        "//folly/io/async:io_uring_recv",
+        "//folly/net:net_ops",
+        "//folly/testing/common:test_main",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "cmsg_util_test",
+    srcs = ["CmsgUtilTest.cpp"],
+    deps = [
+        "//folly/io/async:io_uring_recv",
+        "//folly/io/async:liburing",
+        "//folly/io:iobuf",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)

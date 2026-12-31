@@ -1,0 +1,257 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "test/AcceptorHelperMocks.h",
+        "test/ConnectionManagerTest.cpp",
+        "test/LoadShedConfigurationTest.cpp",
+        "test/PeekingAcceptorHandshakeHelperTest.cpp",
+    ],
+    visibility = ["//wangle:__pkg__"],
+)
+
+cc_library(
+    name = "wangle_acceptor_acceptor_core",
+    srcs = [
+        "SecureTransportType.cpp",
+        "TransportInfo.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//wangle/ssl:wangle_ssl_ssl_util",
+        "//wangle/util:wangle_util_logging",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly/portability:sockets",
+        "@folly//folly:network_address",
+        "@folly//folly:optional",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor",
+    srcs = [
+        "Acceptor.cpp",
+        "AcceptorHandshakeManager.cpp",
+        "EvbHandshakeHelper.cpp",
+        "FizzAcceptorHandshakeHelper.cpp",
+        "FizzConfigUtil.cpp",
+        "LoadShedConfiguration.cpp",
+        "SSLAcceptorHandshakeHelper.cpp",
+        "SocketOptions.cpp",
+        "TLSPlaintextPeekingCallback.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":wangle_acceptor_acceptor_core",
+        ":wangle_acceptor_managed",
+        "//wangle/ssl:wangle_ssl",
+        "//wangle/ssl:wangle_ssl_ssl_config",
+        "//wangle/ssl:wangle_ssl_ssl_context_config",
+        "//wangle/ssl:wangle_ssl_ssl_util",
+        "//wangle/util:wangle_util_logging",
+        "@fizz//fizz/backend:openssl",
+        "@fizz//fizz/experimental/ktls:ktls",
+        "@fizz//fizz/extensions/tokenbinding:token_binding",
+        "@fizz//fizz/extensions/tokenbinding:token_binding_context",
+        "@fizz//fizz/extensions/tokenbinding:token_binding_server_extension",
+        "@fizz//fizz/protocol:async_fizz_base",
+        "@fizz//fizz/protocol:default_certificate_verifier",
+        "@fizz//fizz/record:record",
+        "@fizz//fizz/server:async_fizz_server",
+        "@fizz//fizz/server:cert_manager",
+        "@fizz//fizz/server:fizz_server_context",
+        "@fizz//fizz/server:protocol",
+        "@fizz//fizz/server:ticket_cipher",
+        "@fizz//fizz/server:ticket_codec",
+        "@fizz//fizz/server:ticket_types",
+        "@fizz//fizz/util:fizz_util",
+        "@fmt",
+        "@folly//folly/io/async/fdsock:async_fd_socket",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_io_uring_socket",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly/io/async:async_ssl_socket",
+        "@folly//folly/io/async:async_transport",
+        "@folly//folly/io/async:async_udp_server_socket",
+        "@folly//folly/io/async:server_socket",
+        "@folly//folly/io/async:ssl_context",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/io:socket_option_map",
+        "@folly//folly/portability:gflags",
+        "@folly//folly/portability:openssl",
+        "@folly//folly/portability:sockets",
+        "@folly//folly/portability:unistd",
+        "@folly//folly:conv",
+        "@folly//folly:exception_wrapper",
+        "@folly//folly:glog",
+        "@folly//folly:network_address",
+        "@folly//folly:optional",
+        "@folly//folly:random",
+        "@folly//folly:range",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_accept_observer",
+    deps = [
+        ":headers",
+        ":wangle_acceptor_acceptor_core",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_connection_counter",
+    deps = [
+        ":headers",
+        ":wangle_acceptor_acceptor_core",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_managed",
+    srcs = [
+        "ConnectionManager.cpp",
+        "ManagedConnection.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//wangle/util:wangle_util_logging",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:delayed_destruction",
+        "@folly//folly:constexpr_math",
+        "@folly//folly:intrusive_list",
+        "@folly//folly:memory",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_network_address",
+    deps = [
+        ":headers",
+        ":wangle_acceptor_acceptor_core",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_secure_transport_type",
+    deps = [
+        ":headers",
+        ":wangle_acceptor_acceptor_core",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_transport_info",
+    deps = [
+        ":headers",
+        ":wangle_acceptor_acceptor_core",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_util",
+    deps = [
+        ":headers",
+        ":wangle_acceptor_acceptor_core",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_evb_handshake_helper",
+    deps = [
+        ":headers",
+        ":wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_fizz_config",
+    deps = [
+        ":headers",
+        ":wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_fizz_config_util",
+    deps = [
+        ":headers",
+        ":wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_load_shed_configuration",
+    deps = [
+        ":headers",
+        ":wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_server_socket_config",
+    deps = [
+        ":headers",
+        ":wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_shared_ssl_context_manager",
+    deps = [
+        ":headers",
+        ":wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_socket_options",
+    deps = [
+        ":headers",
+        ":wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "wangle_acceptor_socket_peeker",
+    deps = [
+        ":headers",
+        ":wangle_acceptor",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "AcceptObserver.h",
+        "Acceptor.h",
+        "AcceptorHandshakeManager.h",
+        "ConnectionCounter.h",
+        "ConnectionManager.h",
+        "EvbHandshakeHelper.h",
+        "FizzAcceptorHandshakeHelper.h",
+        "FizzConfig.h",
+        "FizzConfigUtil.h",
+        "LoadShedConfiguration.h",
+        "ManagedConnection.h",
+        "NetworkAddress.h",
+        "PeekingAcceptorHandshakeHelper.h",
+        "SSLAcceptorHandshakeHelper.h",
+        "SSLContextSelectionMisc.h",
+        "SecureTransportType.h",
+        "SecurityProtocolContextManager.h",
+        "ServerSocketConfig.h",
+        "SharedSSLContextManager.h",
+        "SocketOptions.h",
+        "SocketPeeker.h",
+        "TLSPlaintextPeekingCallback.h",
+        "TransportInfo.h",
+        "UnencryptedAcceptorHandshakeHelper.h",
+    ],
+    include_prefix = "wangle/acceptor",
+)

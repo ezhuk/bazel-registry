@@ -1,0 +1,75 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_structuredheaders_structured_headers",
+    srcs = ["StructuredHeadersBuffer.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_structuredheaders_utils",
+        "@folly//folly:base64",
+        "@folly//folly:conv",
+        "@folly//folly:range",
+        "@folly//folly:try",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_structuredheaders_encoder",
+    srcs = ["StructuredHeadersEncoder.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_structuredheaders_utils",
+        "@folly//folly:base64",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_structuredheaders_decoder",
+    srcs = ["StructuredHeadersDecoder.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_structuredheaders_structured_headers",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_structuredheaders_structured_fields",
+    srcs = [
+        "StructuredFieldsDecoder.cpp",
+        "StructuredFieldsEncoder.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//proxygen/lib/utils:proxygen_utils_util_inl",
+        "@folly//folly:base64",
+        "@folly//folly:conv",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_structuredheaders_utils",
+    srcs = [
+        "StructuredHeadersConstants.cpp",
+        "StructuredHeadersUtilities.cpp",
+    ],
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "StructuredFields.h",
+        "StructuredFieldsDecoder.h",
+        "StructuredFieldsEncoder.h",
+        "StructuredHeadersBuffer.h",
+        "StructuredHeadersConstants.h",
+        "StructuredHeadersDecoder.h",
+        "StructuredHeadersEncoder.h",
+        "StructuredHeadersUtilities.h",
+    ],
+    include_prefix = "proxygen/lib/http/structuredheaders",
+)

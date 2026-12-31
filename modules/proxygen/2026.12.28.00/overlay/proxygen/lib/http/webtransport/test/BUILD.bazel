@@ -1,0 +1,66 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "WebTransportAPITest",
+    srcs = ["WebTransportAPITest.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "QuicWebTransportTest",
+    srcs = ["QuicWebTransportTest.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/session/test:mock_quic_socket_driver",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_quicwebtransport",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib/transport/test:headers",
+        "@glog",
+        "@googletest//:gtest",
+        "@mvfst//quic/common/events:folly_eventbase",
+        "@mvfst//quic/priority:http_priority_queue",
+    ],
+)
+
+cc_test(
+    name = "WtStreamManagerTest",
+    srcs = ["WtStreamManagerTest.cpp"],
+    deps = [
+        "//proxygen/lib/http/codec/test:codectestutils",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_stream_manager",
+        "//proxygen/lib/test:testmain",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "WtUtilsTest",
+    srcs = ["WtUtilsTest.cpp"],
+    deps = [
+        "//proxygen/lib/http/codec/webtransport:proxygen_http_codec_webtransport_webtransport_framer",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_util",
+        "//proxygen/lib/test:testmain",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "FakeSharedWebTransport.h",
+        "Mocks.h",
+    ],
+    include_prefix = "proxygen/lib/http/webtransport/test",
+)

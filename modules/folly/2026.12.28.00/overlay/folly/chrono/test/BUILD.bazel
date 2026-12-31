@@ -1,0 +1,45 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "clock_test",
+    srcs = ["ClockTest.cpp"],
+    deps = [
+        "//folly/chrono:clock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "conv_test",
+    srcs = ["ConvTest.cpp"],
+    deps = [
+        "//folly/chrono:conv",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "hardware_test",
+    srcs = ["HardwareTest.cpp"],
+    deps = [
+        "//folly/chrono:hardware",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "hardware_intel_asm_test",
+    srcs = ["HardwareTest.cpp"],
+    copts = ["-masm=intel"],
+    deps = [
+        "//folly/chrono:hardware",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)

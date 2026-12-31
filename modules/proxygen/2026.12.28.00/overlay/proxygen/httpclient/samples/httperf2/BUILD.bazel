@@ -1,0 +1,26 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "libhttperf2",
+    srcs = [
+        "HTTPerf2.cpp",
+        "Client.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//proxygen/httpserver:proxygenhqloggerhelper",
+        "//proxygen/lib:proxygen",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "Client.h",
+        "HTTPerf2.h",
+        "HTTPerfStats.h",
+    ],
+    include_prefix = "proxygen/httpclient/samples/httperf2",
+)

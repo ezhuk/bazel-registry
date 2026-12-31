@@ -1,0 +1,371 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_session_session",
+    srcs = [
+        "HTTPSession.cpp",
+        "HTTPSessionBase.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_session_http_event",
+        ":proxygen_http_session_http_session_activity_tracker",
+        ":proxygen_http_session_http_transaction",
+        ":proxygen_http_session_transaction_byte_events",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_hpack",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/codec:proxygen_http_codec_http1x_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_http2_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_rate_limit_filters",
+        "//proxygen/lib/http/observer:proxygen_http_observer_session_observer_container",
+        "//proxygen/lib/http/observer:proxygen_http_observer_session_observer_interface",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_httpwebtransport",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_webtransport_session",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_util",
+        "//proxygen/lib/http:proxygen_http_http_header_size",
+        "//proxygen/lib/http:proxygen_http_http_utils",
+        "//proxygen/lib/http:proxygen_http_priority_functions",
+        "//proxygen/lib/utils:proxygen_utils_shared_wheel_timer",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "@fizz//fizz/protocol:async_fizz_base",
+        "@fizz//fizz/record:record",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly/io/async:async_ssl_socket",
+        "@folly//folly/io/async:async_udp_socket",
+        "@folly//folly/io/async:ssl_context",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/tracing:scoped_trace_section",
+        "@folly//folly:conv",
+        "@folly//folly:function",
+        "@folly//folly:intrusive_list",
+        "@folly//folly:optional",
+        "@folly//folly:random",
+        "@glog",
+        "@wangle//wangle/acceptor:wangle_acceptor_managed",
+        "@wangle//wangle/acceptor:wangle_acceptor_transport_info",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_server",
+    srcs = [
+        "CodecErrorResponseHandler.cpp",
+        "HTTPDirectResponseHandler.cpp",
+        "HTTPDownstreamSession.cpp",
+        "HTTPErrorPage.cpp",
+        "HTTPSessionAcceptor.cpp",
+        "SimpleController.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_session_http_session_codec_factory",
+        ":proxygen_http_session_http_transaction",
+        ":proxygen_http_session_session",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_factory",
+        "//proxygen/lib/http:proxygen_error",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "//proxygen/lib/services:proxygen_services_http_acceptor",
+        "//proxygen/lib/utils:proxygen_utils_shared_wheel_timer",
+        "@folly//folly/io/async:async_ssl_socket",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:conv",
+        "@folly//folly:range",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_http_session_activity_tracker",
+    srcs = ["HTTPSessionActivityTracker.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_session_transaction_byte_events",
+        "@wangle//wangle/acceptor:wangle_acceptor_managed",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_byte_events",
+    srcs = ["ByteEvents.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "@folly//folly:conv",
+        "@folly//folly:intrusive_list",
+        "@folly//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_transaction_byte_events",
+    srcs = ["ByteEventTracker.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_session_byte_events",
+        ":proxygen_http_session_http_transaction",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_hq_byte_event_tracker",
+    srcs = ["HQByteEventTracker.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_session_transaction_byte_events",
+        "@mvfst//quic/api:transport",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_http2_priority_queue",
+    srcs = ["HTTP2PriorityQueue.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/codec:proxygen_http_codec_http2_codec",
+        "//proxygen/lib/utils:proxygen_utils_shared_wheel_timer",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly:intrusive_list",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_http_event",
+    srcs = ["HTTPEvent.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http:proxygen_http_http_utils",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_http_state_machine_lib",
+    srcs = [
+        "HTTPTransactionEgressSM.cpp",
+        "HTTPTransactionIngressSM.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//proxygen/lib/utils:proxygen_utils_state_machine",
+        "@folly//folly:indestructible",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_http_transaction",
+    srcs = ["HTTPTransaction.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_session_byte_events",
+        ":proxygen_http_session_http2_priority_queue",
+        ":proxygen_http_session_http_event",
+        ":proxygen_http_session_http_state_machine_lib",
+        "//proxygen/lib/http/codec/webtransport:proxygen_http_codec_webtransport_webtransport_framer",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/observer:proxygen_http_observer_http_transaction_observer_container",
+        "//proxygen/lib/http/observer:proxygen_http_observer_http_transaction_observer_interface",
+        "//proxygen/lib/http/sink:proxygen_http_sink_flow_control_info",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_httpwebtransport",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_webtransportimpl",
+        "//proxygen/lib/http:proxygen_error",
+        "//proxygen/lib/http:proxygen_http_http_header_size",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "//proxygen/lib/http:proxygen_http_http_utils",
+        "//proxygen/lib/http:proxygen_http_message",
+        "//proxygen/lib/http:proxygen_http_window",
+        "//proxygen/lib/utils:proxygen_utils_shared_wheel_timer",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "//proxygen/lib/utils:proxygen_utils_trace",
+        "@folly//folly/container:small_vector",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_transport",
+        "@folly//folly/io/async:delayed_destruction",
+        "@folly//folly/io/async:event_base_manager",
+        "@folly//folly/lang:assume",
+        "@folly//folly/tracing:scoped_trace_section",
+        "@folly//folly:conv",
+        "@folly//folly:network_address",
+        "@folly//folly:optional",
+        "@folly//folly:token_bucket",
+        "@glog",
+        "@wangle//wangle/acceptor:wangle_acceptor_transport_info",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_http_upstream_session",
+    srcs = ["HTTPUpstreamSession.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_session_session",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_header_codec",
+        "@folly//folly/io/async:async_ssl_socket",
+        "@folly//folly/io/async:ssl_context",
+        "@wangle//wangle/acceptor:wangle_acceptor_managed",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_http_session_codec_factory",
+    srcs = ["HTTPDefaultSessionCodecFactory.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_factory",
+        "//proxygen/lib/services:proxygen_services_acceptor_configuration",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_stream_dispatcher",
+    srcs = ["HQStreamDispatcher.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec:proxygen_http_codec_hq_codec",
+        "@folly//folly/io/async:async_base",
+        "@mvfst//quic/api:transport",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_hq_session",
+    srcs = [
+        "HQSession.cpp",
+        "HQStreamBase.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_session_hq_byte_event_tracker",
+        ":proxygen_http_session_http_transaction",
+        ":proxygen_http_session_quic_protocol_info",
+        ":proxygen_http_session_session",
+        ":proxygen_http_session_stream_dispatcher",
+        ":proxygen_http_session_webtransport_filter",
+        "//proxygen/lib/http/codec/webtransport:proxygen_http_codec_webtransport_webtransport_framer",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/codec:proxygen_http_codec_h3_early_data_handler",
+        "//proxygen/lib/http/codec:proxygen_http_codec_hq_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_http1x_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_http2_codec",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_httpwebtransport",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_hq_session",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_wt_util",
+        "//proxygen/lib/http:proxygen_http_http_utils",
+        "//proxygen/lib/http:proxygen_http_priority_functions",
+        "//proxygen/lib/utils:proxygen_utils_conditional_gate",
+        "@folly//folly/container:evicting_cache_map",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/futures:core",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly/io/async:async_transport",
+        "@folly//folly/io/async:delayed_destruction",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/lang:assume",
+        "@folly//folly:cpp_attributes",
+        "@folly//folly:optional",
+        "@folly//folly:scope_guard",
+        "@mvfst//quic/api:transport",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/common/address:quic_socket_address_bridge",
+        "@mvfst//quic/common/events:folly_eventbase",
+        "@mvfst//quic/common:buf_util",
+        "@mvfst//quic/folly_utils:folly_utils",
+        "@mvfst//quic/logging:qlogger_constants",
+        "@mvfst//quic/priority:http_priority_queue",
+        "@mvfst//quic/priority:priority_queue",
+        "@mvfst//quic:constants",
+        "@wangle//wangle/acceptor:wangle_acceptor_managed",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_hq_upstream_session",
+    srcs = ["HQUpstreamSession.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_session_hq_session",
+        "@folly//folly/io/async:async_base",
+        "@mvfst//quic/common/events:folly_eventbase",
+        "@wangle//wangle/acceptor:wangle_acceptor_managed",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_hq_downstream_session",
+    srcs = ["HQDownstreamSession.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_session_hq_session",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_quic_protocol_info",
+    deps = [
+        ":headers",
+        "@mvfst//quic/api:transport",
+        "@mvfst//quic/common:optional",
+        "@wangle//wangle/acceptor:wangle_acceptor_transport_info",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_session_webtransport_filter",
+    deps = [
+        ":headers",
+        ":proxygen_http_session_http_transaction",
+        "//proxygen/lib/http/codec/webtransport:proxygen_http_codec_webtransport_webtransport_capsule_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_hq_codec",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport",
+        "//proxygen/lib/http:proxygen_http_http_message_filters",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "AckLatencyEvent.h",
+        "ByteEventTracker.h",
+        "ByteEvents.h",
+        "CodecErrorResponseHandler.h",
+        "HQByteEventTracker.h",
+        "HQDownstreamSession.h",
+        "HQSession.h",
+        "HQStreamBase.h",
+        "HQStreamDispatcher.h",
+        "HQUpstreamSession.h",
+        "HTTP2PriorityQueue.h",
+        "HTTPDefaultSessionCodecFactory.h",
+        "HTTPDirectResponseHandler.h",
+        "HTTPDownstreamSession.h",
+        "HTTPErrorPage.h",
+        "HTTPEvent.h",
+        "HTTPSession.h",
+        "HTTPSessionAcceptor.h",
+        "HTTPSessionActivityTracker.h",
+        "HTTPSessionBase.h",
+        "HTTPSessionController.h",
+        "HTTPSessionStats.h",
+        "HTTPTransaction.h",
+        "HTTPTransactionEgressSM.h",
+        "HTTPTransactionIngressSM.h",
+        "HTTPUpstreamSession.h",
+        "QuicProtocolInfo.h",
+        "SessionLoopCallback.h",
+        "SimpleController.h",
+        "TTLBAStats.h",
+        "TransactionByteEvents.h",
+        "WebTransportFilter.h",
+    ],
+    include_prefix = "proxygen/lib/http/session",
+)

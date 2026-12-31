@@ -15,7 +15,7 @@ fn files(root: &Path) -> Result<Vec<PathBuf>> {
 #[test]
 #[ignore = "Downloads all five upstream releases and compares with the registry"]
 fn matches_registry() -> Result<()> {
-    let release = "2026.11.23.00";
+    let release = "2026.12.28.00";
     let output = tempfile::tempdir()?;
     for module in ["folly", "fizz", "wangle", "mvfst", "proxygen"] {
         let status = Command::new(env!("CARGO_BIN_EXE_meta"))

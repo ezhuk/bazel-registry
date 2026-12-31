@@ -1,0 +1,20 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_experimental_RFC1867",
+    srcs = ["RFC1867.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec:proxygen_http_codec_http1x_codec",
+        "//proxygen/lib/utils:proxygen_utils_logging",
+        "@folly//folly:conv",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = ["RFC1867.h"],
+    include_prefix = "proxygen/lib/http/experimental",
+)

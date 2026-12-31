@@ -1,0 +1,17 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "x86_test",
+    srcs = ["x86_test.cpp"],
+    deps = [
+        "//folly/lang:hint",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:sched",
+        "//folly/system/arch:x86",
+        "//folly/testing/common:test_main",
+        "@fmt",
+    ],
+)

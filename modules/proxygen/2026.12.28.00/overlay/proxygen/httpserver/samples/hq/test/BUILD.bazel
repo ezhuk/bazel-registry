@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "HQFizzContextTests",
+    srcs = ["FizzContextTest.cpp"],
+    deps = [
+        "//proxygen/httpserver/samples/hq:proxygen_hq_server",
+        "//proxygen/lib/test:testmain",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)

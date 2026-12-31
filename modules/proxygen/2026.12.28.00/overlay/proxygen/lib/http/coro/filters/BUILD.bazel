@@ -1,0 +1,181 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_coro_filters_rate_limit_filter",
+    srcs = ["RateLimitFilter.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "@folly//folly/coro:sleep",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_compression_filter",
+    srcs = ["CompressionFilter.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "//proxygen/lib/utils:proxygen_utils_compression_filter_utils",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_decompression_filter",
+    srcs = ["DecompressionFilter.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_filters_mutate_filter",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "//proxygen/lib/utils:proxygen_utils_compression_filter_utils",
+        "//proxygen/lib/utils:proxygen_utils_zstd_stream_decompressor",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_compression_filter_factory",
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_filters_ServerFilterFactory",
+        ":proxygen_http_coro_filters_compression_filter",
+        ":proxygen_http_coro_filters_visitor_filter",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_decompression_filter_factory",
+    srcs = ["DecompressionFilterFactory.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_filters_FilterFactory",
+        ":proxygen_http_coro_filters_ServerFilterFactory",
+        ":proxygen_http_coro_filters_decompression_filter",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_status_1xx_filter",
+    srcs = ["Status1xxFilter.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_FilterFactory",
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_ServerFilterFactory",
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_filters_FilterFactory",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_logger",
+    srcs = ["Logger.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro:proxygen_coro",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "//proxygen/lib/http:proxygen_http_priority_functions",
+        "//proxygen/lib/sampling:proxygen_sampling_sampled",
+        "@folly//folly/coro:collect",
+        "@folly//folly/coro:promise",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_redirect_handler",
+    srcs = ["HTTPRedirectHandler.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro/client:proxygen_http_coro_client_http_session_factory",
+        "//proxygen/lib/http/coro:proxygen_coro",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_visitor_filter",
+    srcs = ["VisitorFilter.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_mutate_filter",
+    srcs = ["MutateFilter.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_transform_filter",
+    srcs = ["TransformFilter.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_request_context_filter_factory",
+    srcs = ["RequestContextFilterFactory.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_filters_ServerFilterFactory",
+        "@folly//folly/io/async:request_context",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filters_StatsFilterUtil",
+    srcs = ["StatsFilterUtil.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_filters_visitor_filter",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "@folly//folly:stop_watch",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "CompressionFilter.h",
+        "CompressionFilterFactory.h",
+        "DecompressionFilter.h",
+        "DecompressionFilterFactory.h",
+        "FilterFactory.h",
+        "HTTPRedirectHandler.h",
+        "Logger.h",
+        "MutateFilter.h",
+        "RateLimitFilter.h",
+        "RequestContextFilterFactory.h",
+        "ServerFilterFactory.h",
+        "StatsFilterUtil.h",
+        "Status1xxFilter.h",
+        "TransformFilter.h",
+        "VisitorFilter.h",
+        "test/FakeServerStats.h",
+    ],
+    include_prefix = "proxygen/lib/http/coro/filters",
+)

@@ -1,0 +1,9 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_parser",
+    srcs = ["//proxygen/external/http_parser:http_parser_cpp.cpp"],
+    deps = ["//proxygen/external/http_parser:headers"],
+)

@@ -1,0 +1,104 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "fcntl_test",
+    srcs = ["FcntlTest.cpp"],
+    deps = [
+        "//folly/portability:fcntl",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "filesystem_test",
+    srcs = ["FilesystemTest.cpp"],
+    deps = [
+        "//folly/portability:filesystem",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "libgen_test",
+    srcs = ["LibgenTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/portability:libgen",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "openssl_portability_test",
+    srcs = ["OpenSSLPortabilityTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/ssl:openssl_ptr_types",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "pthread_test",
+    srcs = ["PThreadTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/portability:pthread",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "sys_mman_test",
+    srcs = ["SysMmanTest.cpp"],
+    deps = [
+        "//folly/portability:sys_mman",
+        "//folly/testing/common:test_main",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "sys_file_test",
+    srcs = ["SysFileTest.cpp"],
+    deps = [
+        "//folly/portability:fcntl",
+        "//folly/portability:sys_file",
+        "//folly/portability:unistd",
+        "//folly/portability:windows",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:file",
+        "//folly:portability",
+        "//folly:scope_guard",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "time_test",
+    srcs = ["TimeTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/portability:time",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+    ],
+)
+
+cc_test(
+    name = "unistd_test",
+    srcs = ["UnistdTest.cpp"],
+    deps = [
+        "//folly/portability:stdlib",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+        "@googletest//:gtest",
+    ],
+)

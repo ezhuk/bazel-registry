@@ -1,0 +1,28 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "hex_test",
+    srcs = ["hex_test.cpp"],
+    deps = [
+        "//folly/codec:hex",
+        "//folly/lang:keep",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:likely",
+    ],
+)
+
+cc_test(
+    name = "uuid_test",
+    srcs = ["UuidTest.cpp"],
+    deps = [
+        "//folly/codec:uuid",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:random",
+        "@fmt",
+    ],
+)

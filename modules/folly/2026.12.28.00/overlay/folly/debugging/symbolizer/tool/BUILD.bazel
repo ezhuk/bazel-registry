@@ -1,0 +1,17 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_binary(
+    name = "folly-addr2line",
+    srcs = ["Addr2Line.cpp"],
+    deps = [
+        "//folly/debugging/symbolizer:dwarf",
+        "//folly/debugging/symbolizer:elf",
+        "//folly/debugging/symbolizer:symbolized_frame",
+        "//folly/debugging/symbolizer:symbolizer",
+        "//folly/init:init",
+        "//folly/portability:gflags",
+        "//folly:range",
+    ],
+)

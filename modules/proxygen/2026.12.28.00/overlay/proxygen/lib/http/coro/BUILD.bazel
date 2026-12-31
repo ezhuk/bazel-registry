@@ -1,0 +1,187 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_coro_handler_chain",
+    srcs = ["HTTPHandlerChain.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_coro",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_filter_factory_handler",
+    srcs = ["HTTPFilterFactoryHandler.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_coro_source",
+        ":proxygen_http_coro_handler_chain",
+        "//proxygen/lib/http/coro/filters:proxygen_http_coro_filters_FilterFactory",
+    ],
+)
+
+cc_library(
+    name = "proxygen_coro_source",
+    srcs = [
+        "HTTPError.cpp",
+        "HTTPEvents.cpp",
+        "HTTPSourceFilter.cpp",
+    ],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec:proxygen_http_codec_error_code",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_timed_baton",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport",
+        "//proxygen/lib/http:proxygen_error",
+        "//proxygen/lib/http:proxygen_http_h3_errors",
+        "//proxygen/lib/http:proxygen_http_http_header_size",
+        "//proxygen/lib/http:proxygen_http_http_utils",
+        "//proxygen/lib/http:proxygen_http_message",
+        "//proxygen/lib/utils:proxygen_utils_parse_url",
+        "//proxygen/lib/utils:proxygen_utils_weak_ref_counted_ptr",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/coro:task",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/logging:logging",
+        "@folly//folly:conv",
+        "@folly//folly:function",
+        "@folly//folly:optional",
+        "@folly//folly:scope_guard",
+        "@mvfst//quic/common:buf_util",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_coro_reader",
+    srcs = ["HTTPSourceReader.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_coro_source",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_timed_baton",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_coro_stream_source",
+    srcs = ["HTTPStreamSource.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_coro_source",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_timed_baton",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_window_contiainer",
+        "//proxygen/lib/http/session:proxygen_http_session_http_state_machine_lib",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_coro",
+    srcs = [
+        "HTTPBodyEventQueue.cpp",
+        "HTTPByteEventHelpers.cpp",
+        "HTTPCoroSession.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_coro_source",
+        ":proxygen_http_coro_coro_stream_source",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/codec:proxygen_http_codec_h3_early_data_handler",
+        "//proxygen/lib/http/codec:proxygen_http_codec_hq_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_http1x_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_rate_limit_filters",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_CoroWtSession",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_DetachableExecutor",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_H3CoroWtSession",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_awaitable_keepalive",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_cancellable_baton",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_window_contiainer",
+        "//proxygen/lib/http/session:proxygen_http_session_quic_protocol_info",
+        "//proxygen/lib/http/session:proxygen_http_session_stream_dispatcher",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_httpwebtransport",
+        "//proxygen/lib/http/webtransport:proxygen_http_webtransport_quic_wt_session",
+        "//proxygen/lib/http:proxygen_http_priority_functions",
+        "//proxygen/lib/utils:proxygen_utils_util_inl",
+        "@folly//folly/container:evicting_cache_map",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/coro:async_scope",
+        "@folly//folly/coro:task",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly/io/coro:socket",
+        "@folly//folly/logging:logging",
+        "@folly//folly:conv",
+        "@folly//folly:utility",
+        "@mvfst//quic/api:transport",
+        "@mvfst//quic/common/address:quic_socket_address_bridge",
+        "@mvfst//quic/common/events:folly_eventbase",
+        "@mvfst//quic/common:optional",
+        "@mvfst//quic/priority:http_priority_queue",
+        "@mvfst//quic/state:quic_stream_utilities",
+        "@wangle//wangle/acceptor:wangle_acceptor_managed",
+        "@wangle//wangle/acceptor:wangle_acceptor_transport_info",
+    ],
+)
+
+cc_library(
+    name = "proxygen_coro_stream_source_sink",
+    srcs = ["HTTPStreamSourceSink.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_coro",
+        ":proxygen_coro_source",
+        ":proxygen_http_coro_coro_reader",
+        ":proxygen_http_coro_coro_stream_source",
+        "//proxygen/lib/http/session:proxygen_http_session_http_transaction",
+        "//proxygen/lib/http/sink:proxygen_http_sink_client_sink_interface",
+        "//proxygen/lib/utils:proxygen_utils_conditional_gate",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_http_transaction_adaptor_source",
+    srcs = ["HTTPTransactionAdaptorSource.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_coro_source",
+        ":proxygen_http_coro_coro_reader",
+        ":proxygen_http_coro_coro_stream_source",
+        "//proxygen/lib/http/session:proxygen_http_session_http_transaction",
+        "//proxygen/lib/utils:proxygen_utils_conditional_gate",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "HTTPBodyEventQueue.h",
+        "HTTPByteEventHelpers.h",
+        "HTTPByteEvents.h",
+        "HTTPCoroSession.h",
+        "HTTPError.h",
+        "HTTPEvents.h",
+        "HTTPFilterFactoryHandler.h",
+        "HTTPFixedSource.h",
+        "HTTPHandlerChain.h",
+        "HTTPHybridSource.h",
+        "HTTPSource.h",
+        "HTTPSourceFilter.h",
+        "HTTPSourceFilterChain.h",
+        "HTTPSourceHolder.h",
+        "HTTPSourceReader.h",
+        "HTTPStreamSource.h",
+        "HTTPStreamSourceHolder.h",
+        "HTTPStreamSourceSink.h",
+        "HTTPStreamSourceSinkFactory.h",
+        "HTTPTransactionAdaptorSource.h",
+        "test/HTTPCoroSessionTests.h",
+        "test/HTTPTestSources.h",
+        "test/Mocks.h",
+        "test/TestUtils.h",
+    ],
+    include_prefix = "proxygen/lib/http/coro",
+)

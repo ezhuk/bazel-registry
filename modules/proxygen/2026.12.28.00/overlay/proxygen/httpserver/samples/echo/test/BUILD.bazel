@@ -1,0 +1,20 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "EchoHandlerTests",
+    srcs = [
+        "EchoHandlerTest.cpp",
+        "//proxygen/httpserver:samples/echo/EchoHandler.cpp",
+    ],
+    deps = [
+        "//proxygen/httpclient/samples/curl:proxygencurl",
+        "//proxygen/httpserver:proxygenhttpserver",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)

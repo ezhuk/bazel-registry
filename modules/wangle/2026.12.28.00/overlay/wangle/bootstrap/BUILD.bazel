@@ -1,0 +1,113 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "test/BootstrapTest.cpp",
+    ],
+    visibility = ["//wangle:__pkg__"],
+)
+
+cc_library(
+    name = "wangle_bootstrap_client_bootstrap",
+    deps = [
+        ":headers",
+        "//wangle/channel:wangle_channel",
+        "//wangle/util:wangle_util_logging",
+        "@folly//folly/executors:io_thread_pool_executor",
+        "@folly//folly/futures:core",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly/io/async:async_ssl_socket",
+        "@folly//folly/io/async:destructor_check",
+        "@folly//folly/io/async:event_base_manager",
+        "@folly//folly/io:socket_option_map",
+        "@folly//folly/ssl:ssl_session",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "wangle_bootstrap_server_bootstrap",
+    srcs = ["ServerBootstrap.cpp"],
+    deps = [
+        ":headers",
+        ":wangle_bootstrap_client_bootstrap",
+        "//wangle/acceptor:wangle_acceptor",
+        "//wangle/acceptor:wangle_acceptor_managed",
+        "//wangle/channel:wangle_channel",
+        "//wangle/ssl:wangle_ssl_ssl_config",
+        "//wangle/util:wangle_util_logging",
+        "@folly//folly/executors/thread_factory:named_thread_factory",
+        "@folly//folly/executors:io_thread_pool_executor",
+        "@folly//folly/io/async:async_transport",
+        "@folly//folly/io/async:async_udp_server_socket",
+        "@folly//folly/io/async:delayed_destruction",
+        "@folly//folly/io/async:event_base_manager",
+        "@folly//folly/io/async:server_socket",
+        "@folly//folly/synchronization:baton",
+        "@folly//folly/system:hardware_concurrency",
+        "@folly//folly:exception_wrapper",
+        "@folly//folly:shared_mutex",
+        "@folly//folly:synchronized",
+    ],
+)
+
+cc_library(
+    name = "wangle_bootstrap",
+    deps = [
+        ":headers",
+        ":wangle_bootstrap_client_bootstrap",
+        ":wangle_bootstrap_server_bootstrap",
+    ],
+)
+
+cc_library(
+    name = "wangle_bootstrap_accept_routing_handler",
+    deps = [
+        ":headers",
+        ":wangle_bootstrap_server_bootstrap",
+    ],
+)
+
+cc_library(
+    name = "wangle_bootstrap_base_client_bootstrap",
+    deps = [
+        ":headers",
+        ":wangle_bootstrap_client_bootstrap",
+    ],
+)
+
+cc_library(
+    name = "wangle_bootstrap_routing_data_handler",
+    deps = [
+        ":headers",
+        ":wangle_bootstrap_client_bootstrap",
+    ],
+)
+
+cc_library(
+    name = "wangle_bootstrap_server_socket_factory",
+    deps = [
+        ":headers",
+        ":wangle_bootstrap_server_bootstrap",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "AcceptRoutingHandler.h",
+        "BaseClientBootstrap.h",
+        "ClientBootstrap.h",
+        "RoutingDataHandler.h",
+        "ServerBootstrap.h",
+        "ServerSocketFactory.h",
+    ],
+    include_prefix = "wangle/bootstrap",
+    textual_hdrs = [
+        "AcceptRoutingHandler-inl.h",
+        "RoutingDataHandler-inl.h",
+        "ServerBootstrap-inl.h",
+    ],
+)

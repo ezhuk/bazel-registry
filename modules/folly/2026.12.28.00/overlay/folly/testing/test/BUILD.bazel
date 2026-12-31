@@ -1,0 +1,20 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "test_util_test",
+    srcs = ["TestUtilTest.cpp"],
+    deps = [
+        "//folly/ext:test_ext",
+        "//folly/portability:fcntl",
+        "//folly/portability:gtest",
+        "//folly/portability:stdlib",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:file_util",
+        "//folly:memory",
+        "@glog",
+    ],
+)

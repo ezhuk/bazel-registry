@@ -1,0 +1,164 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_webtransport",
+    srcs = ["WebTransport.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http:proxygen_http_h3_errors",
+        "@folly//folly/futures:core",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:cancellation_token",
+        "@folly//folly:expected",
+        "@folly//folly:network_address",
+        "@folly//folly:optional",
+        "@mvfst//quic/api:quic_callbacks",
+        "@mvfst//quic/api:transport_info",
+        "@mvfst//quic/priority:priority_queue",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_webtransport_httpwebtransport",
+    srcs = ["HTTPWebTransport.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/structuredheaders:proxygen_http_structuredheaders_decoder",
+        "//proxygen/lib/http/structuredheaders:proxygen_http_structuredheaders_encoder",
+        "//proxygen/lib/http:proxygen_http_message",
+        "@folly//folly:expected",
+        "@folly//folly:optional",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_webtransport_flow_controller",
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_http_webtransport_shared_handler",
+    deps = [
+        ":headers",
+        ":proxygen_http_webtransport",
+        "@folly//folly:function",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_webtransport_webtransportimpl",
+    srcs = ["WebTransportImpl.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_webtransport",
+        ":proxygen_http_webtransport_flow_controller",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "@folly//folly/io/async:destructor_check",
+        "@glog",
+        "@mvfst//quic:constants",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_webtransport_quicwebtransport",
+    srcs = ["QuicWebTransport.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_webtransport_webtransportimpl",
+        "@folly//folly/logging:logging",
+        "@mvfst//quic/api:transport",
+        "@mvfst//quic/common/address:quic_socket_address_bridge",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_webtransport_quic_wt_session",
+    srcs = ["QuicWtSession.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_webtransport",
+        ":proxygen_http_webtransport_wt_stream_manager",
+        ":proxygen_http_webtransport_wt_util",
+        "@folly//folly/logging:logging",
+        "@mvfst//quic/api:transport",
+        "@mvfst//quic/common/address:quic_socket_address_bridge",
+        "@mvfst//quic/priority:http_priority_queue",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_webtransport_wt_stream_manager",
+    srcs = [
+        "WtEgressContainer.cpp",
+        "WtStreamManager.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_webtransport",
+        ":proxygen_http_webtransport_flow_controller",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/logging:logging",
+        "@mvfst//quic/priority:priority_queue",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_webtransport_wt_util",
+    srcs = ["WtUtils.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_webtransport_wt_stream_manager",
+        "//proxygen/lib/http/codec/webtransport:proxygen_http_codec_webtransport_webtransport_capsule_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/codec:proxygen_http_codec_direction",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/logging:logging",
+        "@folly//folly:executor",
+        "@mvfst//quic/codec:types",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_webtransport_webtransport_session",
+    srcs = ["WebTransportSession.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_webtransport_wt_stream_manager",
+        ":proxygen_http_webtransport_wt_util",
+        "//proxygen/lib/http/session:proxygen_http_session_http_transaction",
+        "@mvfst//quic/priority:http_priority_queue",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_webtransport_wt_hq_session",
+    srcs = ["HqWtSession.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_webtransport_quic_wt_session",
+        ":proxygen_http_webtransport_webtransport_session",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "FlowController.h",
+        "HTTPWebTransport.h",
+        "HqWtSession.h",
+        "QuicWebTransport.h",
+        "QuicWtSession.h",
+        "SharedWebTransportHandler.h",
+        "StreamPriorityQueue.h",
+        "WebTransport.h",
+        "WebTransportImpl.h",
+        "WebTransportSession.h",
+        "WtEgressContainer.h",
+        "WtStreamManager.h",
+        "WtUtils.h",
+    ],
+    include_prefix = "proxygen/lib/http/webtransport",
+)

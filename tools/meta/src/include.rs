@@ -610,6 +610,86 @@ fn indexed_header(header: &str, indexes: &BTreeMap<&str, &Index>) -> Result<Opti
     Ok(labels.into_iter().next().cloned())
 }
 
+pub(crate) fn configured_headers(
+    sources: &mut Sources<'_>,
+    packages: &mut Packages,
+    headers: &[crate::cmake::Header],
+    indexes: &Indexes<'_>,
+) -> Result<()> {
+    let mut providers = BTreeMap::<&Path, String>::new();
+
+    for header in headers {
+        let output = &header.output;
+        let directory = output
+            .parent()
+            .and_then(Path::to_str)
+            .context("Invalid header package")?;
+        let file = output
+            .file_name()
+            .and_then(|name| name.to_str())
+            .context("Invalid header name")?;
+        let targets = packages.entry(directory.to_owned()).or_default();
+        if targets.iter().any(|target| {
+            target.rule == Rule::Library && target.headers.iter().any(|name| name == file)
+        }) {
+            continue;
+        }
+
+        let stem = output
+            .file_stem()
+            .and_then(|name| name.to_str())
+            .context("Invalid header stem")?;
+        let name = format!("{stem}_headers");
+        anyhow::ensure!(
+            !targets.iter().any(|target| target.name == name),
+            "Conflicting configured header target //{directory}:{name}"
+        );
+        let mut target = Target::new(Rule::Library, &name);
+        target.headers.push(file.to_owned());
+        targets.push(target);
+        providers.insert(output.as_path(), format!("//{directory}:{name}"));
+    }
+
+    if providers.is_empty() {
+        return Ok(());
+    }
+
+    for (package, targets) in packages {
+        for target in targets {
+            let mut deps = BTreeSet::new();
+            for file in target.headers.iter().chain(&target.srcs) {
+                if file.starts_with([':', '/', '@', '$']) {
+                    continue;
+                }
+                let path = Path::new(package).join(file);
+                if !sources.root.join(&path).is_file() {
+                    continue;
+                }
+                let includes = &sources.get(path)?.headers;
+                let mut labels = includes
+                    .iter()
+                    .filter_map(|include| providers.get(Path::new(include)))
+                    .peekable();
+                if labels.peek().is_none() {
+                    continue;
+                }
+                deps.extend(labels.cloned());
+                if target.name == "headers" {
+                    for include in includes {
+                        if let Some(label) = external_header(include, indexes)? {
+                            deps.insert(label);
+                        }
+                    }
+                }
+            }
+            deps.retain(|dep| !target.deps.contains(dep));
+            target.deps.extend(deps);
+        }
+    }
+
+    Ok(())
+}
+
 pub fn external_dependencies(
     sources: &mut Sources<'_>,
     packages: &mut Packages,
@@ -765,5 +845,83 @@ mod tests {
         assert!(sample_main("int main(int argc, char** argv) {"));
         assert!(!sample_main("int main() { return RUN_ALL_TESTS(); }"));
         assert!(!sample_main("int main();"));
+    }
+
+    #[test]
+    fn preserves_existing_configuration_library() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let root = temp.path();
+        let config: crate::config::Config = serde_json::from_str(
+            r#"{"source":{"url":"example"},"license":{"kinds":[],"text":"LICENSE"}}"#,
+        )?;
+        let mut library = Target::new(Rule::Library, "example_config");
+        library.headers.push("config.h".to_owned());
+        let mut packages = Packages::from([("example".to_owned(), vec![library])]);
+        let header = crate::cmake::Header {
+            template: "example/config.h.in".into(),
+            output: "example/config.h".into(),
+            defines: BTreeSet::new(),
+            undefines: BTreeSet::new(),
+        };
+        configured_headers(
+            &mut Sources::new(root),
+            &mut packages,
+            &[header],
+            &Indexes::new(root, &config),
+        )?;
+        assert_eq!(packages["example"].len(), 1);
+        assert_eq!(packages["example"][0].name, "example_config");
+        Ok(())
+    }
+
+    #[test]
+    fn provides_generated_configuration_to_shared_headers() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let root = temp.path();
+        let config: crate::config::Config = serde_json::from_str(
+            r#"{
+                "source": {"url":"example"},
+                "license": {"kinds":[], "text":"LICENSE"},
+                "defines": ["EXAMPLE_BACKEND=GLOG"]
+            }"#,
+        )?;
+        let utils = root.join("example/lib/utils");
+        fs::create_dir_all(&utils)?;
+        fs::write(
+            root.join("CMakeLists.txt"),
+            "configure_file(example/lib/utils/config.h.in ${EXAMPLE_GENERATED_ROOT}/example/config.h)",
+        )?;
+        fs::write(
+            utils.join("CMakeLists.txt"),
+            "example_add_library(example_utils_config)",
+        )?;
+        fs::write(utils.join("config.h.in"), "#define LOG_@EXAMPLE_BACKEND@ 1")?;
+        fs::write(utils.join("Log.h"), "#include <example/config.h>")?;
+
+        let project = crate::cmake::discover(root, &config.exclude, &Packages::new())?;
+        let headers = crate::cmake::headers(&project, &config)?;
+        assert_eq!(headers.len(), 1);
+        assert_eq!(headers[0].output, Path::new("example/config.h"));
+        assert!(headers[0].defines.contains("EXAMPLE_BACKEND=GLOG"));
+
+        let mut sources = Sources::new(root);
+        let mut packages = crate::cmake::packages(&mut sources, &project, &headers)?;
+        let indexes = Indexes::new(root, &config);
+        configured_headers(&mut sources, &mut packages, &headers, &indexes)?;
+        assert_eq!(packages["example"].len(), 1);
+
+        let builds = crate::bazel::render(
+            &mut packages,
+            &config.license,
+            &headers,
+            &Generators::default(),
+            None,
+        )?;
+        let output = builds[Path::new("example")].render();
+        assert!(output.contains(r#"hdrs = [":config"]"#));
+        assert!(output.contains(r#"include_prefix = "example""#));
+        let consumer = builds[Path::new("example/lib/utils")].render();
+        assert!(consumer.contains(r#""//example:config_headers""#));
+        Ok(())
     }
 }

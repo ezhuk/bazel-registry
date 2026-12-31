@@ -1,0 +1,17 @@
+load("@cmake_configure_file//:cmake_configure_file.bzl", "cmake_configure_file")
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cmake_configure_file(
+    name = "proxygen-config",
+    src = "//proxygen/lib/utils:proxygen-config.h.in",
+    out = "proxygen-config.h",
+    defines = ["PROXYGEN_LOGGING_BACKEND=GLOG"],
+)
+
+cc_library(
+    name = "proxygen-config_headers",
+    hdrs = [":proxygen-config"],
+    include_prefix = "proxygen",
+)
