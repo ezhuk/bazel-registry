@@ -1,0 +1,34 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "oqs_key_exchange_test",
+    srcs = ["OQSKeyExchangeTest.cpp"],
+    deps = [
+        "//fizz/backend:liboqs",
+        "//fizz/util:status",
+        "@folly//folly/portability:gtest",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_library(
+    name = "xwing_test_vectors",
+    hdrs = ["XWingTestVectors.h"],
+    include_prefix = "fizz/backend/liboqs/test",
+    deps = ["@folly//folly:range"],
+)
+
+cc_test(
+    name = "mlkem768_test",
+    srcs = ["MLKEM768Test.cpp"],
+    deps = [
+        ":xwing_test_vectors",
+        "//fizz/backend:liboqs_xwing",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:string",
+        "@googletest//:gtest_main",
+        "@liboqs//:oqs",
+    ],
+)

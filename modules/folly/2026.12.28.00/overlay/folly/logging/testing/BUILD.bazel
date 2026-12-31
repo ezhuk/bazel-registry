@@ -1,0 +1,15 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "test_handler",
+    srcs = ["TestLogHandler.cpp"],
+    hdrs = ["TestLogHandler.h"],
+    include_prefix = "folly/logging/testing",
+    deps = [
+        "//folly/logging:log_handler",
+        "//folly/logging:logging",
+        "//folly:map_util",
+    ],
+)

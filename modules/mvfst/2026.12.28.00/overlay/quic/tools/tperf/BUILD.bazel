@@ -1,0 +1,150 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "tperf_client",
+    srcs = ["TperfClient.cpp"],
+    hdrs = ["TperfClient.h"],
+    include_prefix = "quic/tools/tperf",
+    deps = [
+        ":tperf_moq",
+        "//quic/client:client",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/test:test_client_utils",
+        "//quic/common/udpsocket:folly_async_udp_socket",
+        "//quic/common:mvfst_logging",
+        "//quic/fizz/client/handshake:fizz_client_handshake",
+        "@fizz//fizz/crypto:utils",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_udp_socket",
+        "@folly//folly/stats:histogram",
+    ],
+)
+
+cc_library(
+    name = "tperf_huge_page_arena",
+    srcs = ["TperfHugePageArena.cpp"],
+    hdrs = ["TperfHugePageArena.h"],
+    include_prefix = "quic/tools/tperf",
+    deps = [
+        "//quic/common:mvfst_logging",
+        "@folly//folly/lang:bits",
+        "@folly//folly:cpp_attributes",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "tperf_moq",
+    srcs = ["TperfMoq.cpp"],
+    hdrs = ["TperfMoq.h"],
+    include_prefix = "quic/tools/tperf",
+    deps = [
+        "@folly//folly:function",
+        "@folly//folly:range",
+    ],
+)
+
+cc_library(
+    name = "tperf_server",
+    srcs = ["TperfServer.cpp"],
+    hdrs = ["TperfServer.h"],
+    include_prefix = "quic/tools/tperf",
+    deps = [
+        ":pacing_observer",
+        ":tperf_huge_page_arena",
+        ":tperf_moq",
+        "//quic/api:quic_batch_writer",
+        "//quic/common/test:test_utils",
+        "//quic/common/udpsocket:folly_async_udp_socket",
+        "//quic/common:mvfst_logging",
+        "//quic/congestion_control:server_congestion_controller_factory",
+        "//quic/congestion_control:static_cwnd_congestion_controller",
+        "//quic/logging/oops_logger:glog_oops_logger",
+        "//quic/logging:file_qlogger",
+        "//quic/observer:socket_observer_types",
+        "//quic/priority:http_priority_queue",
+        "//quic/server:accept_observer",
+        "//quic/server:server",
+        "@fizz//fizz/crypto:utils",
+        "@fizz//fizz/record:record",
+        "@folly//folly/io/async:async_udp_socket",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/stats:histogram",
+        "@folly//folly:cpp_attributes",
+    ],
+)
+
+cc_library(
+    name = "tperf_tcp",
+    srcs = ["TperfTcp.cpp"],
+    hdrs = ["TperfTcp.h"],
+    include_prefix = "quic/tools/tperf",
+    deps = [
+        "//quic/common/test:test_client_utils",
+        "//quic/common/test:test_utils",
+        "//quic/common:mvfst_logging",
+        "@fizz//fizz/client:async_fizz_client",
+        "@fizz//fizz/client:fizz_client_context",
+        "@fizz//fizz/crypto:utils",
+        "@fizz//fizz/protocol:certificate_verifier",
+        "@fizz//fizz/server:async_fizz_server",
+        "@fizz//fizz/server:fizz_server_context",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly/io/async:server_socket",
+        "@folly//folly/io:iobuf",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "tperf_knobs_patcher",
+    srcs = ["TperfKnobsPatcherXPlat.cpp"],
+    hdrs = ["TperfKnobsPatcher.h"],
+    copts = [
+        "-frtti",
+        "-fexceptions",
+        "-Wno-nullability-completeness",
+    ],
+    include_prefix = "quic/tools/tperf",
+    deps = ["//quic/common:mvfst_logging"],
+)
+
+cc_library(
+    name = "tperf_allocator",
+)
+
+cc_binary(
+    name = "tperf",
+    srcs = ["tperf.cpp"],
+    deps = [
+        ":tperf_allocator",
+        ":tperf_client",
+        ":tperf_knobs_patcher",
+        ":tperf_moq",
+        ":tperf_server",
+        ":tperf_tcp",
+        "//quic/common:mvfst_logging",
+        "@folly//folly/init:init",
+        "@folly//folly/io/async:async_signal_handler",
+        "@folly//folly/portability:gflags",
+        "@folly//folly:memcpy-use",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "pacing_observer",
+    hdrs = ["PacingObserver.h"],
+    include_prefix = "quic/tools/tperf",
+    deps = [
+        "//quic/api:transport",
+        "//quic/common:mvfst_logging",
+        "//quic/congestion_control:bandwidth",
+        "//quic/state:quic_state_machine",
+        "//quic:constants",
+    ],
+)

@@ -21,9 +21,10 @@
         "cares": "ares"
       }
     },
-    "fizz": "2026.11.23.00",
+    "cmake_configure_file": "0.2.0",
+    "fizz": "2026.12.28.00",
     "fmt": "12.1.0",
-    "folly": "2026.11.23.00",
+    "folly": "2026.12.28.00",
     "gflags": {
       "version": "2.3.1.bcr.1",
       "targets": {
@@ -45,12 +46,12 @@
       }
     },
     "gperf": "3.1.bcr.2",
-    "mvfst": "2026.11.23.00",
+    "mvfst": "2026.12.28.00",
     "openssl": "3.5.5.bcr.4",
     "rules_cc": "0.2.27",
     "rules_license": "1.0.0",
     "rules_python": "2.5.0-rc0",
-    "wangle": "2026.11.23.00",
+    "wangle": "2026.12.28.00",
     "zlib": {
       "version": "1.3.2.bcr.3",
       "targets": {
@@ -64,7 +65,10 @@
       }
     }
   },
-    "exclude": [
+  "defines": [
+    "PROXYGEN_LOGGING_BACKEND=GLOG"
+  ],
+  "exclude": [
     "proxygen/lib/stats/test/BaseStatsTest.cpp",
     "proxygen/lib/stats/test/ResourceStatsTest.cpp"
   ]

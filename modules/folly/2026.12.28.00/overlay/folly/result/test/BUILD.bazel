@@ -1,0 +1,435 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "coded_rich_error_test",
+    srcs = ["coded_rich_error_test.cpp"],
+    deps = [
+        ":common",
+        ":rich_error_codes",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/result:coded_rich_error",
+        "//folly/result:immortal_rich_error",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_library(
+    name = "common",
+    hdrs = ["common.h"],
+    include_prefix = "folly/result/test",
+    deps = [
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/result:result",
+        "//folly/result:rich_error_base",
+        "//folly:demangle",
+        "//folly:unit",
+    ],
+)
+
+cc_test(
+    name = "epitaph_bench",
+    srcs = [
+        "epitaph_bench.cpp",
+        "benchmark_common.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        ":common",
+        "//folly/result:epitaph",
+        "//folly/result:immortal_rich_error",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "epitaph_test",
+    srcs = ["epitaph_test.cpp"],
+    deps = [
+        ":common",
+        ":rich_error_codes",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/result:coded_rich_error",
+        "//folly/result:epitaph",
+        "//folly/testing/common:test_main",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "errc_rich_error_test",
+    srcs = ["errc_rich_error_test.cpp"],
+    deps = [
+        ":common",
+        ":rich_error_codes",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/result:errc_rich_error",
+        "//folly/result:immortal_rich_error",
+        "//folly/result:rich_error_code",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "immortal_rich_error_test",
+    srcs = ["immortal_rich_error_test.cpp"],
+    deps = [
+        ":common",
+        "//folly/portability:gtest",
+        "//folly/result:epitaph",
+        "//folly/result:immortal_rich_error",
+        "//folly/result:rich_error",
+        "//folly/result:rich_msg",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "nestable_coded_rich_error_test",
+    srcs = ["nestable_coded_rich_error_test.cpp"],
+    deps = [
+        ":common",
+        ":rich_error_codes",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/result:nestable_coded_rich_error",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "or_unwind_epitaph_test",
+    srcs = ["or_unwind_epitaph_test.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/result:gtest_helpers",
+        "//folly/result:or_unwind_epitaph",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "or_unwind_test",
+    srcs = ["or_unwind_test.cpp"],
+    deps = [
+        "//folly/coro/safe:now_task",
+        "//folly/coro:async_generator",
+        "//folly/coro:blocking_wait",
+        "//folly/coro:value_or_error",
+        "//folly/lang:must_use_immediately",
+        "//folly/lang:rvalue_reference_wrapper",
+        "//folly/portability:gtest",
+        "//folly/result:coro",
+        "//folly/result:value_only_result",
+        "//folly/testing/common:test_main",
+        "//folly:utility",
+    ],
+)
+
+cc_test(
+    name = "result_bench",
+    srcs = [
+        "result_bench.cpp",
+        "benchmark_common.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        ":common",
+        "//folly/result:result",
+        "//folly/result:try",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+        "//folly:exception_wrapper",
+        "//folly:portability",
+    ],
+)
+
+cc_test(
+    name = "result_coro_bench",
+    srcs = [
+        "result_coro_bench.cpp",
+        "benchmark_common.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        ":common",
+        "//folly/lang:keep",
+        "//folly/result:coro",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+        "//folly:portability",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "result_test",
+    srcs = ["result_test.cpp"],
+    deps = [
+        ":common",
+        "//folly/coro/safe:now_task",
+        "//folly/coro:gtest_helpers",
+        "//folly/coro:traits",
+        "//folly/result:gtest_helpers",
+        "//folly/result:or_unwind_epitaph",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "result_cxx23_test",
+    srcs = ["result_test.cpp"],
+    copts = ["-std=gnu++23"],
+    deps = [
+        ":common",
+        "//folly/coro/safe:now_task",
+        "//folly/coro:gtest_helpers",
+        "//folly/coro:traits",
+        "//folly/result:gtest_helpers",
+        "//folly/result:or_unwind_epitaph",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "rich_error_code_bench",
+    srcs = [
+        "rich_error_code_bench.cpp",
+        "benchmark_common.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        ":common",
+        ":rich_error_codes",
+        "//folly/result:immortal_rich_error",
+        "//folly/result:rich_error",
+        "//folly/result:rich_error_code",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "rich_error_code_test",
+    srcs = ["rich_error_code_test.cpp"],
+    deps = [
+        ":common",
+        ":rich_error_codes",
+        "//folly/portability:gtest",
+        "//folly/result:immortal_rich_error",
+        "//folly/result:rich_error",
+        "//folly/result:rich_error_code",
+        "//folly/testing/common:test_main",
+        "//folly:traits",
+        "//folly:utility",
+        "@fmt",
+    ],
+)
+
+cc_library(
+    name = "rich_error_codes",
+    hdrs = ["rich_error_codes.h"],
+    include_prefix = "folly/result/test",
+    deps = [
+        "//folly/result:rich_error",
+        "//folly/result:rich_error_code",
+        "//folly:traits",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "rich_error_test",
+    srcs = ["rich_error_test.cpp"],
+    deps = [
+        ":common",
+        ":rich_error_codes",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/result:epitaph",
+        "//folly/result:rich_error",
+        "//folly/result:rich_error_base",
+        "//folly/result:rich_error_code",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "rich_exception_ptr_bench",
+    srcs = [
+        "rich_exception_ptr_bench.cpp",
+        "benchmark_common.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        ":common",
+        "//folly/result:immortal_rich_error",
+        "//folly/result:rich_error",
+        "//folly/result:rich_error_base",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+        "//folly:exception_wrapper",
+    ],
+)
+
+cc_test(
+    name = "rich_exception_ptr_fmt_bench",
+    srcs = [
+        "rich_exception_ptr_fmt_bench.cpp",
+        "benchmark_common.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        ":common",
+        "//folly/result:epitaph",
+        "//folly/result:immortal_rich_error",
+        "//folly/result:rich_error",
+        "//folly/result:rich_error_base",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+    ],
+)
+
+cc_library(
+    name = "rich_exception_ptr_check_get",
+    hdrs = ["rich_exception_ptr_check_get.h"],
+    include_prefix = "folly/result/test",
+    deps = [
+        ":rich_exception_ptr_common",
+        "//folly/result:epitaph",
+        "//folly/result:rich_error",
+    ],
+)
+
+cc_library(
+    name = "rich_exception_ptr_common",
+    hdrs = ["rich_exception_ptr_common.h"],
+    include_prefix = "folly/result/test",
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/result:rich_error_base",
+    ],
+)
+
+cc_test(
+    name = "rich_exception_ptr_constexpr_test",
+    srcs = ["rich_exception_ptr_constexpr.cpp"],
+    deps = [
+        ":rich_exception_ptr_common",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "rich_exception_ptr_fundamentals_test",
+    srcs = ["rich_exception_ptr_fundamentals_test.cpp"],
+    deps = [
+        ":rich_exception_ptr_common",
+        "//folly/portability:gtest",
+        "//folly/result:epitaph",
+        "//folly/result:immortal_rich_error",
+        "//folly/result:rich_error",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "rich_exception_ptr_immortal_test",
+    srcs = ["rich_exception_ptr_immortal_test.cpp"],
+    deps = [
+        ":rich_exception_ptr_check_get",
+        "//folly/portability:gtest",
+        "//folly/result:immortal_rich_error",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "rich_exception_ptr_misc_test",
+    srcs = ["rich_exception_ptr_misc_test.cpp"],
+    deps = [
+        ":rich_exception_ptr_check_get",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:operation_cancelled",
+    ],
+)
+
+cc_test(
+    name = "rich_exception_ptr_owned_test",
+    srcs = ["rich_exception_ptr_owned_test.cpp"],
+    deps = [
+        ":rich_exception_ptr_check_get",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "rich_exception_ptr_fmt_test",
+    srcs = ["rich_exception_ptr_fmt_test.cpp"],
+    deps = [
+        ":common",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/result:epitaph",
+        "//folly/result:immortal_rich_error",
+        "//folly/result:rich_error",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "rich_msg_test",
+    srcs = ["rich_msg_test.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/result:rich_msg",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "stack_epitaph_test",
+    srcs = [
+        "stack_epitaph_test.cpp",
+        "benchmark_common.h",
+    ],
+    local_includes = ["../../.."],
+    deps = [
+        ":common",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/result:coro",
+        "//folly/result:epitaph",
+        "//folly/result:gtest_helpers",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "try_test",
+    srcs = ["try_test.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/result:try",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "value_only_result_test",
+    srcs = ["value_only_result_test.cpp"],
+    deps = [
+        "//folly/result:gtest_helpers",
+        "//folly/result:value_only_result",
+        "//folly/testing/common:test_main",
+    ],
+)

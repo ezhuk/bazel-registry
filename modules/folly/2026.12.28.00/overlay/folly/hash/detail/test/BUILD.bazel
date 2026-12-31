@@ -1,0 +1,15 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "random_seed_test",
+    srcs = ["RandomSeedTest.cpp"],
+    deps = [
+        "//folly/hash/detail:random_seed",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:portability",
+    ],
+)

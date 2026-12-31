@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "AcceptorTest",
+    srcs = ["AcceptorTest.cpp"],
+    deps = [
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "RequestWorkerThreadTest",
+    srcs = ["RequestWorkerThreadTest.cpp"],
+    deps = [
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)

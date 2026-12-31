@@ -1,0 +1,61 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "FizzTransportParametersTest",
+    srcs = ["FizzTransportParametersTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/fizz/handshake:fizz_handshake",
+        "//quic:constants",
+        "@fizz//fizz/record/test:extension_tests_base",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "ContiguousAeadTest",
+    srcs = ["ContiguousAeadTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/fizz/handshake:contiguous_aead",
+        "//quic/fizz/handshake:fizz_bridge",
+        "//quic/fizz/handshake:fizz_handshake",
+        "@fizz//fizz/protocol:types",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/ssl:openssl_ptr_types",
+    ],
+)
+
+cc_test(
+    name = "FizzCryptoFactoryTest",
+    srcs = ["FizzCryptoFactoryTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common:string_utils",
+        "//quic/fizz/handshake:fizz_handshake",
+        "//quic/fizz/handshake:fizz_packet_number_cipher",
+        "//quic/handshake/test:mocks",
+        "@fizz//fizz/crypto/aead/test:mocks",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "FizzPacketNumberCipherTest",
+    srcs = ["FizzPacketNumberCipherTest.cpp"],
+    deps = [
+        "//quic/common/test:test_main",
+        "//quic/common:string_utils",
+        "//quic/fizz/handshake:fizz_handshake",
+        "//quic/fizz/handshake:fizz_packet_number_cipher",
+        "@fizz//fizz/record:record",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:string",
+    ],
+)

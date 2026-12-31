@@ -62,6 +62,7 @@ fn build(source: &Path, module: &str, config: &Config, verbose: bool) -> Result<
         include::remove_sample_mains(&mut sources, &mut packages)?;
         cmake::external_dependencies(&mut packages, &indexes, &mut sources)?;
 
+        include::configured_headers(&mut sources, &mut packages, &headers, &indexes)?;
         include::external_dependencies(&mut sources, &mut packages, &indexes)?;
     } else {
         cmake::discover_test_main(&project, &mut sources, &mut packages, &indexes)?;

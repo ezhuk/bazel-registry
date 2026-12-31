@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "ECKey",
+    srcs = ["ECKeyExchangeTest.cpp"],
+    deps = [
+        "//fizz/backend:openssl",
+        "//fizz/crypto/test:TestKeys",
+        "//fizz/crypto/test:TestUtil",
+        "//fizz/util:status",
+        "@folly//folly/portability:gtest",
+        "@folly//folly/ssl:openssl_ptr_types",
+        "@folly//folly:string",
+        "@googletest//:gtest_main",
+        "@openssl//:crypto",
+    ],
+)

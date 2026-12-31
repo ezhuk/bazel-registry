@@ -1,0 +1,110 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_license//rules:license.bzl", "license")
+
+package(
+    default_applicable_licenses = [":license"],
+    default_visibility = ["//visibility:public"],
+)
+
+license(
+    name = "license",
+    license_kinds = ["@rules_license//licenses/spdx:BSD-3-Clause"],
+    license_text = "LICENSE",
+)
+
+cc_library(
+    name = "quicwebtransport",
+    deps = ["//proxygen/lib/http/webtransport:proxygen_http_webtransport_quicwebtransport"],
+)
+
+cc_library(
+    name = "proxygen_http_core",
+    deps = [
+        "//proxygen/lib/http:proxygen_error",
+        "//proxygen/lib/http:proxygen_http_http_utils",
+        "//proxygen/lib/http:proxygen_http_status_type",
+        "//proxygen/lib/http:proxygen_http_types",
+    ],
+)
+
+cc_library(
+    name = "proxygen_codec",
+    deps = [
+        "//proxygen/lib/http/codec:proxygen_http_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_direction",
+        "//proxygen/lib/http/codec:proxygen_http_codec_error_code",
+        "//proxygen/lib/http/codec:proxygen_http_codec_util",
+    ],
+)
+
+cc_library(
+    name = "proxygen_hq_core",
+    deps = [
+        "//proxygen/lib/http/codec:proxygen_http_codec_hq_codec",
+        "//proxygen/lib/http:proxygen_http_h3_errors",
+    ],
+)
+
+cc_library(
+    name = "proxygen_hpack",
+    deps = ["//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_hpack"],
+)
+
+cc_library(
+    name = "proxygen_qpack",
+    deps = ["//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_qpack"],
+)
+
+cc_library(
+    name = "proxygen_http_session",
+    deps = [
+        "//proxygen/lib/http/session:proxygen_http_session_http_transaction",
+        "//proxygen/lib/http/session:proxygen_http_session_session",
+    ],
+)
+
+cc_library(
+    name = "proxygen_hq_session",
+    deps = [
+        "//proxygen/lib/http/session:proxygen_http_session_hq_downstream_session",
+        "//proxygen/lib/http/session:proxygen_http_session_hq_session",
+        "//proxygen/lib/http/session:proxygen_http_session_hq_upstream_session",
+    ],
+)
+
+cc_library(
+    name = "proxygen_webtransport",
+    deps = ["//proxygen/lib/http/webtransport:proxygen_http_webtransport"],
+)
+
+cc_library(
+    name = "proxygen_coro_client",
+    deps = [
+        "//proxygen/lib/http/coro/client:proxygen_http_coro_client_http_client_connection_cache",
+        "//proxygen/lib/http/coro/client:proxygen_http_coro_client_http_client_lib",
+    ],
+)
+
+cc_library(
+    name = "proxygen_coro_server",
+    deps = [
+        "//proxygen/lib/http/coro/server:proxygen_http_coro_server_coro_acceptor",
+        "//proxygen/lib/http/coro/server:proxygen_http_coro_server_coro_httpserver",
+    ],
+)
+
+cc_library(
+    name = "proxygen_coro_filters",
+    deps = [
+        "//proxygen/lib/http/coro/filters:proxygen_http_coro_filters_compression_filter",
+        "//proxygen/lib/http/coro/filters:proxygen_http_coro_filters_decompression_filter",
+    ],
+)
+
+cc_library(
+    name = "proxygen_connpool",
+    deps = [
+        "//proxygen/lib/http/connpool:proxygen_http_connpool",
+        "//proxygen/lib/http/connpool:proxygen_http_connpool_session_holder",
+    ],
+)

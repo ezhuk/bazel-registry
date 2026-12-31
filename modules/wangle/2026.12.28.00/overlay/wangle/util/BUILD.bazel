@@ -1,0 +1,68 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "test/FilePollerTest.cpp",
+    ],
+    visibility = ["//wangle:__pkg__"],
+)
+
+cc_library(
+    name = "wangle_util_logging",
+    deps = [
+        ":headers",
+        "//wangle:wangle_config",
+        "@folly//folly/logging:logging",
+        "@folly//folly:glog",
+    ],
+)
+
+cc_library(
+    name = "wangle_util",
+    srcs = [
+        "FilePoller.cpp",
+        "MultiFilePoller.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":wangle_util_logging",
+        "@folly//folly/executors:function_scheduler",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/io/async:scoped_event_base_thread",
+        "@folly//folly:conv",
+        "@folly//folly:file_util",
+        "@folly//folly:function",
+        "@folly//folly:shared_mutex",
+        "@folly//folly:singleton",
+        "@folly//folly:string",
+        "@folly//folly:thread_local",
+    ],
+)
+
+cc_library(
+    name = "wangle_util_file_poller",
+    deps = [
+        ":headers",
+        ":wangle_util",
+    ],
+)
+
+cc_library(
+    name = "wangle_util_multi_file_poller",
+    deps = [
+        ":headers",
+        ":wangle_util",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "FilePoller.h",
+        "Logging.h",
+        "MultiFilePoller.h",
+    ],
+    include_prefix = "wangle/util",
+)

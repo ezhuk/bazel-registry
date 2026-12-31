@@ -492,7 +492,7 @@ pub fn headers(project: &Project<'_>, config: &Config) -> Result<Vec<Header>> {
                 continue;
             }
 
-            let Some(output) = resolve(output, directory) else {
+            let Some(output) = crate::generate::resolve(directory, output) else {
                 eprintln!("Unsupported CMake output: {output}");
                 continue;
             };

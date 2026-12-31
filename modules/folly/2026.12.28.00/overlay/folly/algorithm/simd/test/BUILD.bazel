@@ -1,0 +1,51 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "contains_test",
+    srcs = ["ContainsTest.cpp"],
+    deps = [
+        "//folly/algorithm/simd/detail:simd_contains_impl",
+        "//folly/algorithm/simd:contains",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:c_portability",
+    ],
+)
+
+cc_test(
+    name = "find_first_of_test",
+    srcs = ["find_first_of_test.cpp"],
+    deps = [
+        "//folly/algorithm/simd:find_first_of",
+        "//folly/algorithm/simd:find_first_of_extra",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:string",
+    ],
+)
+
+cc_test(
+    name = "find_fixed_test",
+    srcs = ["FindFixedTest.cpp"],
+    deps = [
+        "//folly/algorithm/simd:find_fixed",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:portability",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "momemask_test",
+    srcs = ["MovemaskTest.cpp"],
+    deps = [
+        "//folly/algorithm/simd:movemask",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:portability",
+    ],
+)

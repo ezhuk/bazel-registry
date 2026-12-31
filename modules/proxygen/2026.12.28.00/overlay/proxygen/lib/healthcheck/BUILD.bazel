@@ -1,0 +1,34 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_healthcheck_callback",
+    srcs = ["ServerHealthCheckerCallback.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "proxygen_healthcheck_pool_healthcheck",
+    deps = [
+        ":headers",
+        ":proxygen_healthcheck_callback",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "@folly//folly/io:socket_option_map",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "PoolHealthChecker.h",
+        "ServerHealthCheckerCallback.h",
+    ],
+    include_prefix = "proxygen/lib/healthcheck",
+)

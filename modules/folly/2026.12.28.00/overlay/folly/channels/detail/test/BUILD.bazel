@@ -1,0 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "atomic_queue_test",
+    srcs = ["AtomicQueueTest.cpp"],
+    deps = [
+        "//folly/channels/detail:atomic_queue",
+        "//folly/portability:gtest",
+        "//folly/synchronization:baton",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "pointer_variant_test",
+    srcs = ["PointerVariantTest.cpp"],
+    deps = [
+        "//folly/channels/detail:pointer_variant",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)

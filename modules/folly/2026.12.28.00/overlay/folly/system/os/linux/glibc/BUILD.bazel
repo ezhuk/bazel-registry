@@ -1,0 +1,15 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "rseq",
+    srcs = ["rseq.cpp"],
+    hdrs = ["rseq.h"],
+    include_prefix = "folly/system/os/linux/glibc",
+    linkopts = ["-ldl"],
+    deps = [
+        "//folly:c_portability",
+        "//folly:cpp_attributes",
+    ],
+)

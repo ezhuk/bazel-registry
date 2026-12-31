@@ -1,0 +1,306 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_codec_direction",
+    srcs = ["TransportDirection.cpp"],
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_http_codec_error_code",
+    srcs = ["ErrorCode.cpp"],
+    deps = [
+        ":headers",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_util",
+    srcs = ["CodecUtil.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_header_codec",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "//proxygen/lib/http:proxygen_http_message",
+        "//proxygen/lib/utils:proxygen_utils_util_inl",
+        "@folly//folly/portability:windows",
+        "@folly//folly:range",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_codec_common",
+    srcs = [
+        "CodecProtocol.cpp",
+        "HTTP2Constants.cpp",
+        "HTTPCodecFilter.cpp",
+        "HTTPCodecPrinter.cpp",
+        "HTTPParallelCodec.cpp",
+        "HTTPSettings.cpp",
+        "HeaderDecodeInfo.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_direction",
+        ":proxygen_http_codec_error_code",
+        ":proxygen_http_codec_util",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_compression_info",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_fast_header_name",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_header_codec",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_hpack",
+        "//proxygen/lib/http:proxygen_error",
+        "//proxygen/lib/http:proxygen_http_header_constants",
+        "//proxygen/lib/http:proxygen_http_http_header_size",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "//proxygen/lib/http:proxygen_http_http_utils",
+        "//proxygen/lib/http:proxygen_http_message",
+        "//proxygen/lib/utils:proxygen_utils_export",
+        "//proxygen/lib/utils:proxygen_utils_filter_chain",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/lang:assume",
+        "@folly//folly:conv",
+        "@folly//folly:optional",
+        "@folly//folly:portability",
+        "@folly//folly:range",
+        "@folly//folly:string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_http1x_codec",
+    srcs = [
+        "HTTP1xCodec.cpp",
+        "HTTPChecks.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_codec_common",
+        ":proxygen_http_codec_direction",
+        ":proxygen_http_codec_util",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "//proxygen/lib/http:proxygen_http_message",
+        "//proxygen/lib:proxygen_external_http_parser",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/ssl:openssl_hash",
+        "@folly//folly:base64",
+        "@folly//folly:conv",
+        "@folly//folly:random",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_http2_codec",
+    srcs = [
+        "FlowControlFilter.cpp",
+        "HTTP2Codec.cpp",
+        "HTTP2Framer.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_codec_common",
+        ":proxygen_http_codec_error_code",
+        ":proxygen_http_codec_util",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_hpack",
+        "//proxygen/lib/http:proxygen_http_priority_functions",
+        "//proxygen/lib/http:proxygen_http_window",
+        "//proxygen/lib/utils:proxygen_utils_export",
+        "//proxygen/lib/utils:proxygen_utils_logging",
+        "@fmt",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/tracing:scoped_trace_section",
+        "@folly//folly:base64",
+        "@folly//folly:conv",
+        "@folly//folly:optional",
+        "@folly//folly:random",
+        "@folly//folly:range",
+        "@folly//folly:try",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_rate_limit_filters",
+    srcs = ["RateLimitFilter.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_codec_common",
+        ":proxygen_http_codec_http2_codec",
+        "//proxygen/lib/http/session:headers",
+        "@folly//folly/io/async:async_base",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_debug_filter",
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_codec_common",
+        "//proxygen/lib/utils:proxygen_utils_logging",
+        "@folly//folly/container:evicting_cache_map",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec",
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_http1x_codec",
+        ":proxygen_http_codec_http2_codec",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_codec_factory",
+    srcs = [
+        "DefaultHTTPCodecFactory.cpp",
+        "HTTPCodecFactory.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_codec_common",
+        ":proxygen_http_codec_direction",
+        ":proxygen_http_codec_http1x_codec",
+        ":proxygen_http_codec_http2_codec",
+        "//proxygen/lib/http/experimental/llhttp:proxygen_http_experimental_llhttp_http1x_ll_codec",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_h3_early_data_handler",
+    srcs = ["H3EarlyDataHandler.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_codec_common",
+        ":proxygen_http_codec_hq_codec",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/logging:logging",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/folly_utils:folly_utils",
+        "@mvfst//quic/state:early_data_app_params_handler",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_hq_codec",
+    srcs = [
+        "HQControlCodec.cpp",
+        "HQFramedCodec.cpp",
+        "HQFramer.cpp",
+        "HQStreamCodec.cpp",
+        "HQUnidirectionalCodec.cpp",
+        "HQUtils.cpp",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_codec_common",
+        ":proxygen_http_codec_error_code",
+        ":proxygen_http_codec_util",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_hpack",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_qpack",
+        "//proxygen/lib/http:proxygen_http_h3_errors",
+        "//proxygen/lib/http:proxygen_http_http_utils",
+        "//proxygen/lib/http:proxygen_http_priority_functions",
+        "//proxygen/lib/utils:proxygen_utils_logging",
+        "@folly//folly/io/async:delayed_destruction",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/lang:assume",
+        "@folly//folly/tracing:scoped_trace_section",
+        "@folly//folly:conv",
+        "@folly//folly:function",
+        "@folly//folly:optional",
+        "@folly//folly:random",
+        "@folly//folly:range",
+        "@folly//folly:scope_guard",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_http_binary_codec",
+    srcs = ["HTTPBinaryCodec.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_codec_codec_common",
+        ":proxygen_http_codec_direction",
+        ":proxygen_http_codec_util",
+        "//proxygen/lib/http:proxygen_http_message",
+        "@folly//folly/io:iobuf",
+        "@mvfst//quic/codec:types",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_varint_utils",
+    deps = [
+        ":headers",
+        "@folly//folly/io:iobuf",
+        "@mvfst//quic/codec:types",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_codec_capsule_codec",
+    srcs = ["CapsuleCodec.cpp"],
+    deps = [
+        ":headers",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/logging:logging",
+        "@folly//folly:expected",
+        "@folly//folly:optional",
+        "@mvfst//quic/folly_utils:folly_utils",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "CapsuleCodec.h",
+        "CodecProtocol.h",
+        "CodecUtil.h",
+        "ControlMessageRateLimitFilter.h",
+        "DebugFilter.h",
+        "DefaultHTTPCodecFactory.h",
+        "DirectErrorsRateLimitFilter.h",
+        "ErrorCode.h",
+        "FlowControlFilter.h",
+        "H3EarlyDataHandler.h",
+        "HQControlCodec.h",
+        "HQFramedCodec.h",
+        "HQFramer.h",
+        "HQMultiCodec.h",
+        "HQStreamCodec.h",
+        "HQUnidirectionalCodec.h",
+        "HQUtils.h",
+        "HTTP1xCodec.h",
+        "HTTP2Codec.h",
+        "HTTP2Constants.h",
+        "HTTP2Framer.h",
+        "HTTPBinaryCodec.h",
+        "HTTPChecks.h",
+        "HTTPCodec.h",
+        "HTTPCodecFactory.h",
+        "HTTPCodecFilter.h",
+        "HTTPCodecPrinter.h",
+        "HTTPParallelCodec.h",
+        "HTTPRequestVerifier.h",
+        "HTTPSettings.h",
+        "HeaderDecodeInfo.h",
+        "HeadersRateLimitFilter.h",
+        "QPACKDecoderCodec.h",
+        "QPACKEncoderCodec.h",
+        "RateLimitFilter.h",
+        "ResetsRateLimitFilter.h",
+        "SettingsId.h",
+        "TransportDirection.h",
+        "VarintUtils.h",
+    ],
+    include_prefix = "proxygen/lib/http/codec",
+)

@@ -1,0 +1,21 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_coro_server_handlers_expect_continue_wrapper_handler",
+    srcs = ["ExpectContinueWrapperHandler.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/coro:proxygen_coro",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = ["ExpectContinueWrapperHandler.h"],
+    include_prefix = "proxygen/lib/http/coro/server/handlers",
+)

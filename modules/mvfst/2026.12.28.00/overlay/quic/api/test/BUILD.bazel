@@ -1,0 +1,279 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "api_mocks",
+    hdrs = [
+        "ApiMocks.h",
+        "MockQuicSocket.h",
+    ],
+    include_prefix = "quic/api/test",
+    deps = [
+        "//quic/api:loop_detector_callback",
+        "//quic/api:quic_callbacks",
+        "//quic/api:transport",
+        "//quic/api:transport_helpers",
+        "//quic/codec:types",
+        "//quic/state:quic_state_machine",
+        "//quic:exception",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/portability:gmock",
+    ],
+)
+
+cc_library(
+    name = "mocks",
+    hdrs = ["Mocks.h"],
+    include_prefix = "quic/api/test",
+    deps = [
+        ":api_mocks",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/events:quic_timer",
+        "//quic/common:network_data",
+        "//quic/server:server",
+        "@folly//folly/portability:gmock",
+    ],
+)
+
+cc_test(
+    name = "QuicSocketTest",
+    srcs = ["QuicSocketTest.cpp"],
+    deps = [
+        ":api_mocks",
+        ":mocks",
+        "//quic/api:transport",
+        "//quic/common/test:test_main",
+    ],
+)
+
+cc_test(
+    name = "QuicTransportTest",
+    srcs = ["QuicTransportTest.cpp"],
+    deps = [
+        ":mocks",
+        ":test_quic_transport",
+        "//quic/api:transport",
+        "//quic/api:transport_helpers",
+        "//quic/common/events:highres_quic_timer",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common/testutil:mock_async_udp_socket",
+        "//quic/common:buf_util",
+        "//quic/congestion_control:ecn_l4s_tracker",
+        "//quic/congestion_control:static_cwnd_congestion_controller",
+        "//quic/handshake/test:mocks",
+        "//quic/logging/test:mocks",
+        "//quic/priority:http_priority_queue",
+        "//quic/state/stream:stream",
+        "//quic/state/test:mocks",
+        "//quic/state:stream_functions",
+        "//quic:constants",
+        "@folly//folly:random",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "QuicTransportBaseTest",
+    srcs = ["QuicTransportBaseTest.cpp"],
+    deps = [
+        ":mocks",
+        "//quic/api:transport",
+        "//quic/codec:types",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common/testutil:mock_async_udp_socket",
+        "//quic/congestion_control:bbr",
+        "//quic/congestion_control:congestion_controller_factory",
+        "//quic/congestion_control:cubic",
+        "//quic/fizz/server/handshake:fizz_server_handshake",
+        "//quic/logging/oops_logger:oops_logger",
+        "//quic/logging:qlogger_constants",
+        "//quic/server/state:server",
+        "//quic/state/stream:stream",
+        "//quic/state/test:mocks",
+        "//quic/state:datagram_handler",
+        "//quic/state:quic_state_machine",
+        "//quic/state:quic_stream_utilities",
+        "//quic/state:stream_functions",
+        "//quic:constants",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "QuicTransportFunctionsTest",
+    srcs = ["QuicTransportFunctionsTest.cpp"],
+    deps = [
+        ":api_mocks",
+        ":mocks",
+        "//quic/api:transport_helpers",
+        "//quic/client:state_and_handshake",
+        "//quic/codec:pktbuilder",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common/testutil:mock_async_udp_socket",
+        "//quic/common:mvfst_logging",
+        "//quic/fizz/client/handshake:fizz_client_handshake",
+        "//quic/fizz/handshake:fizz_handshake",
+        "//quic/fizz/server/handshake:fizz_server_handshake",
+        "//quic/logging:file_qlogger",
+        "//quic/logging:qlogger_constants",
+        "//quic/server/state:server",
+        "//quic/state/test:mocks",
+        "@folly//folly:range",
+    ],
+)
+
+cc_test(
+    name = "QuicPacketSchedulerTest",
+    srcs = ["QuicPacketSchedulerTest.cpp"],
+    deps = [
+        ":mocks",
+        "//quic/api:transport_helpers",
+        "//quic/client:state_and_handshake",
+        "//quic/codec/test:mocks",
+        "//quic/codec:decode",
+        "//quic/codec:pktbuilder",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common:mvfst_logging",
+        "//quic/fizz/client/handshake:fizz_client_handshake",
+        "//quic/fizz/server/handshake:fizz_server_handshake",
+        "//quic/priority:http_priority_queue",
+        "//quic/server/state:server",
+        "//quic/state/stream:stream",
+        "//quic/state/test:mocks",
+        "//quic/state:stream_functions",
+        "@fmt",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "HTTPPriorityQueueWithBrokerSchedulingTest",
+    srcs = ["HTTPPriorityQueueWithBrokerSchedulingTest.cpp"],
+    deps = [
+        "//quic/api:transport_helpers",
+        "//quic/client:state_and_handshake",
+        "//quic/codec:pktbuilder",
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common:mvfst_logging",
+        "//quic/fizz/client/handshake:fizz_client_handshake",
+        "//quic/flowcontrol:flow_control",
+        "//quic/priority/test:competing_urgency_gate",
+        "//quic/priority:http_priority_queue",
+        "//quic/priority:http_priority_queue_with_broker",
+        "//quic/state:stream_functions",
+        "@fmt",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "IoBufQuicBatchTest",
+    srcs = ["IoBufQuicBatchTest.cpp"],
+    deps = [
+        "//quic/api:quic_batch_writer",
+        "//quic/api:transport_helpers",
+        "//quic/client:state_and_handshake",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common/testutil:mock_async_udp_socket",
+        "//quic/common/udpsocket:folly_async_udp_socket",
+        "//quic/fizz/client/handshake:fizz_client_handshake",
+    ],
+)
+
+cc_test(
+    name = "QuicBatchWriterTest",
+    srcs = ["QuicBatchWriterTest.cpp"],
+    deps = [
+        "//quic/api:quic_batch_writer",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common/testutil:mock_async_udp_socket",
+        "//quic/common/udpsocket:folly_async_udp_socket",
+        "//quic/fizz/server/handshake:fizz_server_handshake",
+        "//quic/server/state:server",
+    ],
+)
+
+cc_test(
+    name = "QuicStreamAsyncTransportTest",
+    srcs = ["QuicStreamAsyncTransportTest.cpp"],
+    deps = [
+        ":mocks",
+        "//quic/api:stream_async_transport",
+        "//quic/client:client",
+        "//quic/common/events:folly_eventbase",
+        "//quic/common/test:test_client_utils",
+        "//quic/common/test:test_main",
+        "//quic/common/test:test_utils",
+        "//quic/common/udpsocket:folly_async_udp_socket",
+        "//quic/fizz/client/handshake:fizz_client_handshake",
+        "//quic/server/test:mocks",
+        "//quic/server:server",
+        "//quic:config",
+        "@folly//folly/container:f14_hash",
+        "@folly//folly/futures:core",
+        "@folly//folly/io/async/testing:mocks",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@folly//folly:move_wrapper",
+    ],
+)
+
+cc_test(
+    name = "QuicTypedTransportTest",
+    srcs = ["QuicTypedTransportTest.cpp"],
+    deps = [
+        ":mocks",
+        ":quic_typed_transport_test_util",
+        "//quic/codec:types",
+        "//quic/common/test:test_main",
+        "//quic/congestion_control:static_cwnd_congestion_controller",
+        "//quic/fizz/client/test:quic_client_transport_test_util",
+        "//quic/logging/oops_logger:oops_logger",
+        "//quic/priority:http_priority_queue",
+        "//quic/priority:http_priority_queue_with_broker",
+        "//quic/server/test:quic_server_transport_test_util",
+        "//quic/state/test:ack_event_test_util",
+        "//quic/state/test:mocks",
+        "//quic/state:ack_event",
+        "//quic/state:outstanding_packet",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_library(
+    name = "quic_typed_transport_test_util",
+    hdrs = ["QuicTypedTransportTestUtil.h"],
+    include_prefix = "quic/api/test",
+    deps = [
+        "//quic/api:transport",
+        "//quic/common/test:test_packet_builders",
+        "//quic/common/test:test_utils",
+        "//quic/state:quic_state_machine",
+        "//quic/state:state_functions",
+    ],
+)
+
+cc_library(
+    name = "test_quic_transport",
+    hdrs = ["TestQuicTransport.h"],
+    include_prefix = "quic/api/test",
+    deps = [
+        "//quic/api:transport",
+        "//quic/api:transport_helpers",
+        "//quic/common/test:test_transport_utils",
+    ],
+)

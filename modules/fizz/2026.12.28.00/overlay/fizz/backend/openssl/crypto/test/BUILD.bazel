@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "hmac_test",
+    srcs = ["Hmac.cpp"],
+    deps = [
+        "//fizz/backend:openssl",
+        "//fizz/crypto/test:HmacTest",
+        "@folly//folly/portability:gtest",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "key_utils",
+    srcs = ["OpenSSLKeyUtilsTest.cpp"],
+    deps = [
+        "//fizz/backend:openssl",
+        "//fizz/crypto/test:TestUtil",
+        "@folly//folly/portability:gtest",
+        "@googletest//:gtest_main",
+    ],
+)

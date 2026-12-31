@@ -1,0 +1,49 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "hpacktestutils",
+    srcs = ["TestUtil.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/portability:gtest",
+    ],
+)
+
+cc_test(
+    name = "HPACKTests",
+    srcs = [
+        "HeaderPieceTests.cpp",
+        "HeaderTableTests.cpp",
+        "HTTPArchive.cpp",
+        "HPACKBufferTests.cpp",
+        "HPACKCodecTests.cpp",
+        "HPACKContextTests.cpp",
+        "HPACKHeaderTests.cpp",
+        "HuffmanTests.cpp",
+        "LoggingTests.cpp",
+        "QPACKCodecTests.cpp",
+        "QPACKContextTests.cpp",
+        "QPACKHeaderTableTests.cpp",
+        "RFCExamplesTests.cpp",
+    ],
+    deps = [
+        ":hpacktestutils",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "HTTPArchive.h",
+        "TestStreamingCallback.h",
+        "TestUtil.h",
+    ],
+    include_prefix = "proxygen/lib/http/codec/compress/test",
+)

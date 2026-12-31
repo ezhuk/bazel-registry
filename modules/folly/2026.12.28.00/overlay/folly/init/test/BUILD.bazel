@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "phase_test",
+    srcs = ["PhaseTest.cpp"],
+    deps = [
+        "//folly/init:phase",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:singleton",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "init_silence_test",
+    srcs = ["InitSilenceTest.cpp"],
+    deps = [
+        "//folly/init:init",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)

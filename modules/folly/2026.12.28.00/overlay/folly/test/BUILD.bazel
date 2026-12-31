@@ -1,0 +1,1379 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "ComparisonOperatorTestUtil.h",
+    ],
+    visibility = ["//folly:__pkg__"],
+)
+
+cc_test(
+    name = "ahm_int_stress_test",
+    srcs = ["AHMIntStressTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:atomic_hash_map",
+        "//folly:memory",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "unicode_test",
+    srcs = ["UnicodeTest.cpp"],
+    deps = [
+        "//folly/lang:keep",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:range",
+        "//folly:unicode",
+    ],
+)
+
+cc_test(
+    name = "arena_smart_ptr_test",
+    srcs = ["ArenaSmartPtrTest.cpp"],
+    deps = [
+        "//folly/memory:arena",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:memory",
+    ],
+)
+
+cc_test(
+    name = "ascii_case_insensitive_test",
+    srcs = ["AsciiCaseInsensitiveTest.cpp"],
+    deps = [
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:range",
+    ],
+)
+
+cc_test(
+    name = "base64_test",
+    srcs = ["base64_test.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:base64",
+    ],
+)
+
+cc_test(
+    name = "concurrent_bit_set_test",
+    srcs = ["ConcurrentBitSetTest.cpp"],
+    deps = [
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:concurrent_bit_set",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "buffered_atomic_test",
+    srcs = ["BufferedAtomicTest.cpp"],
+    deps = [
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/synchronization/testing:deterministic_schedule",
+        "//folly/testing/common:test_main",
+        "//folly:singleton_thread_local",
+    ],
+)
+
+cc_test(
+    name = "atomic_hash_array_test",
+    srcs = ["AtomicHashArrayTest.cpp"],
+    deps = [
+        "//folly/hash:hash",
+        "//folly/portability:gtest",
+        "//folly/portability:string",
+        "//folly/portability:sys_mman",
+        "//folly/testing/common:test_main",
+        "//folly:atomic_hash_array",
+        "//folly:conv",
+        "//folly:memory",
+    ],
+)
+
+cc_test(
+    name = "atomic_hash_map_test",
+    srcs = ["AtomicHashMapTest.cpp"],
+    deps = [
+        "//folly/container:irange",
+        "//folly/portability:atomic",
+        "//folly/portability:gtest",
+        "//folly/portability:sys_time",
+        "//folly/system:hardware_concurrency",
+        "//folly/testing/common:test_main",
+        "//folly:atomic_hash_map",
+        "//folly:benchmark",
+        "//folly:conv",
+        "//folly:portability",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "atomic_linked_list_test",
+    srcs = ["AtomicLinkedListTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/synchronization/test:barrier",
+        "//folly/testing/common:test_main",
+        "//folly:atomic_linked_list",
+        "//folly:utility",
+    ],
+)
+
+cc_test(
+    name = "atomic_unordered_map_test",
+    srcs = ["AtomicUnorderedMapTest.cpp"],
+    deps = [
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/synchronization/testing:deterministic_schedule",
+        "//folly/testing/common:test_main",
+        "//folly:atomic_unordered_map",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "benchmark_test",
+    srcs = ["BenchmarkTest.cpp"],
+    deps = [
+        "//folly/detail:perf_scoped",
+        "//folly/portability:gflags",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:benchmark",
+    ],
+)
+
+cc_test(
+    name = "benchmark_util_test",
+    srcs = ["BenchmarkUtilTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark_util",
+    ],
+)
+
+cc_test(
+    name = "cancellation_token_test",
+    srcs = ["CancellationTokenTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/synchronization:baton",
+        "//folly/synchronization:relaxed_atomic",
+        "//folly/testing/common:test_main",
+        "//folly:cancellation_token",
+        "//folly:optional",
+    ],
+)
+
+cc_test(
+    name = "chrono_test",
+    srcs = ["ChronoTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:chrono",
+    ],
+)
+
+cc_test(
+    name = "clock_gettime_wrappers_test",
+    srcs = ["ClockGettimeWrappersTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:clock_gettime_wrappers",
+    ],
+)
+
+cc_test(
+    name = "concurrent_lazy_test",
+    srcs = ["ConcurrentLazyTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:concurrent_lazy",
+    ],
+)
+
+cc_test(
+    name = "concurrent_b_skip_list_layout_test",
+    srcs = [
+        "ConcurrentBSkipListLayoutTest.cpp",
+        "ConcurrentBSkipListTestKeys.h",
+    ],
+    local_includes = ["../.."],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:concurrent_b_skip_list",
+    ],
+)
+
+cc_test(
+    name = "concurrent_b_skip_list_test",
+    srcs = ["ConcurrentBSkipListTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:concurrent_b_skip_list",
+        "//folly:concurrent_skip_list",
+        "//folly:conv",
+        "//folly:random",
+    ],
+)
+
+cc_test(
+    name = "concurrent_skip_list_test",
+    srcs = ["ConcurrentSkipListTest.cpp"],
+    deps = [
+        "//folly/memory:allocator",
+        "//folly/memory:arena",
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:concurrent_skip_list",
+        "//folly:memory",
+        "//folly:random",
+        "//folly:string",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "constexpr_math_test",
+    srcs = ["ConstexprMathTest.cpp"],
+    deps = [
+        "//folly/lang:bits",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:constexpr_math",
+    ],
+)
+
+cc_test(
+    name = "constructor_callback_list_test",
+    srcs = ["ConstructorCallbackListTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:constructor_callback_list",
+    ],
+)
+
+cc_test(
+    name = "conv_test",
+    srcs = ["ConvTest.cpp"],
+    deps = [
+        "//folly/container:irange",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+        "//folly:random",
+        "@fmt",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "cpu_id_test",
+    srcs = ["CpuIdTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:cpu_id",
+    ],
+)
+
+cc_test(
+    name = "demangle_test",
+    srcs = ["DemangleTest.cpp"],
+    deps = [
+        "//folly/lang:pretty",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:demangle",
+    ],
+)
+
+cc_test(
+    name = "deterministic_schedule_test",
+    srcs = ["DeterministicScheduleTest.cpp"],
+    deps = [
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/synchronization/testing:deterministic_schedule",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "discriminated_ptr_test",
+    srcs = ["DiscriminatedPtrTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:discriminated_ptr",
+    ],
+)
+
+cc_test(
+    name = "endian_test",
+    srcs = ["EndianTest.cpp"],
+    deps = [
+        "//folly/lang:bits",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "exception_string_test",
+    srcs = ["ExceptionStringTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:exception_string",
+        "//folly:portability",
+    ],
+)
+
+cc_test(
+    name = "exception_test",
+    srcs = ["ExceptionTest.cpp"],
+    deps = [
+        "//folly/lang:cstring_view",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:exception",
+        "//folly:fbstring",
+    ],
+)
+
+cc_test(
+    name = "exception_wrapper_test",
+    srcs = ["ExceptionWrapperTest.cpp"],
+    deps = [
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+        "//folly:exception_wrapper",
+    ],
+)
+
+cc_test(
+    name = "executor_test",
+    srcs = ["ExecutorTest.cpp"],
+    deps = [
+        "//folly/lang:keep",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:executor",
+    ],
+)
+
+cc_test(
+    name = "expected_coroutines_test",
+    srcs = ["ExpectedCoroutinesTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:expected",
+        "//folly:portability",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "expected_test",
+    srcs = ["ExpectedTest.cpp"],
+    deps = [
+        "//folly/lang:keep",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:expected",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "fbstring_test",
+    srcs = ["FBStringTest.cpp"],
+    deps = [
+        "//folly/container:irange",
+        "//folly/memory:uninitialized_memory_hacks",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:conv",
+        "//folly:fbstring",
+        "//folly:portability",
+        "//folly:random",
+        "//folly:string",
+        "//folly:utility",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "fbvector_test_util",
+    srcs = ["FBVectorTestUtil.cpp"],
+    hdrs = ["FBVectorTestUtil.h"],
+    include_prefix = "folly/test",
+    deps = [
+        "//folly/portability:gtest",
+        "//folly:fbstring",
+        "//folly:random",
+    ],
+)
+
+cc_test(
+    name = "file_test",
+    srcs = ["FileTest.cpp"],
+    deps = [
+        "//folly/portability:fcntl",
+        "//folly/portability:filesystem",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:file",
+        "//folly:string",
+        "@fmt",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "file_lock_test",
+    srcs = ["FileLockTest.cpp"],
+    deps = [
+        "//folly/io:fs_util",
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:file",
+        "//folly:string",
+        "//folly:subprocess",
+        "@glog",
+    ],
+)
+
+cc_binary(
+    name = "file_test_lock_helper",
+    srcs = ["FileTestLockHelper.cpp"],
+    deps = [
+        "//folly/portability:gflags",
+        "//folly:file",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "file_util_test",
+    srcs = ["FileUtilTest.cpp"],
+    deps = [
+        "//folly/detail:file_util_detail",
+        "//folly/detail:file_util_vector_detail",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:exception",
+        "//folly:file",
+        "//folly:file_util",
+        "//folly:range",
+        "//folly:string",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "fingerprint_test",
+    srcs = ["FingerprintTest.cpp"],
+    deps = [
+        "//folly/detail:slow_fingerprint",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+        "//folly:fingerprint",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "fixed_string_test",
+    srcs = ["FixedStringTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:fixed_string",
+        "//folly:range",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "fmt_utility_test",
+    srcs = ["FmtUtilityTest.cpp"],
+    deps = [
+        "//folly/lang:cstring_view",
+        "//folly/testing/common:test_main",
+        "//folly:fbstring",
+        "//folly:fmt_utility",
+        "//folly:range",
+        "@fmt",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "function_ref_test",
+    srcs = ["FunctionRefTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:function",
+    ],
+)
+
+cc_test(
+    name = "function_test",
+    srcs = ["FunctionTest.cpp"],
+    deps = [
+        "//folly/lang:keep",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:function",
+        "//folly:memory",
+    ],
+)
+
+cc_test(
+    name = "futex_test",
+    srcs = ["FutexTest.cpp"],
+    deps = [
+        "//folly/detail:futex",
+        "//folly/portability:gtest",
+        "//folly/portability:time",
+        "//folly/synchronization/testing:deterministic_schedule",
+        "//folly/testing/common:test_main",
+        "//folly:chrono",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "get_ref_util_test",
+    srcs = ["GetRefUtilTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:get_ref_util",
+    ],
+)
+
+cc_test(
+    name = "group_varint_test",
+    srcs = ["GroupVarintTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:group_varint",
+    ],
+)
+
+cc_test(
+    name = "group_varint_test_ssse3",
+    srcs = ["GroupVarintTest.cpp"],
+    copts = ["-mssse3"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:group_varint",
+    ],
+)
+
+cc_test(
+    name = "indestructible_test",
+    srcs = ["IndestructibleTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:indestructible",
+        "//folly:memory",
+    ],
+)
+
+cc_test(
+    name = "indexed_mem_pool_test",
+    srcs = ["IndexedMemPoolTest.cpp"],
+    deps = [
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:unistd",
+        "//folly/synchronization/testing:deterministic_schedule",
+        "//folly/testing/common:test_main",
+        "//folly:indexed_mem_pool",
+    ],
+)
+
+cc_test(
+    name = "ip_address_test",
+    srcs = ["IPAddressTest.cpp"],
+    deps = [
+        "//folly/container:bit_iterator",
+        "//folly/detail:ip_address_source",
+        "//folly/lang:bits",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:network_address",
+        "//folly:string",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "iterators_test",
+    srcs = ["IteratorsTest.cpp"],
+    deps = [
+        "//folly/container:array",
+        "//folly/detail:iterators",
+        "//folly/portability:gtest",
+        "//folly/portability:sys_types",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "lazy_test",
+    srcs = ["LazyTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:lazy",
+    ],
+)
+
+cc_test(
+    name = "glog_test",
+    srcs = ["GLogTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:glog",
+    ],
+)
+
+cc_test(
+    name = "mac_address_test",
+    srcs = ["MacAddressTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:network_address",
+        "@fmt",
+    ],
+)
+
+cc_test(
+    name = "math_test",
+    srcs = ["MathTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:math",
+        "//folly:portability",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "maybe_managed_ptr_test",
+    srcs = ["MaybeManagedPtrTest.cpp"],
+    deps = [
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:maybe_managed_ptr",
+    ],
+)
+
+cc_test(
+    name = "maybe_managed_ptr_test_c++20",
+    srcs = ["MaybeManagedPtrTest.cpp"],
+    deps = [
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:maybe_managed_ptr",
+    ],
+)
+
+cc_test(
+    name = "memset_test",
+    srcs = ["MemsetTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:memset",
+    ],
+)
+
+cc_test(
+    name = "memcpy_test",
+    srcs = ["MemcpyTest.cpp"],
+    deps = [
+        "//folly/detail:traponavx512",
+        "//folly/portability:gtest",
+        "//folly/portability:sys_types",
+        "//folly/system/arch:x86",
+        "//folly/testing/common:test_main",
+        "//folly:memcpy",
+        "//folly:portability",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "memcpy_use_test",
+    srcs = ["MemcpyUseTest.cpp"],
+    deps = [
+        "//folly/lang:keep",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:memcpy-use",
+    ],
+)
+
+cc_test(
+    name = "memory_test",
+    srcs = ["MemoryTest.cpp"],
+    deps = [
+        "//folly/lang:keep",
+        "//folly/memory:allocator",
+        "//folly/portability:asm",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:constexpr_math",
+        "//folly:memory",
+        "//folly:string",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "memory_idler_test",
+    srcs = ["MemoryIdlerTest.cpp"],
+    deps = [
+        "//folly/detail:memory_idler",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/synchronization:baton",
+        "//folly/testing/common:test_main",
+    ],
+)
+
+cc_test(
+    name = "move_wrapper_test",
+    srcs = ["MoveWrapperTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:move_wrapper",
+    ],
+)
+
+cc_test(
+    name = "mpmc_pipeline_test",
+    srcs = ["MPMCPipelineTest.cpp"],
+    deps = [
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+        "//folly:mpmc_pipeline",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "mpmc_queue_test",
+    srcs = ["MPMCQueueTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/portability:sys_resource",
+        "//folly/portability:sys_time",
+        "//folly/portability:unistd",
+        "//folly/synchronization/test:barrier",
+        "//folly/synchronization/testing:deterministic_schedule",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+        "//folly:mpmc_queue",
+        "//folly:stop_watch",
+        "@fmt",
+    ],
+)
+
+cc_library(
+    name = "observer_container_test_util",
+    hdrs = ["ObserverContainerTestUtil.h"],
+    include_prefix = "folly/test",
+    deps = [
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly:function",
+        "//folly:optional",
+    ],
+)
+
+cc_test(
+    name = "observer_container_test",
+    srcs = ["ObserverContainerTest.cpp"],
+    deps = [
+        ":observer_container_test_util",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:observer_container",
+    ],
+)
+
+cc_test(
+    name = "optional_test",
+    srcs = ["OptionalTest.cpp"],
+    deps = [
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:optional",
+        "//folly:portability",
+    ],
+)
+
+cc_test(
+    name = "optional_coroutines_test",
+    srcs = ["OptionalCoroutinesTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:optional",
+        "//folly:portability",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_test(
+    name = "replaceable_test",
+    srcs = ["ReplaceableTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:replaceable",
+    ],
+)
+
+cc_test(
+    name = "overload_test",
+    srcs = ["OverloadTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:overload",
+    ],
+)
+
+cc_test(
+    name = "packed_sync_ptr_test",
+    srcs = ["PackedSyncPtrTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:packed_sync_ptr",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "padded_test",
+    srcs = ["PaddedTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:padded",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "poly_test",
+    srcs = ["PolyTest.cpp"],
+    deps = [
+        "//folly/poly:basic_interfaces",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:conv",
+        "//folly:poly",
+    ],
+)
+
+cc_test(
+    name = "portability_test",
+    srcs = ["PortabilityTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:portability",
+    ],
+)
+
+cc_test(
+    name = "portability_disable_avx512_override_test",
+    srcs = ["PortabilityDisableAvx512OverrideTest.cpp"],
+    copts = [
+        "-DDISABLE_AVX512",
+        "-DFOLLY_DISABLE_AVX512=0",
+    ],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:portability",
+    ],
+)
+
+cc_test(
+    name = "preprocessor_test",
+    srcs = ["PreprocessorTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:preprocessor",
+    ],
+)
+
+cc_test(
+    name = "producer_consumer_queue_test",
+    srcs = ["ProducerConsumerQueueTest.cpp"],
+    deps = [
+        "//folly/lang:align",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:producer_consumer_queue",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "random_test",
+    srcs = ["RandomTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:random",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "range_test",
+    srcs = ["RangeTest.cpp"],
+    deps = [
+        "//folly/memory:allocator",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:sys_mman",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+        "//folly:memory",
+        "//folly:range",
+        "@range-v3",
+    ],
+)
+
+cc_test(
+    name = "scope_guard_test",
+    srcs = ["ScopeGuardTest.cpp"],
+    deps = [
+        "//folly/lang:keep",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:scope_guard",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "shared_mutex_test",
+    srcs = ["SharedMutexTest.cpp"],
+    deps = [
+        "//folly/fibers:core",
+        "//folly/fibers:timed_mutex",
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/portability:sys_resource",
+        "//folly/synchronization/testing:deterministic_schedule",
+        "//folly/synchronization:rw_spin_lock",
+        "//folly/system:hardware_concurrency",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:benchmark",
+        "//folly:mpmc_queue",
+        "//folly:shared_mutex",
+    ],
+)
+
+cc_test(
+    name = "singleton_test",
+    srcs = ["SingletonTest.cpp"],
+    deps = [
+        ":singleton_test_structs",
+        "//folly/io/async:async_base",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:sys_resource",
+        "//folly/portability:unistd",
+        "//folly/synchronization/test:barrier",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:singleton",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "singleton_test_global",
+    srcs = ["SingletonTestGlobal.cpp"],
+    deps = [
+        ":singleton_test_structs",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+        "//folly:singleton",
+    ],
+)
+
+cc_test(
+    name = "singleton_vault_registration_complete_hook_test",
+    srcs = ["SingletonVaultRegistrationCompleteHookTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+        "//folly:singleton",
+    ],
+)
+
+cc_library(
+    name = "singleton_test_structs",
+    srcs = ["SingletonTestStructs.cpp"],
+    hdrs = ["SingletonTestStructs.h"],
+    include_prefix = "folly/test",
+    deps = [
+        "//folly/portability:gtest",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "socket_address_test",
+    srcs = ["SocketAddressTest.cpp"],
+    deps = [
+        "//folly/container:array",
+        "//folly/portability:gtest",
+        "//folly/portability:sockets",
+        "//folly/testing/common:test_main",
+        "//folly/testing:socket_address_test_helper",
+        "//folly/testing:test_util",
+        "//folly:network_address",
+        "//folly:string",
+    ],
+)
+
+cc_test(
+    name = "spin_lock_test",
+    srcs = ["SpinLockTest.cpp"],
+    deps = [
+        "//folly/portability:asm",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:unistd",
+        "//folly/system:hardware_concurrency",
+        "//folly/testing/common:test_main",
+        "//folly:random",
+        "//folly:spin_lock",
+        "//folly:utility",
+    ],
+)
+
+cc_test(
+    name = "string_test",
+    srcs = ["StringTest.cpp"],
+    deps = [
+        "//folly/container:array",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:fbvector",
+        "//folly:string",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "subprocess_test",
+    srcs = ["SubprocessTest.cpp"],
+    deps = [
+        ":subprocess_test_parent_death_helper",
+        "//folly/gen:base",
+        "//folly/gen:file",
+        "//folly/gen:string",
+        "//folly/io:fs_util",
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/portability:sys_syscall",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_util",
+        "//folly:exception",
+        "//folly:file_util",
+        "//folly:memory",
+        "//folly:string",
+        "//folly:subprocess",
+        "@fmt",
+        "@glog",
+    ],
+)
+
+cc_binary(
+    name = "subprocess_test_parent_death_helper",
+    srcs = ["SubprocessTestParentDeathHelper.cpp"],
+    deps = [
+        "//folly/portability:gflags",
+        "//folly/portability:unistd",
+        "//folly:conv",
+        "//folly:subprocess",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "synchronized_test",
+    srcs = ["SynchronizedTest.cpp"],
+    deps = [
+        ":synchronized_test_lib",
+        "//folly/portability:gtest",
+        "//folly/synchronization:distributed_mutex",
+        "//folly/synchronization:rw_spin_lock",
+        "//folly/testing/common:test_main",
+        "//folly:function",
+        "//folly:portability",
+        "//folly:scope_guard",
+        "//folly:shared_mutex",
+        "//folly:spin_lock",
+        "//folly:synchronized",
+    ],
+)
+
+cc_test(
+    name = "synchronized_ptr_test",
+    srcs = ["SynchronizedPtrTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/synchronization:rw_spin_lock",
+        "//folly/testing/common:test_main",
+        "//folly:optional",
+        "//folly:replaceable",
+        "//folly:synchronized_ptr",
+    ],
+)
+
+cc_library(
+    name = "synchronized_test_lib",
+    hdrs = ["SynchronizedTestLib.h"],
+    include_prefix = "folly/test",
+    textual_hdrs = ["SynchronizedTestLib-inl.h"],
+    deps = [
+        "//folly/concurrency/testing:run_parallel",
+        "//folly/container:foreach",
+        "//folly/portability:gtest",
+        "//folly:random",
+        "//folly:synchronized",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "thread_cached_int_test",
+    srcs = ["ThreadCachedIntTest.cpp"],
+    deps = [
+        "//folly/container:irange",
+        "//folly/hash:hash",
+        "//folly/portability:gflags",
+        "//folly/portability:gtest",
+        "//folly/system:thread_id",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+        "//folly:thread_cached_int",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "timeout_queue_test",
+    srcs = ["TimeoutQueueTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:timeout_queue",
+    ],
+)
+
+cc_test(
+    name = "token_bucket_test",
+    srcs = [
+        "TokenBucketTest.cpp",
+        "TokenBucketTest.h",
+    ],
+    local_includes = ["../.."],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:string",
+        "//folly:token_bucket",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "traits_test",
+    srcs = ["TraitsTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:scope_guard",
+        "//folly:traits",
+    ],
+)
+
+cc_test(
+    name = "try_test",
+    srcs = ["TryTest.cpp"],
+    deps = [
+        "//folly/lang:exception",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:traits",
+        "//folly:try",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "unit_test",
+    srcs = ["UnitTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:unit",
+    ],
+)
+
+cc_test(
+    name = "uri_test",
+    srcs = ["UriTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:uri",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "utf8_string_test",
+    srcs = ["UTF8StringTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+        "//folly:utf8_string",
+    ],
+)
+
+cc_test(
+    name = "utility_test",
+    srcs = ["UtilityTest.cpp"],
+    deps = [
+        "//folly/lang:keep",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:utility",
+    ],
+)
+
+cc_test(
+    name = "varint_test",
+    srcs = ["VarintTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:benchmark",
+        "//folly:random",
+        "//folly:varint",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "test_utils_test",
+    srcs = ["TestUtilsTest.cpp"],
+    deps = [
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/testing:test_utils",
+    ],
+)
+
+cc_library(
+    name = "comparison_operator_test_util",
+    hdrs = ["ComparisonOperatorTestUtil.h"],
+    include_prefix = "folly/test",
+    deps = ["//folly/portability:gtest"],
+)
+
+cc_test(
+    name = "indirect_test",
+    srcs = ["IndirectTest.cpp"],
+    deps = [
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly:indirect",
+    ],
+)

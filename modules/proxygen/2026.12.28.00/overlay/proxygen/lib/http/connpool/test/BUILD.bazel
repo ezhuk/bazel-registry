@@ -1,0 +1,27 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "ConnpoolTests",
+    srcs = ["SessionPoolTest.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http/codec/test:headers",
+        "//proxygen/lib/http/session/test:headers",
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib/test:testtransport",
+        "//proxygen/lib/transport/test:headers",
+        "//proxygen/lib:proxygen",
+        "@folly//folly/io/async/testing:mocks",
+        "@folly//folly/portability:gmock",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = ["SessionPoolTestFixture.h"],
+    include_prefix = "proxygen/lib/http/connpool/test",
+)

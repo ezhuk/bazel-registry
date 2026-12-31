@@ -1,0 +1,56 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_observer_session_observer_container",
+    deps = [
+        ":headers",
+        ":proxygen_http_observer_session_observer_interface",
+        "@folly//folly:observer_container",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_observer_session_observer_interface",
+    srcs = ["HTTPSessionObserverInterface.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http:proxygen_http_message",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_observer_http_transaction_observer_container",
+    deps = [
+        ":headers",
+        ":proxygen_http_observer_http_transaction_observer_interface",
+        "//proxygen/lib/http:proxygen_http_message",
+        "@folly//folly:observer_container",
+        "@folly//folly:optional",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_observer_http_transaction_observer_interface",
+    srcs = ["HTTPTransactionObserverInterface.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/http:proxygen_http_http_utils",
+        "//proxygen/lib/http:proxygen_http_message",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "@folly//folly:optional",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "HTTPSessionObserverContainer.h",
+        "HTTPSessionObserverInterface.h",
+        "HTTPTransactionObserverContainer.h",
+        "HTTPTransactionObserverInterface.h",
+    ],
+    include_prefix = "proxygen/lib/http/observer",
+)

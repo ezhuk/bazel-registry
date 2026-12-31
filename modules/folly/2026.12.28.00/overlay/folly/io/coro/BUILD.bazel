@@ -1,0 +1,73 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "transport_callback_base",
+    hdrs = ["TransportCallbackBase.h"],
+    include_prefix = "folly/io/coro",
+    deps = [
+        "//folly/coro:baton",
+        "//folly/coro:task",
+        "//folly/io/async/ssl:ssl_errors",
+        "//folly/io/async:async_transport",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "transport_callbacks",
+    hdrs = ["TransportCallbacks.h"],
+    include_prefix = "folly/io/coro",
+    deps = [
+        ":transport_callback_base",
+        "//folly/coro:task",
+        "//folly/io/async:async_socket",
+        "//folly/io/async:async_socket_exception",
+        "//folly/io:iobuf",
+        "//folly:network_address",
+        "//folly:range",
+    ],
+)
+
+cc_library(
+    name = "transport",
+    srcs = ["Transport.cpp"],
+    hdrs = ["Transport.h"],
+    include_prefix = "folly/io/coro",
+    deps = [
+        ":transport_callbacks",
+        "//folly/coro:task",
+        "//folly/io/async:async_socket",
+        "//folly/io/async:async_socket_exception",
+        "//folly/io:iobuf",
+        "//folly:network_address",
+        "//folly:portability",
+        "//folly:range",
+    ],
+)
+
+cc_library(
+    name = "server_socket",
+    srcs = ["ServerSocket.cpp"],
+    hdrs = ["ServerSocket.h"],
+    include_prefix = "folly/io/coro",
+    deps = [
+        ":transport",
+        "//folly/coro:baton",
+        "//folly/coro:task",
+        "//folly/io/async:server_socket",
+        "//folly:exception_wrapper",
+        "//folly:expected",
+        "//folly:network_address",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "socket",
+    deps = [
+        ":server_socket",
+        ":transport",
+    ],
+)

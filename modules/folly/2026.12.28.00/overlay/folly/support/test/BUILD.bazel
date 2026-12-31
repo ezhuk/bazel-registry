@@ -1,0 +1,10 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "gdb_util",
+    hdrs = ["GdbUtil.h"],
+    include_prefix = "folly/support/test",
+    deps = ["//folly:c_portability"],
+)

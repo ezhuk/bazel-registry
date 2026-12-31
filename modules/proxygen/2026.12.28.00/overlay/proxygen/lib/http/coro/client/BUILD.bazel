@@ -1,0 +1,194 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+genrule(
+    name = "gen_BundledCA",
+    srcs = [
+        "BundledCA.cpp.in",
+        "//proxygen/lib/ssl:trustbundle/MozillaRoots.pem",
+    ],
+    outs = ["BundledCA.cpp"],
+    cmd = "perl -0777 -e 'use strict; use warnings FATAL => \"all\"; my $$text = <>; my %values; while (@ARGV) { my $$key = shift; $$values{$$key} = <> // \"\"; } $$text =~ s{\\@([A-Za-z0-9_]+)\\@}{$$values{$$1} // die \"Unknown variable: $$1\"}ge; print $$text;' \"$(execpath BundledCA.cpp.in)\" CA_BUNDLE \"$(execpath //proxygen/lib/ssl:trustbundle/MozillaRoots.pem)\" > \"$@\"",
+)
+
+cc_library(
+    name = "proxygen_http_coro_client_dns_resolver",
+    srcs = ["CoroDNSResolver.cpp"],
+    deps = [
+        ":headers",
+        "//proxygen/lib/dns:proxygen_dns_dns_base",
+        "//proxygen/lib/dns:proxygen_dns_dns_module",
+        "//proxygen/lib/dns:proxygen_dns_rfc6724",
+        "@folly//folly/coro:baton",
+        "@folly//folly/coro:task",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/logging:logging",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "proxygen_cert_verifier",
+    srcs = ["ProxygenCertVerifier.cpp"],
+    deps = [
+        ":headers",
+        "@fizz//fizz/client:fizz_client_context",
+        "@fizz//fizz/client:synchronized_lru_psk_cache",
+        "@fizz//fizz/protocol:certificate_verifier",
+        "@fmt",
+        "@folly//folly/portability:openssl",
+        "@folly//folly/ssl:openssl_cert_utils",
+        "@folly//folly:network_address",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_client_http_connector",
+    srcs = [
+        "CertVerificationHooks.cpp",
+        "HTTPCoroConnector.cpp",
+        ":gen_BundledCA",
+    ],
+    deps = [
+        ":headers",
+        ":proxygen_cert_verifier",
+        "//proxygen/lib/http/codec/compress:proxygen_http_codec_compress_header_codec",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_factory",
+        "//proxygen/lib/http/codec:proxygen_http_codec_h3_early_data_handler",
+        "//proxygen/lib/http/coro/transport:proxygen_http_coro_transport_coro_ssl_transport",
+        "//proxygen/lib/http/coro/transport:proxygen_http_coro_transport_http_connect_transport",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_Transport",
+        "//proxygen/lib/http/coro/util:proxygen_http_coro_util_cancellable_baton",
+        "//proxygen/lib/http/coro:proxygen_coro",
+        "//proxygen/lib/sampling:proxygen_sampling",
+        "@fizz//fizz/backend:openssl",
+        "@fizz//fizz/client:async_fizz_client",
+        "@fizz//fizz/client:fizz_client_context",
+        "@fizz//fizz/client:synchronized_lru_psk_cache",
+        "@fizz//fizz/protocol:certificate_verifier",
+        "@fizz//fizz/protocol:default_certificate_verifier",
+        "@fizz//fizz/util:status",
+        "@folly//folly/coro:collect",
+        "@folly//folly/coro:shared_promise",
+        "@folly//folly/coro:sleep",
+        "@folly//folly/coro:task",
+        "@folly//folly/io/async:async_socket",
+        "@folly//folly/io/async:async_ssl_socket",
+        "@folly//folly/io/async:ssl_context",
+        "@folly//folly/io/async:ssl_options",
+        "@folly//folly/io:socket_option_map",
+        "@folly//folly/logging:logging",
+        "@folly//folly/ssl:openssl_cert_utils",
+        "@folly//folly/ssl:ssl_session",
+        "@folly//folly:file_util",
+        "@folly//folly:network_address",
+        "@mvfst//:mvfst_client",
+        "@mvfst//quic/api:loop_detector_callback",
+        "@mvfst//quic/api:transport",
+        "@mvfst//quic/common/address:quic_socket_address_bridge",
+        "@mvfst//quic/common/events:folly_eventbase",
+        "@mvfst//quic/common/udpsocket:folly_async_udp_socket",
+        "@mvfst//quic/fizz/client/handshake:fizz_client_handshake",
+        "@mvfst//quic/fizz/client/handshake:psk_cache",
+        "@mvfst//quic/logging:qlogger",
+        "@mvfst//quic/state:stats_callback",
+        "@mvfst//quic/state:transport_settings",
+        "@mvfst//quic:exception",
+        "@wangle//wangle/ssl:wangle_ssl_ssl_stats",
+        "@wangle//wangle/ssl:wangle_ssl_ssl_util",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_client_http_session_factory",
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_client_http_client_lib",
+        "//proxygen/lib/http/coro:proxygen_coro",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_client_http_connpool",
+    srcs = ["HTTPCoroSessionPool.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_client_http_connector",
+        ":proxygen_http_coro_client_http_session_factory",
+        "//proxygen/lib/http/coro:proxygen_coro",
+        "//proxygen/lib/utils:proxygen_utils_time_util",
+        "@folly//folly/logging:logging",
+        "@folly//folly:intrusive_list",
+        "@folly//folly:random",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_client_cert_reload_session_pool",
+    srcs = ["CertReloadSessionPool.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_client_http_connector",
+        ":proxygen_http_coro_client_http_connpool",
+        "@folly//folly/io/async:async_base",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_client_http_client_connection_cache",
+    srcs = ["HTTPClientConnectionCache.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_client_dns_resolver",
+        ":proxygen_http_coro_client_http_client_lib",
+        ":proxygen_http_coro_client_http_connpool",
+        "@fizz//fizz/client:fizz_client_context",
+        "@fizz//fizz/client:synchronized_lru_psk_cache",
+        "@fizz//fizz/protocol:certificate_verifier",
+        "@folly//folly/container:evicting_cache_map",
+        "@folly//folly/logging:logging",
+    ],
+)
+
+cc_library(
+    name = "proxygen_http_coro_client_http_client_lib",
+    srcs = ["HTTPClient.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_coro_client_dns_resolver",
+        ":proxygen_http_coro_client_http_connector",
+        "//proxygen/lib/http/coro/filters:proxygen_http_coro_filters_logger",
+        "//proxygen/lib/http/coro:proxygen_coro",
+        "//proxygen/lib/http/coro:proxygen_coro_source",
+        "//proxygen/lib/http/coro:proxygen_http_coro_coro_reader",
+        "//proxygen/lib/http:proxygen_http_message",
+        "//proxygen/lib/utils:proxygen_utils_parse_url",
+        "@folly//folly/coro:task",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/logging:logging",
+        "@folly//folly:network_address",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "BundledCA.h",
+        "CertReloadSessionPool.h",
+        "CertVerificationHooks.h",
+        "CoroDNSResolver.h",
+        "HTTPClient.h",
+        "HTTPClientConnectionCache.h",
+        "HTTPCoroConnector.h",
+        "HTTPCoroSessionPool.h",
+        "HTTPSessionFactory.h",
+        "ProxygenCertVerifier.h",
+        "test/HTTPClientTestsCommon.h",
+        "test/MockHTTPClient.h",
+    ],
+    include_prefix = "proxygen/lib/http/coro/client",
+)

@@ -130,6 +130,7 @@
     "HAVE_VSNPRINTF_ERRORS"
   ],
   "exclude": [
+    "//folly/io/async/test:request_context_benchmark",
     "folly/docs",
     "folly/python",
     "folly/rust"

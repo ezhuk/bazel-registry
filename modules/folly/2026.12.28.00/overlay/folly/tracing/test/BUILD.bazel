@@ -1,0 +1,44 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "async_stack_test",
+    srcs = ["AsyncStackTest.cpp"],
+    deps = [
+        "//folly/portability:gmock",
+        "//folly/portability:gtest",
+        "//folly/testing/common:test_main",
+        "//folly/tracing/testing:async_stack_test_utils",
+        "//folly/tracing:async_stack",
+        "@glog",
+    ],
+)
+
+cc_test(
+    name = "static_tracepoint_test",
+    srcs = ["StaticTracepointTest.cpp"],
+    deps = [
+        ":static_tracepoint_test_module",
+        "//folly/debugging/symbolizer/detail:debug",
+        "//folly/lang:bits",
+        "//folly/portability:filesystem",
+        "//folly/portability:gtest",
+        "//folly/portability:unistd",
+        "//folly/testing/common:test_main",
+        "//folly/tracing:static_tracepoint",
+        "//folly:conv",
+        "//folly:random",
+        "//folly:string",
+        "//folly:subprocess",
+        "@fmt",
+    ],
+)
+
+cc_library(
+    name = "static_tracepoint_test_module",
+    srcs = ["StaticTracepointTestModule.cpp"],
+    hdrs = ["StaticTracepointTestModule.h"],
+    include_prefix = "folly/tracing/test",
+    deps = ["//folly/tracing:static_tracepoint"],
+)

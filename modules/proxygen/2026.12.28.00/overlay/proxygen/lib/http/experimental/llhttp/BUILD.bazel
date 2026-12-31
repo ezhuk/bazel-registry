@@ -1,0 +1,48 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "proxygen_http_experimental_llhttp_definitions",
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_http_experimental_llhttp",
+    srcs = [
+        "api.c",
+        "http.c",
+        "llhttp.c",
+        "LlhttpParser.cpp",
+    ],
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "proxygen_http_experimental_llhttp_http1x_ll_codec",
+    srcs = ["HTTP1xLlCodec.cpp"],
+    deps = [
+        ":headers",
+        ":proxygen_http_experimental_llhttp",
+        "//proxygen/lib/http/codec:proxygen_http_codec_codec_common",
+        "//proxygen/lib/http/codec:proxygen_http_codec_direction",
+        "//proxygen/lib/http/codec:proxygen_http_codec_util",
+        "//proxygen/lib/http:proxygen_http_http_headers",
+        "@folly//folly/io:iobuf",
+        "@folly//folly/ssl:openssl_hash",
+        "@folly//folly:base64",
+        "@folly//folly:conv",
+        "@folly//folly:random",
+        "@folly//folly:string",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "HTTP1xLlCodec.h",
+        "LlhttpParser.h",
+        "llhttp.h",
+    ],
+    include_prefix = "proxygen/lib/http/experimental/llhttp",
+)

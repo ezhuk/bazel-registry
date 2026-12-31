@@ -1,0 +1,149 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "compatibility",
+    hdrs = ["Compatibility.h"],
+    include_prefix = "folly/debugging/exception_tracer",
+)
+
+cc_library(
+    name = "exception_tracer_base",
+    srcs = ["ExceptionTracer.cpp"],
+    hdrs = ["ExceptionTracer.h"],
+    include_prefix = "folly/debugging/exception_tracer",
+    linkopts = ["-ldl"],
+    deps = [
+        ":exception_abi",
+        ":stacktrace",
+        "//folly/debugging/symbolizer:symbol_cache",
+        "//folly/debugging/symbolizer:symbolizer",
+        "//folly/portability:config",
+        "//folly:portability",
+        "//folly:string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "exception_abi",
+    hdrs = ["ExceptionAbi.h"],
+    include_prefix = "folly/debugging/exception_tracer",
+    deps = [":compatibility"],
+)
+
+cc_library(
+    name = "smart_exception_tracer_singleton",
+    srcs = ["SmartExceptionTracerSingleton.cpp"],
+    hdrs = ["SmartExceptionTracerSingleton.h"],
+    include_prefix = "folly/debugging/exception_tracer",
+    deps = [
+        ":stacktrace",
+        "//folly/container:f14_hash",
+        "//folly:synchronized",
+    ],
+)
+
+cc_library(
+    name = "smart_exception_stack_trace_hooks",
+    srcs = ["SmartExceptionStackTraceHooks.cpp"],
+    deps = [
+        ":exception_tracer_callbacks",
+        ":smart_exception_tracer_singleton",
+        "//folly/debugging/symbolizer:symbolizer",
+    ],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "exception_tracer",
+    srcs = ["ExceptionStackTraceLib.cpp"],
+    deps = [
+        ":exception_abi",
+        ":exception_tracer_base",
+        ":exception_tracer_callbacks",
+        ":stacktrace",
+        "//folly/lang:exception",
+        "//folly/portability:pthread",
+        "//folly:utility",
+    ],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "stacktrace",
+    srcs = ["StackTrace.cpp"],
+    hdrs = ["StackTrace.h"],
+    include_prefix = "folly/debugging/exception_tracer",
+    deps = [
+        "//folly/debugging/symbolizer:stack_trace",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "exception_counter",
+    srcs = ["ExceptionCounterLib.cpp"],
+    hdrs = ["ExceptionCounterLib.h"],
+    include_prefix = "folly/debugging/exception_tracer",
+    deps = [
+        ":compatibility",
+        ":exception_tracer_base",
+        ":exception_tracer_callbacks",
+        ":stacktrace",
+        "//folly/debugging/symbolizer:symbolizer",
+        "//folly/hash:spooky_hash_v2",
+        "//folly/synchronization:rw_spin_lock",
+        "//folly:range",
+        "//folly:singleton_thread_local",
+        "//folly:synchronized",
+    ],
+)
+
+cc_library(
+    name = "exception_counter_static_registration",
+    srcs = ["ExceptionCounterLibStaticRegistration.cpp"],
+    deps = [
+        ":exception_counter",
+        ":exception_tracer_callbacks",
+    ],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "exception_tracer_callbacks",
+    srcs = ["ExceptionTracerLib.cpp"],
+    hdrs = ["ExceptionTracerLib.h"],
+    include_prefix = "folly/debugging/exception_tracer",
+    linkopts = ["-ldl"],
+    deps = [
+        ":compatibility",
+        "//folly:indestructible",
+        "//folly:portability",
+        "//folly:shared_mutex",
+        "//folly:synchronized",
+    ],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "smart_exception_tracer",
+    srcs = ["SmartExceptionTracer.cpp"],
+    hdrs = ["SmartExceptionTracer.h"],
+    include_prefix = "folly/debugging/exception_tracer",
+    deps = [
+        ":compatibility",
+        ":exception_tracer_base",
+        ":exception_tracer_callbacks",
+        ":smart_exception_tracer_singleton",
+        ":stacktrace",
+        "//folly/container:f14_hash",
+        "//folly/lang:exception",
+        "//folly:exception_wrapper",
+        "//folly:map_util",
+        "//folly:scope_guard",
+        "//folly:synchronized",
+        "@glog",
+    ],
+)

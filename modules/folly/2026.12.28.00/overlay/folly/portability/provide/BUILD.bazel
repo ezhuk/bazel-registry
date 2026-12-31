@@ -1,0 +1,17 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "libunwind",
+    deps = [":libunwind-linux"],
+)
+
+cc_library(
+    name = "libunwind-linux",
+    deps = ["@libunwind//:unwind"],
+)
+
+cc_library(
+    name = "iphlpapi",
+)

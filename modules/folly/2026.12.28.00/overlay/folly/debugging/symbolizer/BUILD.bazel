@@ -1,0 +1,220 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "Dwarf.h",
+        "DwarfCursor.h",
+        "DwarfImpl.h",
+        "DwarfLineNumberVM.h",
+        "DwarfSection.h",
+        "DwarfUtil.h",
+        "Elf-inl.h",
+        "Elf.h",
+        "ElfCache.h",
+        "StackTrace.h",
+        "SymbolCache.h",
+        "SymbolizePrinter.h",
+        "SymbolizedFrame.h",
+        "Symbolizer.h",
+    ],
+    visibility = ["//folly:__pkg__"],
+)
+
+cc_library(
+    name = "dwarf_cursor",
+    hdrs = ["DwarfCursor.h"],
+    include_prefix = "folly/debugging/symbolizer",
+    deps = [
+        "//folly/lang:cstring_view",
+        "//folly:expected",
+    ],
+)
+
+cc_library(
+    name = "dwarf",
+    srcs = [
+        "Dwarf.cpp",
+        "DwarfImpl.cpp",
+        "DwarfLineNumberVM.cpp",
+        "DwarfSection.cpp",
+        "DwarfUtil.cpp",
+    ],
+    hdrs = [
+        "Dwarf.h",
+        "DwarfImpl.h",
+        "DwarfLineNumberVM.h",
+        "DwarfSection.h",
+        "DwarfUtil.h",
+    ],
+    include_prefix = "folly/debugging/symbolizer",
+    deps = [
+        ":dwarf_cursor",
+        ":elf",
+        ":elf_cache",
+        ":symbolized_frame",
+        "//folly/debugging/symbolizer/detail:dwarf_constants",
+        "//folly/lang:checked_math",
+        "//folly/lang:safe_assert",
+        "//folly/portability:config",
+        "//folly/portability:unistd",
+        "//folly:function",
+        "//folly:optional",
+        "//folly:range",
+        "//folly:scope_guard",
+        "//folly:utility",
+    ],
+)
+
+cc_library(
+    name = "elf",
+    srcs = ["Elf.cpp"],
+    hdrs = ["Elf.h"],
+    include_prefix = "folly/debugging/symbolizer",
+    textual_hdrs = ["Elf-inl.h"],
+    deps = [
+        "//folly/debugging/symbolizer/detail:signal_safe_libc",
+        "//folly/lang:c_string",
+        "//folly/lang:cstring_view",
+        "//folly/lang:safe_assert",
+        "//folly/portability:config",
+        "//folly/portability:sys_mman",
+        "//folly/portability:unistd",
+        "//folly:conv",
+        "//folly:exception",
+        "//folly:likely",
+        "//folly:range",
+        "//folly:scope_guard",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "elf_cache",
+    srcs = ["ElfCache.cpp"],
+    hdrs = ["ElfCache.h"],
+    include_prefix = "folly/debugging/symbolizer",
+    deps = [
+        ":elf",
+        "//folly/debugging/symbolizer/detail:signal_safe_libc",
+        "//folly/hash:hash",
+        "//folly/lang:cstring_view",
+        "//folly/lang:hint",
+        "//folly/memory:reentrant_allocator",
+        "//folly/portability:config",
+        "//folly/portability:sys_mman",
+        "//folly:c_portability",
+        "//folly:optional",
+        "//folly:range",
+        "//folly:scope_guard",
+    ],
+)
+
+cc_library(
+    name = "line_reader",
+    srcs = ["LineReader.cpp"],
+    hdrs = ["LineReader.h"],
+    include_prefix = "folly/debugging/symbolizer",
+    deps = [
+        "//folly:file_util",
+        "//folly:range",
+    ],
+)
+
+cc_library(
+    name = "stack_trace",
+    srcs = ["StackTrace.cpp"],
+    hdrs = ["StackTrace.h"],
+    include_prefix = "folly/debugging/symbolizer",
+    deps = [
+        "//folly/portability:config",
+        "//folly/portability:libunwind",
+        "//folly/portability:sys_types",
+        "//folly/tracing:async_stack",
+        "//folly:c_portability",
+        "//folly:portability",
+    ],
+)
+
+cc_library(
+    name = "symbolized_frame",
+    srcs = ["SymbolizedFrame.cpp"],
+    hdrs = ["SymbolizedFrame.h"],
+    include_prefix = "folly/debugging/symbolizer",
+    deps = ["//folly:range"],
+)
+
+cc_library(
+    name = "symbol_cache",
+    srcs = ["SymbolCache.cpp"],
+    hdrs = ["SymbolCache.h"],
+    include_prefix = "folly/debugging/symbolizer",
+    deps = [
+        ":symbolized_frame",
+        "//folly/container:evicting_cache_map",
+        "//folly/container:generational_cache_map",
+        "//folly/portability:gflags",
+        "//folly:indestructible",
+        "//folly:small_vector",
+        "//folly:synchronized",
+    ],
+)
+
+cc_library(
+    name = "symbolize_printer",
+    deps = [":symbolizer"],
+)
+
+cc_library(
+    name = "symbolizer",
+    srcs = [
+        "SignalHandler.cpp",
+        "SignalHandlerWindows.cpp",
+        "SymbolizePrinter.cpp",
+        "Symbolizer.cpp",
+    ],
+    hdrs = [
+        "SignalHandler.h",
+        "SymbolizePrinter.h",
+        "Symbolizer.h",
+    ],
+    include_prefix = "folly/debugging/symbolizer",
+    deps = [
+        ":dwarf",
+        ":elf",
+        ":elf_cache",
+        ":stack_trace",
+        ":symbol_cache",
+        ":symbolized_frame",
+        "//folly/debugging/symbolizer/detail:debug",
+        "//folly/debugging/symbolizer/detail:signal_safe_libc",
+        "//folly/io:iobuf",
+        "//folly/lang:hint",
+        "//folly/lang:safe_assert",
+        "//folly/lang:to_ascii",
+        "//folly/memory:sanitize_address",
+        "//folly/portability:config",
+        "//folly/portability:sys_mman",
+        "//folly/portability:sys_syscall",
+        "//folly/portability:unistd",
+        "//folly/tracing:async_stack",
+        "//folly:demangle",
+        "//folly:fbstring",
+        "//folly:file_util",
+        "//folly:indestructible",
+        "//folly:memory",
+        "//folly:optional",
+        "//folly:portability",
+        "//folly:range",
+        "//folly:scope_guard",
+        "//folly:small_vector",
+        "//folly:string",
+        "@glog",
+    ],
+)
+
+cc_library(
+    name = "signal_handler",
+    deps = [":symbolizer"],
+)

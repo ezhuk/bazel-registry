@@ -1,0 +1,16 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "fizz_command_common",
+    srcs = ["FizzCommandCommonTest.cpp"],
+    deps = [
+        "//fizz/protocol/ech:encrypted_client_hello",
+        "//fizz/tool:tool_lib",
+        "@folly//folly/container:array",
+        "@folly//folly/portability:gmock",
+        "@folly//folly/portability:gtest",
+        "@googletest//:gtest_main",
+    ],
+)

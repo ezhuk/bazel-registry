@@ -1,0 +1,34 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_test(
+    name = "LibHTTPTests",
+    srcs = [
+        "HTTPCommonHeadersTests.cpp",
+        "HTTPConnectorWithFizzTest.cpp",
+        "HTTPMessageTest.cpp",
+        "HTTPPriorityFunctionsTest.cpp",
+        "ProxyStatusTest.cpp",
+        "RFC2616Test.cpp",
+        "WindowTest.cpp",
+    ],
+    deps = [
+        "//proxygen/lib/test:testmain",
+        "//proxygen/lib:proxygen",
+        "@fizz//fizz/protocol/test:cert_util",
+        "@fizz//fizz/server/test:mocks",
+        "@fizz//fizz/server/test:utils",
+        "@glog",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "MockHTTPHeaders.h",
+        "MockHTTPMessageFilter.h",
+    ],
+    include_prefix = "proxygen/lib/http/test",
+)

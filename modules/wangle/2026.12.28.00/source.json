@@ -1,0 +1,17 @@
+{
+  "url": "https://github.com/meta/wangle/releases/download/v2026.12.28.00/wangle-v2026.12.28.00.tar.gz",
+  "integrity": "sha256-Raaj7TpGwtqTSUUFFNTo+qOtO0uRsNzUuZCNI2OrrAI=",
+  "overlay": {
+    "BUILD.bazel": "sha256-BzN+saZ2j07J+BGF1Wvf9C90pGlNyhwN6h3QLiHDf2k=",
+    "wangle/BUILD.bazel": "sha256-ghkO2gE9JUGLwaUtHWTFPp8/BM0FUnANK5VhW9J3fu4=",
+    "wangle/acceptor/BUILD.bazel": "sha256-7j7rzhuLQlV811rsFRU1/ahJit+ehBPgJLrs+1/ffEI=",
+    "wangle/bootstrap/BUILD.bazel": "sha256-91UrpeyRxvRm45X8UO2uPl89yH4L9tfDefmEvmpm9IM=",
+    "wangle/channel/BUILD.bazel": "sha256-NVjiiEeQYB6qIIwUoswOl31YrFIxNwYdmbT/IjDWPlI=",
+    "wangle/client/persistence/BUILD.bazel": "sha256-vFdPVDIzW3saCd2mwYHQ6lcFv40m66TZI3ChdrDcRlM=",
+    "wangle/client/ssl/BUILD.bazel": "sha256-T42lyMTym8qmx8bxEpeS+A/eC9aNnbiBCN1h+p3TflU=",
+    "wangle/codec/BUILD.bazel": "sha256-rvQ/fOOQ8w9g4dqzrJqPTe7Ll+Rz6Gahl8Sn6hQswlc=",
+    "wangle/service/BUILD.bazel": "sha256-xVJuH0uvXLr03aG4mSY1ifyH+JqyxMG8Jll4FDjNAfA=",
+    "wangle/ssl/BUILD.bazel": "sha256-xm1oaqyQgx9YIPIOl4KAWcvkk13rUqkDSPjIB+Pe0jI=",
+    "wangle/util/BUILD.bazel": "sha256-Tmf95O7/5R6+Ympu7sOWsZUDBv8WhnyLzPYJU4m4xHg="
+  }
+}
